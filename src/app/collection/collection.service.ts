@@ -24,6 +24,10 @@ export class CollectionService implements PersistedService {
         return this.collections;
     }
 
+    getCollection(collectionName: string) {
+        return this.collections.find(collection => collection.name === collectionName); // TODO cache
+    }
+
     setCollections(collections: Collection[]) {
         this.collections = collections;
     }

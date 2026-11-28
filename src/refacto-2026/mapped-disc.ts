@@ -1,7 +1,7 @@
 import {Disc} from './disc';
 import {ExternalTrack} from './external-track';
 
-type MappedTracks = Array<ExternalTrack>;
+export type MappedTracks = Array<ExternalTrack>;
 
 export class MappedDisc {
 

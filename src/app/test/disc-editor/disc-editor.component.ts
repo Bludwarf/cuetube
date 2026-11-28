@@ -7,7 +7,7 @@ import {MatIconButton} from '@angular/material/button';
 import {Title} from '@angular/platform-browser';
 import {ExternalTrack} from '../../../refacto-2026/external-track';
 import {YoutubeTrackComponent} from './youtube-track/youtube-track.component';
-import {AlbumVideoTrack, SingleVideoTrack, YouTubeTrack} from '../../../google/youtube/track';
+import {AlbumVideoTrack, isYouTubeTrack, SingleVideoTrack, YouTubeTrack} from '../../../google/youtube/track';
 import {YouTubeVideo} from '../../../google/youtube/video';
 import {MappedDisc} from '../../../refacto-2026/mapped-disc';
 import {DiscService} from '../../../refacto-2026/disc.service';
@@ -59,10 +59,6 @@ export class DiscEditorComponent implements OnInit {
         this.mappedDiscService.export();
     }
 
-    protected isYouTubeTrack(externalTrack: ExternalTrack): externalTrack is YouTubeTrack {
-        return externalTrack instanceof YouTubeTrack;
-    }
-
     protected mapToSingleVideoTrack(trackIndex: number, mappedDisc: MappedDisc): SingleVideoTrack {
         const video = new YouTubeVideo('');
         const externalTrack = new SingleVideoTrack(video); // TODO on pourrait vérifier si la vidéo est compatible (Single)
@@ -76,4 +72,6 @@ export class DiscEditorComponent implements OnInit {
         mappedDisc.mapTrack(trackIndex, externalTrack);
         return externalTrack;
     }
+
+    protected readonly isYouTubeTrack = isYouTubeTrack;
 }

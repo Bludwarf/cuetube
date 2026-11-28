@@ -1,26 +1,26 @@
-import {Component, computed, effect, ElementRef, inject, input, OnInit, Signal, TemplateRef, ViewChild} from '@angular/core';
+import {Component, effect, inject, OnInit, Signal} from '@angular/core';
 import {toObservable, toSignal} from '@angular/core/rxjs-interop';
 import Collection from '../../Collection';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
-import {Disc} from '../../disc';
-import {from} from 'rxjs';
 import {stopPropagation} from '../../utils/utils';
-import {switchMap} from 'rxjs/internal/operators';
+import {map} from 'rxjs/internal/operators';
 import {injectCollection} from './collection.resolver';
 import {PersistenceService} from '../persistence/persistence.service';
-import {hideLoader} from '../app.component';
 import {DiscService} from '../../refacto-2026/disc.service';
 import {MappedDisc} from '../../refacto-2026/mapped-disc';
 import {YouTubeMappedDiscService} from '../../refacto-2026/you-tube-mapped-disc.service';
 import {Title} from '@angular/platform-browser';
-import Track = Disc.Track;
-import {SliderComponent} from '../slider/slider.component';
+import {Disc} from '../../refacto-2026/disc';
+import {hideLoader} from '../app.component';
+import {isYouTubeTrack, YouTubeTrack} from '../../google/youtube/track';
+import {RouterLink} from '@angular/router';
 
 @Component({
     selector: 'app-collection',
     imports: [
         ReactiveFormsModule,
-        FormsModule
+        FormsModule,
+        RouterLink
     ],
     templateUrl: './collection.component.html',
     styleUrl: './collection.component.css',
@@ -33,14 +33,7 @@ export class CollectionComponent implements OnInit {
     private readonly mappedDiscService = inject(YouTubeMappedDiscService);
     private readonly title = inject(Title);
     protected readonly collection = injectCollection();
-    discs: Signal<Disc[]>;
-    currentTrackInput = input<Track>();
-    currentDisc = computed(() => this.currentTrackInput()?.disc);
-    /** disque ouvert dans la liste des pistes (tooltip) */
-    discInTracklist: Disc;
-
-    @ViewChild('selectedDiscPanel')
-    selectedDiscPanelRef: ElementRef<HTMLDivElement>;
+    discs: Signal<DiscInCollection[]>;
 
     protected discIds: string[];
 
@@ -48,14 +41,12 @@ export class CollectionComponent implements OnInit {
 
     // private readonly checkboxSelector: CheckboxSelector<Track>;
     protected mappedDiscsById: Map<string, MappedDisc>;
-    protected selectedDisc: Disc;
+    protected selectedDisc: DiscInCollection;
 
     constructor() {
         this.discs = toSignal(
             toObservable(this.collection).pipe(
-                switchMap(collection =>
-                    from(this.findDiscs(collection))
-                )
+                map(collection => this.findDiscs(collection))
             )
         );
 
@@ -67,13 +58,23 @@ export class CollectionComponent implements OnInit {
     }
 
     async ngOnInit() {
+        hideLoader();
     }
 
-    async findDiscs(collection: Collection): Promise<Disc[]> {
-        const persistence = this.persistenceService.getCurrentPersistence();
-        const discs = await persistence.findDiscs(collection.discIds);
-        hideLoader();
-        return discs;
+    findDiscs(collection: Collection): DiscInCollection[] {
+        return collection.discIds.map(discId => {
+            const disc = this.discService.getDisc(discId);
+            const mappedDisc = this.mappedDiscService.getMappedDisc(discId, disc);
+            return {
+                collection,
+                id: discId,
+                disc,
+                externalTracks: mappedDisc.mappedTracksByTrackIndex
+                    // TODO filtrer plus simplement sur les YouTubeTrack
+                    .map(tracks => tracks.filter(track => isYouTubeTrack(track)))
+                    .map(tracks => tracks[0]),
+            };
+        });
     }
 
     /**
@@ -91,10 +92,6 @@ export class CollectionComponent implements OnInit {
         // TODO
     }
 
-    protected loadTrack(track: Disc.Track) {
-        // TODO
-    }
-
     // TODO attention on mélange discId ancienne et nouvelle version (2026)
     protected getDiscIcon(discId: string): URL {
         // const mappedDisc = this.mappedDiscService.getMappedDisc(discId);
@@ -102,8 +99,22 @@ export class CollectionComponent implements OnInit {
         return undefined;
     }
 
-    protected selectDisc(disc: Disc) {
+    protected selectDisc(disc: DiscInCollection) {
         this.selectedDisc = disc;
-        this.selectedDiscPanelRef.nativeElement.scrollTop = 0;
     }
+
+    protected unselectDisc() {
+        delete this.selectedDisc;
+    }
+
+    protected playDisc(disc: Disc) {
+        alert('ok');
+    }
+}
+
+interface DiscInCollection {
+    collection: Collection;
+    id: string;
+    disc: Disc;
+    externalTracks: YouTubeTrack[];
 }

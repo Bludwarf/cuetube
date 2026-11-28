@@ -11,6 +11,14 @@ export abstract class YouTubeTrack implements ExternalTrack {
     get icon(): URL {
         return this.video.icon;
     }
+
+    get cover(): URL {
+        return this.video.background;
+    }
+}
+
+export function isYouTubeTrack(externalTrack: ExternalTrack): externalTrack is YouTubeTrack {
+    return externalTrack instanceof YouTubeTrack;
 }
 
 /**

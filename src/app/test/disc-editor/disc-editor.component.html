@@ -49,7 +49,7 @@
                 @let extTracks = mappedDisc.mappedTracksByTrackIndex[trackIndex];
                 @if (extTracks?.length) {
                     @for (extTrack of extTracks; track extTrack) {
-                        @if (this.isYouTubeTrack(extTrack)) {
+                        @if (isYouTubeTrack(extTrack)) {
                             <app-youtube-track [track]="extTrack"></app-youtube-track>
                         }
                     }
