@@ -53,7 +53,7 @@ export class TrackEloStatsComponent implements OnInit {
             eloStore.apply(line);
         }
 
-        const persistence = await this.persistenceService.getCurrentPersistenceAndInit();
+        const persistence = this.persistenceService.getCurrentPersistence();
         const allDiscs = await persistence.getAllDiscs();
         const allTracks = allDiscs.flatMap(disc => disc.tracks);
 

@@ -12,7 +12,7 @@ export class YouTubeMappedDiscService extends MappedDiscService<YouTubeTrack, Js
     private jsonDiscMappings: Record<string, JsonDiscMapping>;
 
     async load(): Promise<void> {
-        const persistence = await this.persistenceService.getCurrentPersistenceAndInit();
+        const persistence = this.persistenceService.getCurrentPersistence();
         this.jsonDiscMappings = await persistence.getYouTubeDiscMappings();
     }
 

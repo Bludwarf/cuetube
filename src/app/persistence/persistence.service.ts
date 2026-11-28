@@ -32,23 +32,8 @@ export class PersistenceService {
         }
     }
 
-    /**
-     * @deprecated Utiliser plutôt {@link #getCurrentPersistenceAndInit}, on conserve cette méthode tant que la migration n'est pas finie,
-     * car la première migration s'est soldée par un blocage au chargement des disques
-     */
     getCurrentPersistence() {
         return this.getPersistence();
-    }
-
-    /**
-     * <b>Attention</b> : Ne pas utiliser directement dans un template, même avec le pipe async => sinon blocage de l'UI car boucle infinie
-     */
-    async getCurrentPersistenceAndInit(): Promise<Persistence> {
-        const persistence = this.getPersistence();
-        // if (!persistence.wasInit) {
-        await persistence.init();
-        // }
-        return persistence;
     }
 
     private get persistences(): Persistence[] {

@@ -30,7 +30,7 @@ export class ConvertAllCollectionsComponent {
     }
 
     protected async loadAllOldCollections() {
-        const persistence = await this.persistenceService.getCurrentPersistenceAndInit();
+        const persistence = this.persistenceService.getCurrentPersistence();
         await this.googleDrivePersistence.init();
         const oldCollectionsByName = await persistence.getAllCollectionsByNames();
         const allOldDiscs = await persistence.getAllDiscs();

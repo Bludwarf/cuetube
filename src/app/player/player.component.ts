@@ -542,7 +542,6 @@ export class PlayerComponent implements OnInit, OnDestroy {
         const collectionParam = this.getCollectionParam();
 
         // Collections
-        const persistence = await this.persistenceService.getCurrentPersistenceAndInit();
         await this.loadCollectionNames();
 
         await this.eloLogService.load();
@@ -1738,7 +1737,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
     }
 
     protected async exportEditableTrackFilters() {
-        const persistence = await this.persistenceService.getCurrentPersistenceAndInit();
+        const persistence = this.persistenceService.getCurrentPersistence();
         for (const title in this.trackFilters) {
             const trackFilter = this.trackFilters[title];
             if (isEditableTrackFilter(trackFilter)) {

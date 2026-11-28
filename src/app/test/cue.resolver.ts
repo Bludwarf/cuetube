@@ -11,7 +11,7 @@ export const cueResolver: ResolveFn<Disc> = async (
 ): Promise<Disc> => {
     const persistenceService = inject(PersistenceService);
     const cueId = getRouteOrQueryParam('id', route);
-    const persistence = await persistenceService.getCurrentPersistenceAndInit();
+    const persistence = persistenceService.getCurrentPersistence();
     return persistence.getDisc(cueId);
 };
 

@@ -8,7 +8,7 @@ export const collectionResolver: ResolveFn<Collection> = async (
     route: ActivatedRouteSnapshot,
 ) => {
     const persistenceService = inject(PersistenceService);
-    const persistence = await persistenceService.getCurrentPersistenceAndInit();
+    const persistence = persistenceService.getCurrentPersistence();
     const collectionName = route.paramMap.get('name');
     return persistence.getCollection(collectionName);
 };

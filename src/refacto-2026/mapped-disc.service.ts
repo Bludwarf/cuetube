@@ -43,7 +43,7 @@ export abstract class MappedDiscService<E extends ExternalTrack, J> implements P
 
     async save(): Promise<void> {
         console.log('super.mappedDiscsByIdCache', this.mappedDiscsByIdCache);
-        const persistence = await this.persistenceService.getCurrentPersistenceAndInit();
+        const persistence = this.persistenceService.getCurrentPersistence();
         const jsonValues = mapValues(this.mappedDiscsByIdCache, mappedDisc => this.toJson(mappedDisc));
         await this.saveValues(jsonValues, persistence);
     }

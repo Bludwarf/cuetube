@@ -16,7 +16,7 @@ export const trackResolver: ResolveFn<Track> = async (
 ) => {
     const discId = getRouteOrQueryParam('discId', route);
     const persistenceService = inject(PersistenceService);
-    const persistence = await persistenceService.getCurrentPersistenceAndInit();
+    const persistence = persistenceService.getCurrentPersistence();
     const disc = await persistence.getDisc(discId);
 
     const trackNumber = Number(getRouteOrQueryParam('trackNumber', route));
@@ -42,7 +42,7 @@ export const abTracksResolver: ResolveFn<ABTracks> = async (
     route: ActivatedRouteSnapshot,
 ) => {
     const persistenceService = inject(PersistenceService);
-    const persistence = await persistenceService.getCurrentPersistenceAndInit();
+    const persistence = persistenceService.getCurrentPersistence();
 
     return [
         await getABTrack('a', persistence, route),

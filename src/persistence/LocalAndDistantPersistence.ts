@@ -61,6 +61,8 @@ export class LocalAndDistantPersistence<L extends Persistence,
         await this.local.setAllCollectionsByNames(await this.distant.getAllCollectionsByNames(), false);
         await this.local.setAllDiscs(await this.distant.getAllDiscs(), false);
 
+        await this.local.postCollections2026(await this.distant.getCollections2026());
+
         await this.local.postDiscs2026(await this.distant.getDiscs2026());
         await this.local.postYouTubeDiscMappings(await this.distant.getYouTubeDiscMappings());
 

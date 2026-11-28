@@ -14,7 +14,7 @@ export class DiscService implements PersistedService {
 
     // Lancé uniquement au démarrage de l'appli
     async load(): Promise<void> {
-        const persistence = await this.persistenceService.getCurrentPersistenceAndInit();
+        const persistence = this.persistenceService.getCurrentPersistence();
         const discDtosById = await persistence.getDiscs2026();
 
         if (this.discsById) {
@@ -56,7 +56,7 @@ export class DiscService implements PersistedService {
     }
 
     async save() {
-        const persistence = await this.persistenceService.getCurrentPersistenceAndInit();
+        const persistence = this.persistenceService.getCurrentPersistence();
         const jsonDiscs = mapValues(this.discsById, disc => ({
             title: disc.title,
             tracks: disc.tracks.map(track => track.title),

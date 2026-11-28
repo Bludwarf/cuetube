@@ -11,7 +11,7 @@ export class CollectionService implements PersistedService {
 
     // Lancé uniquement au démarrage de l'appli
     async load(): Promise<void> {
-        const persistence = await this.persistenceService.getCurrentPersistenceAndInit();
+        const persistence = this.persistenceService.getCurrentPersistence();
         const collectionDtos = await persistence.getCollections2026();
         this.collections = collectionDtos.map(dto => {
             const collection = new Collection(dto.name);
@@ -33,7 +33,7 @@ export class CollectionService implements PersistedService {
             name: collection.name,
             discIds: collection.discIds,
         }));
-        const persistence = await this.persistenceService.getCurrentPersistenceAndInit();
+        const persistence = this.persistenceService.getCurrentPersistence();
         await persistence.postCollections2026(collectionsDto);
     }
 }

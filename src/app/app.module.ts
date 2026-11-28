@@ -1,6 +1,6 @@
 import {BrowserModule} from '@angular/platform-browser';
 import {inject, NgModule, provideAppInitializer} from '@angular/core';
-import {RouterLink, RouterModule, Routes} from '@angular/router';
+import {RouterLink, RouterModule, RouterOutlet, Routes} from '@angular/router';
 import {AppComponent} from './app.component';
 import {PlayerComponent} from './player/player.component';
 import {GapiClientService} from './gapi-client.service';
@@ -127,8 +127,7 @@ export const providers = [
         const discService = inject(DiscService);
         const youTubeMappedDiscService = inject(YouTubeMappedDiscService);
 
-        await persistenceService.getCurrentPersistenceAndInit();
-
+        await persistenceService.getCurrentPersistence().init();
         await collectionService.load();
         await discService.load();
         await youTubeMappedDiscService.load();
@@ -154,7 +153,8 @@ export const providers = [
         }),
         ...imports,
         GoogleDriveButtonComponent,
-        RouterLink
+        RouterLink,
+        RouterOutlet
     ],
     providers,
     bootstrap: [AppComponent]

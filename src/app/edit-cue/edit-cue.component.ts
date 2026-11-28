@@ -32,7 +32,7 @@ export class EditCueComponent implements OnInit {
     }
 
     async ngOnInit() {
-        this.persistence = await this.persistenceService.getCurrentPersistenceAndInit();
+        this.persistence = this.persistenceService.getCurrentPersistence();
 
         const params = {
             id: getParameterByName('id', undefined)

@@ -70,7 +70,7 @@ export class CollectionComponent implements OnInit {
     }
 
     async findDiscs(collection: Collection): Promise<Disc[]> {
-        const persistence = await this.persistenceService.getCurrentPersistenceAndInit();
+        const persistence = this.persistenceService.getCurrentPersistence();
         const discs = await persistence.findDiscs(collection.discIds);
         hideLoader();
         return discs;

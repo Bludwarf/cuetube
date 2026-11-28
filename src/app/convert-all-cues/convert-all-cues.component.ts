@@ -26,7 +26,7 @@ export class ConvertAllCuesComponent implements OnInit {
     }
 
     protected async loadAllCues() {
-        const persistence = await this.persistenceService.getCurrentPersistenceAndInit();
+        const persistence = this.persistenceService.getCurrentPersistence();
         const allCues = await persistence.getAllDiscs();
         this.allMappedDiscs = allCues.map(cue => convertCue(cue));
         this.allMappedDiscs.sort(localComparing(md => md.disc.title));
