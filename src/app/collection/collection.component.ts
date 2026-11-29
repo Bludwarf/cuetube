@@ -14,6 +14,8 @@ import {Disc} from '../../refacto-2026/disc';
 import {hideLoader} from '../app.component';
 import {isYouTubeTrack, YouTubeTrack} from '../../google/youtube/track';
 import {RouterLink} from '@angular/router';
+import {Track} from '../../refacto-2026/track';
+import {JukeboxService} from '../jukebox/jukebox.service';
 
 @Component({
     selector: 'app-collection',
@@ -31,6 +33,7 @@ export class CollectionComponent implements OnInit {
     private readonly persistenceService = inject(PersistenceService);
     private readonly discService = inject(DiscService);
     private readonly mappedDiscService = inject(YouTubeMappedDiscService);
+    private readonly jukeboxService = inject(JukeboxService);
     private readonly title = inject(Title);
     protected readonly collection = injectCollection();
     discs: Signal<DiscInCollection[]>;
@@ -107,9 +110,10 @@ export class CollectionComponent implements OnInit {
         delete this.selectedDisc;
     }
 
-    protected playDisc(disc: Disc) {
-        alert('ok');
+    protected play(target: Disc | Track) {
+        this.jukeboxService.play(target);
     }
+
 }
 
 interface DiscInCollection {

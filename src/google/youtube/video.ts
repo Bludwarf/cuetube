@@ -1,4 +1,5 @@
 import {getParameterByName} from '../../utils/utils';
+import {AlbumVideoTrack, YouTubeTrack} from './track';
 
 // TODO vérifier ce qu'on peut déplacer de /src/yt-helper.ts vers ici
 
@@ -8,6 +9,8 @@ export class YouTubeVideo {
 
     /** Fixé dès qu'on a trouvé la vidéo sur YouTube */
     duration: number;
+
+    readonly tracks: AlbumVideoTrack[] = [];
 
     constructor(
         readonly id: string,

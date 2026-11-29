@@ -13,7 +13,7 @@
 </div>
 
 @if (selectedDisc) {
-    <div class="selected-disc-panel" (click)="unselectDisc()">
+    <div class="selected-disc-panel">
         <div class="disc">
             <!--            <img [src]="selectedDisc.files[0].background"-->
             <!--                 alt="Miniature de la vidéo YouTube"/>-->
@@ -26,15 +26,18 @@
             </div>
             <div class="cover" [style.background-image]="'url(' + selectedDisc.externalTracks[0].cover + ')'">
                 <div class="disc-buttons-line">
-                    <button class="btn btn-default" routerLink="../../../discs/{{selectedDisc.id}}/edit">edit
+                    <button class="btn btn-default" (click)="play(selectedDisc.disc)">play
+                    </button>
+                    <button class="btn btn-warning" routerLink="../../../discs/{{selectedDisc.id}}/edit">edit
+                    </button>
+                    <button class="btn btn-default" (click)="this.unselectDisc()">close
                     </button>
                 </div>
                 <div class="tracklist">
                     @for (track of selectedDisc.disc.tracks; track $index) {
                         <li class="track">
-                            <input type="checkbox" checked="checked"
-                                   (click)="stopPropagation($event)"/>
-                            <span class="name" (click)="stopPropagation($event);">
+                            <input type="checkbox" checked="checked"/>
+                            <span class="name" (click)="play(track)">
                                 {{ $index + 1 }}. {{ track.title }}
                             </span>
                         </li>

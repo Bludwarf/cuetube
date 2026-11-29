@@ -75,4 +75,29 @@ export class yth {
     static getTimecode(track) {
         return formatHMSS(track.startSeconds);
     };
+
 }
+
+export function getYouTubeStartSeconds(time: number, multiTrack: boolean): number {
+    let start = multiTrack ? Math.floor(time) : time; // YouTube n'accèpte que des entiers, on met undefined si !multitrack et pas de time
+
+    // Youtube ne redémarre pas à 0 si on lui indique exactement 0
+    if (multiTrack && !start) {
+        start = 0.001; // FIXME : OK  alors que YouTube n'accèpte que des entiers ?
+    }
+
+    return start;
+}
+
+export function getYouTubeEndSeconds(time: number, multiTrack: boolean): number {
+    return multiTrack && time ? Math.floor(time) : undefined;
+}
+
+export const YT_STATES = [
+    'ENDED',
+    'PLAYING',
+    'PAUSED',
+    'BUFFERING',
+    null,
+    'CUED',
+];

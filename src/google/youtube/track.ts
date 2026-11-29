@@ -42,11 +42,44 @@ export class SingleVideoTrack extends YouTubeTrack {
  */
 export class AlbumVideoTrack extends YouTubeTrack {
 
+    private _endSeconds: number;
+
     constructor(
         video: YouTubeVideo,
-        readonly time: number,
+        readonly startSeconds: number,
     ) {
         super(video);
+        video.tracks.push(this);
+    }
+
+    get endSeconds(): number {
+        if (!this._endSeconds) {
+            this._endSeconds = this.computeEndSeconds();
+        }
+        return this._endSeconds;
+    }
+
+    private get trackIndex(): number {
+        return this.video.tracks.indexOf(this);
+    }
+
+    /**
+     * @return `undefined` si c'est la dernière piste
+     */
+    private computeEndSeconds(): number | undefined {
+        const trackIndex = this.trackIndex;
+        if (trackIndex === -1) {
+            throw new Error(`Impossible de calculer la fin d'une piste qui n'apparaît pas dans les pistes de sa vidéo YouTube`);
+        }
+        const isLastTrack = trackIndex === this.video.tracks.length - 1;
+        if (isLastTrack) {
+            return undefined;
+        }
+        const nextTrack = this.video.tracks[trackIndex + 1];
+        if (!nextTrack) {
+            throw new Error(`Piste suivante inconnue`);
+        }
+        return nextTrack?.startSeconds;
     }
 
     /**
@@ -54,11 +87,15 @@ export class AlbumVideoTrack extends YouTubeTrack {
      */
     get url(): URL {
         const url = new URL(this.video.url);
-        url.searchParams.append('t', String(this.time));
+        url.searchParams.append('t', String(this.startSeconds));
         return url;
     }
 
     toString() {
-        return this.video.toString() + `?t=${this.time}`;
+        return this.video.toString() + `?t=${this.startSeconds}`;
     }
+}
+
+export function isAlbumVideoTrack(youtubeTrack: YouTubeTrack): youtubeTrack is AlbumVideoTrack {
+    return youtubeTrack instanceof AlbumVideoTrack;
 }

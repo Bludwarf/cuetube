@@ -30,8 +30,7 @@ main {
     overflow: auto;
 }
 
-.foo-youtube-player {
-    background: black;
-    width: 320px;
-    height: 180px;
+footer {
+    text-align: center;
+    margin-inline: auto;
 }

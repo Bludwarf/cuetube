@@ -5,6 +5,7 @@ import {AlbumVideoTrack, SingleVideoTrack, YouTubeTrack} from '../google/youtube
 import {MappedDisc} from './mapped-disc';
 import {Persistence} from '../persistence';
 
+// TODO on devrait simplifier ce service et son héritage, car on n'a besoin que de récupérer des MappedTracks au final
 @Injectable({providedIn: 'root'})
 export class YouTubeMappedDiscService extends MappedDiscService<YouTubeTrack, JsonDiscMapping> {
 
@@ -35,7 +36,7 @@ export class YouTubeMappedDiscService extends MappedDiscService<YouTubeTrack, Js
                 }
                 if (mappedTrack instanceof AlbumVideoTrack) {
                     jsonDiscMapping.push(mappedTrack.video.id); // TODO ne pas faire de push si vidéo == vidéo courante
-                    jsonDiscMapping.push(mappedTrack.time);
+                    jsonDiscMapping.push(mappedTrack.startSeconds);
                 }
             }
         }

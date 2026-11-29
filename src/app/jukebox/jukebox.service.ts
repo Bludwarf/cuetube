@@ -1,0 +1,31 @@
+import {Injectable} from '@angular/core';
+import {Track} from '../../refacto-2026/track';
+import {Disc} from '../../refacto-2026/disc';
+import {Subject} from 'rxjs';
+
+@Injectable({providedIn: 'root'})
+export class JukeboxService {
+
+    private playedTrackSubject = new Subject<Track>();
+    playedTrack$ = this.playedTrackSubject.asObservable();
+
+    play(target: Disc | Track): void {
+        if (target instanceof Disc) {
+            return this.playDisc(target);
+        }
+        if (target instanceof Track) {
+            return this.playTrack(target);
+        }
+    }
+
+    private playDisc(disc: Disc): void {
+        const firstTrack = disc.tracks[0];
+        if (firstTrack) {
+            this.playedTrackSubject.next(firstTrack); // TODO
+        }
+    }
+
+    private playTrack(track: Track): void {
+        this.playedTrackSubject.next(track);
+    }
+}

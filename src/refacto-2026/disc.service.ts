@@ -47,6 +47,16 @@ export class DiscService implements PersistedService {
         return [...this.discsById.keys()];
     }
 
+    // TODO c'est embêtant d'avoir à faire cette méthode, juste parce qu'on ne veut pas mettre d'id dans Disc => comment faire autrement ?
+    getDiscId(searchedDisc: Disc) {
+        for (const [discId, disc] of this.discsById) {
+            if (disc === searchedDisc) {
+                return discId;
+            }
+        }
+        throw new NotFoundError(`Disque introuvable`);
+    }
+
     setDisc(discId: string, disc: Disc) {
         if (!discId) {
             throw new Error(`discId obligatoire`);
