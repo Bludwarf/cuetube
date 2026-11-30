@@ -4,11 +4,15 @@ import {JukeboxService} from './jukebox.service';
 import {YouTubeTrack} from '../../google/youtube/track';
 import {DiscService} from '../../refacto-2026/disc.service';
 import {YouTubeMappedDiscService} from '../../refacto-2026/you-tube-mapped-disc.service';
+import {ArchiveOrgTrackPlayerComponent} from '../archive-org/archive-org-track-player/archive-org-track-player.component';
+import {InternetArchiveTrack} from '../archive-org/track';
+import {Track} from '../../refacto-2026/track';
 
 @Component({
     selector: 'app-jukebox',
     imports: [
-        YoutubeTrackPlayerComponent
+        YoutubeTrackPlayerComponent,
+        ArchiveOrgTrackPlayerComponent,
     ],
     templateUrl: './jukebox.component.html',
     styleUrl: './jukebox.component.css',
@@ -16,16 +20,21 @@ import {YouTubeMappedDiscService} from '../../refacto-2026/you-tube-mapped-disc.
 })
 export class JukeboxComponent implements OnInit {
 
+    protected internetArchiveTrack: InternetArchiveTrack;
+    protected youtubeTrack: YouTubeTrack;
+
     private readonly jukeboxService = inject(JukeboxService);
     private readonly discService = inject(DiscService);
     private readonly youTubeMappedDiscService = inject(YouTubeMappedDiscService);
-    protected youtubeTrack: YouTubeTrack;
 
     ngOnInit() {
 
         this.jukeboxService.playedTrack$.subscribe(playedTrack => {
             const discId = this.discService.getDiscId(playedTrack.disc);
 
+            this.internetArchiveTrack = this.getInternetArchiveTrack(playedTrack, discId);
+
+            // TODO ne chercher la piste YouTube que si la précédente n'a pas été trouvée
             // YouTube
             const youTubeMappedDisc = this.youTubeMappedDiscService.getMappedDisc(discId, playedTrack.disc);
             const trackIndex = playedTrack.number - 1; // TODO embêtant d'avoir à faire ça, alors qu'on voulait éviter ces manipulations extérieures
@@ -40,4 +49,25 @@ export class JukeboxComponent implements OnInit {
 
     }
 
+    // Internet Archive (archive.org)
+    private getInternetArchiveTrack(track: Track, discId: string): InternetArchiveTrack | undefined {
+        // TODO service de mapping
+        if (discId.match(/minecraft/i)) {
+            const folder = 'gs_c418-minecraft-volume-alpha';
+            const files = [
+                '1-01+Key.flac',
+                '1-03+Subwoofer+Lullaby.flac',
+                '1-05+Living+Mice.flac',
+                '1-07+Haggstrom.flac',
+                '1-08+Minecraft.flac',
+                '1-09+Oxygène.flac',
+                '1-11+Mice+on+Venus.flac',
+            ];
+            const file = files[track.number - 1];
+            if (file) {
+                return new InternetArchiveTrack(folder, file);
+            }
+        }
+        return undefined;
+    }
 }

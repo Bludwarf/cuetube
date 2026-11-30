@@ -1,2 +1,8 @@
 <!-- TODO sélection dynamique en fonction des mapped tracks -->
-<app-youtube-track-player [trackToPlay]="youtubeTrack"></app-youtube-track-player>
+@if (internetArchiveTrack) {
+    <app-archive-org-track-player [trackToPlay]="internetArchiveTrack"></app-archive-org-track-player>
+    <br/>
+} @else if (youtubeTrack) {
+    <app-youtube-track-player [trackToPlay]="youtubeTrack"></app-youtube-track-player>
+    <br/>
+}
