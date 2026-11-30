@@ -30,6 +30,12 @@ export class DiscService implements PersistedService {
 
     private createDisc(jsonDisc: DiscDto): Disc {
         const disc = new Disc2026(jsonDisc.title);
+        if (jsonDisc.icon) {
+            disc.icon = new URL(jsonDisc.icon);
+        }
+        if (jsonDisc.cover) {
+            disc.cover = new URL(jsonDisc.cover);
+        }
         for (const trackTitle of jsonDisc.tracks) {
             disc.newTrack(trackTitle);
         }
@@ -67,18 +73,21 @@ export class DiscService implements PersistedService {
 
     async save() {
         const persistence = this.persistenceService.getCurrentPersistence();
-        const jsonDiscs = mapValues(this.discsById, disc => ({
-            title: disc.title,
-            tracks: disc.tracks.map(track => track.title),
-        }));
+        const jsonDiscs = mapValues(this.discsById, disc => this.toDto(disc));
         await persistence.postDiscs2026(jsonDiscs);
     }
 
-    export() {
-        downloadFile('discs.json', mapToJson(this.discsById, disc => ({
+    private toDto(disc: Disc): DiscDto {
+        return {
             title: disc.title,
+            icon: disc.icon?.toString(),
+            cover: disc.cover?.toString(),
             tracks: disc.tracks.map(track => track.title),
-        })));
+        };
+    }
+
+    export() {
+        downloadFile('discs.json', mapToJson(this.discsById, disc => this.toDto(disc)));
     }
 
     changeDiscId(discId: string, newDiscId: string) {
@@ -96,5 +105,7 @@ export class DiscService implements PersistedService {
 
 export interface DiscDto {
     title: string;
+    icon?: string;
+    cover?: string;
     tracks: Array<string | null>; // null si piste sans titre
 }

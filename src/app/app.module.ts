@@ -50,6 +50,15 @@ const appRoutes: Routes = [
                 runGuardsAndResolvers: 'paramsOrQueryParamsChange',
             },
             {
+                path: 'collection/:name/disc/:id/edit',
+                component: DiscEditorComponent,
+                resolve: {
+                    [DISC]: discResolver,
+                    [MAPPED_DISC]: mappedDiscResolver,
+                },
+                runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+            },
+            {
                 path: 'disc/:id',
                 component: DiscComponent,
                 resolve: {

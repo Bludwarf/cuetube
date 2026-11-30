@@ -26,6 +26,20 @@
                            placeholder="Année du parution du disque" size="4"/>
                 </div>
             </div>
+            <div class="form-group">
+                <label class="col-sm-2 control-label" for="date">Icône</label>
+                <div class="col-sm-10">
+                    <input id="icon" type="text" name="icon" class="form-control" [(ngModel)]="disc.icon"
+                           placeholder="Icône du disque"/>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-2 control-label" for="date">Pochette</label>
+                <div class="col-sm-10">
+                    <input id="cover" type="text" name="cover" class="form-control" [(ngModel)]="disc.cover"
+                           placeholder="Pochette du disque"/>
+                </div>
+            </div>
         </div>
         <button class="save btn btn-primary" type="submit" style="margin-bottom: 1em;" (click)="save()">
             Sauvegarder

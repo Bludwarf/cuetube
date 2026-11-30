@@ -16,6 +16,7 @@ import {isYouTubeTrack, YouTubeTrack} from '../../google/youtube/track';
 import {RouterLink} from '@angular/router';
 import {Track} from '../../refacto-2026/track';
 import {JukeboxService} from '../jukebox/jukebox.service';
+import {ExternalTrack} from '../../refacto-2026/external-track';
 
 @Component({
     selector: 'app-collection',
@@ -45,6 +46,7 @@ export class CollectionComponent implements OnInit {
     // private readonly checkboxSelector: CheckboxSelector<Track>;
     protected mappedDiscsById: Map<string, MappedDisc>;
     protected selectedDisc: DiscInCollection;
+    protected showCover = false;
 
     constructor() {
         this.discs = toSignal(
@@ -68,14 +70,17 @@ export class CollectionComponent implements OnInit {
         return collection.discIds.map(discId => {
             const disc = this.discService.getDisc(discId);
             const mappedDisc = this.mappedDiscService.getMappedDisc(discId, disc);
+            const externalTracks = mappedDisc.mappedTracksByTrackIndex
+                // TODO filtrer plus simplement sur les YouTubeTrack
+                .map(tracks => tracks.filter(track => isYouTubeTrack(track)))
+                .map(tracks => tracks[0]);
             return {
                 collection,
                 id: discId,
                 disc,
-                externalTracks: mappedDisc.mappedTracksByTrackIndex
-                    // TODO filtrer plus simplement sur les YouTubeTrack
-                    .map(tracks => tracks.filter(track => isYouTubeTrack(track)))
-                    .map(tracks => tracks[0]),
+                externalTracks,
+                icon: this.getDiscImage(disc, externalTracks, 'icon', 'cover'),
+                cover: this.getDiscImage(disc, externalTracks, 'cover', 'icon'),
             };
         });
     }
@@ -95,14 +100,28 @@ export class CollectionComponent implements OnInit {
         // TODO
     }
 
-    // TODO attention on mélange discId ancienne et nouvelle version (2026)
-    protected getDiscIcon(discId: string): URL {
-        // const mappedDisc = this.mappedDiscService.getMappedDisc(discId);
-        // return mappedDisc.icon;
-        return undefined;
+    // TODO cache ou service avec cache
+    private getDiscImage(disc: Disc, externalTracks: YouTubeTrack[], field: keyof Disc, otherField?: keyof Disc): URL | undefined {
+        const discImage = disc[field];
+        if (discImage) {
+            return discImage as URL; // TODO typage ?
+        }
+
+        const firstExternalTrackWithImage = externalTracks.find(track => track[field]);
+        const firstExternalTrackImage = firstExternalTrackWithImage[field];
+        if (firstExternalTrackImage) {
+            return firstExternalTrackImage;
+        }
+
+        if (otherField) {
+            return this.getDiscImage(disc, externalTracks, otherField);
+        }
+
+        return undefined; // TODO renvoyer une image par défaut
     }
 
     protected selectDisc(disc: DiscInCollection) {
+        this.showCover = false;
         this.selectedDisc = disc;
     }
 
@@ -121,4 +140,5 @@ interface DiscInCollection {
     id: string;
     disc: Disc;
     externalTracks: YouTubeTrack[];
+    icon: URL;
 }

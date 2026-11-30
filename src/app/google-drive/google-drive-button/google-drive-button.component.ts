@@ -11,7 +11,7 @@ import {PersistenceService} from '../../persistence/persistence.service';
 export class GoogleDriveButtonComponent {
     protected connecting = false;
     private readonly persistenceService = inject(PersistenceService);
-    readonly v2 = input<boolean>();
+    readonly v2 = input<boolean>(true);
 
     constructor(
         public http: HttpClient,

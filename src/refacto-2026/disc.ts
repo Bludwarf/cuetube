@@ -6,8 +6,12 @@ import {Track} from './track';
 export class Disc {
 
     readonly tracks: Track[] = [];
-    public performer: string;
-    public date: string;
+    public performer?: string;
+    public date?: string;
+    /** Icône (petite taille)  */
+    public icon?: URL;
+    /** Pochette (grande taille) */
+    public cover?: URL;
 
     constructor(
         public title: string,
