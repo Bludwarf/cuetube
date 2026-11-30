@@ -7,12 +7,13 @@ import {YouTubeMappedDiscService} from '../../refacto-2026/you-tube-mapped-disc.
 import {ArchiveOrgTrackPlayerComponent} from '../archive-org/archive-org-track-player/archive-org-track-player.component';
 import {InternetArchiveTrack} from '../archive-org/track';
 import {Track} from '../../refacto-2026/track';
+import {SoundCloudTrack} from '../soundcloud/track';
 
 @Component({
     selector: 'app-jukebox',
     imports: [
         YoutubeTrackPlayerComponent,
-        ArchiveOrgTrackPlayerComponent,
+        ArchiveOrgTrackPlayerComponent
     ],
     templateUrl: './jukebox.component.html',
     styleUrl: './jukebox.component.css',
@@ -69,5 +70,10 @@ export class JukeboxComponent implements OnInit {
             }
         }
         return undefined;
+    }
+
+    private getSoundCloudTrack(playedTrack: Track, discId: string): SoundCloudTrack {
+        // TODO Service de mapping : Exemple avec https://soundcloud.com/gforce-software/the-mighty-cs-80
+        return new SoundCloudTrack(new URL('https://cf-media.sndcdn.com/ET63ReAdjjYa?Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiKjovL2NmLW1lZGlhLnNuZGNkbi5jb20vRVQ2M1JlQWRqallhKiIsIkNvbmRpdGlvbiI6eyJEYXRlTGVzc1RoYW4iOnsiQVdTOkVwb2NoVGltZSI6MTc5NjAzMTcxOH19fV19&Signature=IkE~~L-YT5lxoaOnhKEVzX5rLXf~GD7dzFEoUclvJI41IMzm~rdogkV35zvdRv5rOqBYPJj9q-YEBCg2ckO438YvJ8BkYiITrcyoUE5fFPiS8glPZOaubTZ8DMfyZ5i1IG7E6De91XeZrBmulZwtEzUgoQFWRqNeKp547WPr3B2RmtRxPoAAJXh2mJXi5B4~ElPfiLjmdsJ1J~pP0CQKTELCtOXve~zjsNoPyIdBMUR2cTF3qAfsHBKWZSalWpY1pjolh3B5tGAs8dCqTSrLBYblD16c4TlnNTwi3qIfd5k8LN9e0h38GDi4EInMWsj1tRs7SmZpr-pf42TiIJCGtQ__&Key-Pair-Id=APKAI6TU7MMXM5DG6EPQ'));
     }
 }
