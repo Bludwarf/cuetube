@@ -3,3 +3,7 @@ iframe {
     width: 100%;
     height: 30px;
 }
+
+audio {
+    width: 100%;
+}

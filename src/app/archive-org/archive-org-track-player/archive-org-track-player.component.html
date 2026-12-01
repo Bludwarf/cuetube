@@ -2,5 +2,12 @@
 <!-- src="https://archive.org/embed/gs_c418-minecraft-volume-alpha/1-01%20Key.mp3" : affiche uniquement la pochette de la piste ou de l'album -->
 <!-- src="https://archive.org/embed/gs_c418-minecraft-volume-alpha?playlist=1" : affiche le disque avec la playlist entière -->
 <!-- src="https://archive.org/embed/gs_c418-minecraft-volume-alpha/1-02+Door.flac" : affiche la piste, mais TODO comment choisir le format MP3 ? -->
-<iframe [src]="safeUrl()" frameborder="0" webkitallowfullscreen="true" mozallowfullscreen="true"
-        allowfullscreen></iframe>
+<!--<iframe [src]="safeUrl()" frameborder="0" webkitallowfullscreen="true" mozallowfullscreen="true"-->
+<!--        allowfullscreen></iframe>-->
+
+<!-- On abandonne le lecteur intégré, car il s'est coupé dès qu'il n'est plus visible (non reproduit) -->
+<!-- mais surtout, on risque de manquer de contrôler sur l'iframe (évènements de fin, seekTo, etc...) -->
+
+<!-- Version fichier audio direct -->
+<audio #player [src]="safeUrl()" controls preload="metadata"
+       (timeupdate)="onTimeUpdate(player.currentTime)" autoplay></audio>

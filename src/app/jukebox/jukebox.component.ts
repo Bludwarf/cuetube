@@ -8,6 +8,7 @@ import {ArchiveOrgTrackPlayerComponent} from '../archive-org/archive-org-track-p
 import {InternetArchiveTrack} from '../archive-org/track';
 import {Track} from '../../refacto-2026/track';
 import {SoundCloudTrack} from '../soundcloud/track';
+import {InternetArchiveService} from '../archive-org/internet-archive.service';
 
 @Component({
     selector: 'app-jukebox',
@@ -27,49 +28,42 @@ export class JukeboxComponent implements OnInit {
     private readonly jukeboxService = inject(JukeboxService);
     private readonly discService = inject(DiscService);
     private readonly youTubeMappedDiscService = inject(YouTubeMappedDiscService);
+    private readonly internetArchiveService = inject(InternetArchiveService);
 
     ngOnInit() {
 
         this.jukeboxService.playedTrack$.subscribe(playedTrack => {
             const discId = this.discService.getDiscId(playedTrack.disc);
 
-            this.internetArchiveTrack = this.getInternetArchiveTrack(playedTrack, discId);
+            this.internetArchiveTrack = this.getInternetArchiveTrack(discId, playedTrack);
 
             // TODO ne chercher la piste YouTube que si la précédente n'a pas été trouvée
-            // YouTube
-            const youTubeMappedDisc = this.youTubeMappedDiscService.getMappedDisc(discId, playedTrack.disc);
-            const trackIndex = playedTrack.number - 1; // TODO embêtant d'avoir à faire ça, alors qu'on voulait éviter ces manipulations extérieures
-            const mappedTracks = youTubeMappedDisc.mappedTracksByTrackIndex[trackIndex];
-            const youtubeTracks = mappedTracks.filter(mappedTrack => mappedTrack instanceof YouTubeTrack);
-            if (youtubeTracks.length === 0) {
-                throw new Error(`Aucune piste YouTube mappée à la piste ${playedTrack.toString()}`);
-            }
-            this.youtubeTrack = youtubeTracks[0];
+            this.youtubeTrack = this.getYouTubeTrack(discId, playedTrack);
 
         });
 
     }
 
     // Internet Archive (archive.org)
-    private getInternetArchiveTrack(track: Track, discId: string): InternetArchiveTrack | undefined {
-        // TODO service de mapping
-        if (discId.match(/minecraft/i)) {
-            const folder = 'gs_c418-minecraft-volume-alpha';
-            const files = [
-                '1-01+Key.flac',
-                '1-03+Subwoofer+Lullaby.flac',
-                '1-05+Living+Mice.flac',
-                '1-07+Haggstrom.flac',
-                '1-08+Minecraft.flac',
-                '1-09+Oxygène.flac',
-                '1-11+Mice+on+Venus.flac',
-            ];
-            const file = files[track.number - 1];
-            if (file) {
-                return new InternetArchiveTrack(folder, file);
-            }
+    private getInternetArchiveTrack(discId: string, track: Track): InternetArchiveTrack {
+        const mappedDisc = this.internetArchiveService.getMappedDisc(discId, track.disc);
+        const trackIndex = track.number - 1; // TODO embêtant d'avoir à faire ça, alors qu'on voulait éviter ces manipulations extérieures
+        const mappedTracks = mappedDisc.mappedTracksByTrackIndex[trackIndex];
+        // TODO on ne devrait pas passer par MappedDisc et filtrer avec instanceof, mais récupérer directement les mappedTracks
+        const internetArchiveTracks = mappedTracks.filter(mappedTrack => mappedTrack instanceof InternetArchiveTrack);
+        return internetArchiveTracks[0];
+    }
+
+    // YouTube
+    private getYouTubeTrack(discId: string, track: Track) {
+        const mappedDisc = this.youTubeMappedDiscService.getMappedDisc(discId, track.disc);
+        const trackIndex = track.number - 1; // TODO embêtant d'avoir à faire ça, alors qu'on voulait éviter ces manipulations extérieures
+        const mappedTracks = mappedDisc.mappedTracksByTrackIndex[trackIndex];
+        const youtubeTracks = mappedTracks.filter(mappedTrack => mappedTrack instanceof YouTubeTrack);
+        if (youtubeTracks.length === 0) {
+            throw new Error(`Aucune piste YouTube mappée à la piste ${track.toString()}`);
         }
-        return undefined;
+        return youtubeTracks[0];
     }
 
     private getSoundCloudTrack(playedTrack: Track, discId: string): SoundCloudTrack {

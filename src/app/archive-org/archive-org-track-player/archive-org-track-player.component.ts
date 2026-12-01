@@ -16,12 +16,19 @@ export class ArchiveOrgTrackPlayerComponent {
         if (!track) {
             return undefined;
         }
-        const url = `https://archive.org/embed/${track.folder}/${track.file}?autoplay=1`;
-        if (!url.startsWith('https://archive.org/embed/')) {
+
+        // const field = 'embedUrl'; // Version telle que documentée
+        const field = 'downloadUrl'; // Version fichier téléchargeable
+        const url = track[field].toString();
+        if (!url.startsWith('https://archive.org/')) {
             throw new Error(`URL non autorisée`);
         }
         return this.sanitizer.bypassSecurityTrustResourceUrl(url);
     });
 
     private readonly sanitizer = inject(DomSanitizer);
+
+    protected onTimeUpdate(currentTime: number) {
+        console.log('currentTime', currentTime);
+    }
 }
