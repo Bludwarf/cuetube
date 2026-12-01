@@ -1,7 +1,8 @@
-import {computed, inject, Signal} from '@angular/core';
-import {ActivatedRoute, ActivatedRouteSnapshot} from '@angular/router';
-import {toSignal} from '@angular/core/rxjs-interop';
+import {afterNextRender, computed, ElementRef, inject, Injector, Signal} from '@angular/core';
+import {ActivatedRoute, ActivatedRouteSnapshot, NavigationEnd, NavigationStart, Router} from '@angular/router';
+import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
 import {AbstractControl, FormArray, ValidationErrors, ValidatorFn} from '@angular/forms';
+import {filter} from 'rxjs/internal/operators';
 
 export function getRouteOrQueryParam(name: string, route: ActivatedRouteSnapshot): string | undefined {
     return route.paramMap.get(name) ?? route.queryParamMap.get(name);
@@ -36,4 +37,35 @@ export function uniqueValidator(): ValidatorFn {
         const hasDuplicates = new Set(values).size !== values.length;
         return hasDuplicates ? {duplicates: true} : null;
     };
+}
+
+/**
+ * Équivalent du "withInMemoryScrolling" d'Angular mais pour un élément spécifique (et pas seulement le document principal)
+ */
+export function withInMemoryScrolling(getScrollContainer: () => ElementRef<HTMLElement>) {
+    const injector = inject(Injector);
+    const router = injector.get(Router);
+    const scrollPositions = new Map<string, number>();
+
+    // Sauvegarde la position AVANT que la navigation ne change le contenu
+    router.events.pipe(
+        filter(event => event instanceof NavigationStart),
+        takeUntilDestroyed(),
+    ).subscribe(() => {
+        // À ce stade, router.url est encore l'URL qu'on quitte
+        scrollPositions.set(
+            router.url,
+            getScrollContainer().nativeElement.scrollTop,
+        );
+    });
+
+    // Restaure la position APRÈS que le nouveau contenu soit rendu
+    router.events.pipe(
+        filter(event => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+    ).subscribe(() => {
+        afterNextRender(() => {
+            getScrollContainer().nativeElement.scrollTop = scrollPositions.get(router.url) ?? 0;
+        }, {injector});
+    });
 }
