@@ -1,9 +1,13 @@
-<h2>{{ this.collection().name }}&nbsp;<button class="btn btn-default" routerLink="..">❌</button></h2>
+<h2>
+    {{ this.collection().name }}
+    <button class="btn btn-default" routerLink="edit">✎</button>
+    <button class="btn btn-default" routerLink="..">❌</button>
+</h2>
 <div class="discs-panel">
     <div class="discs-container">
         @for (discInCollection of discs(); track $index) {
             @if (discInCollection) {
-                <div routerLink="discs/{{discInCollection.id}}">
+                <div [routerLink]="['.', 'discs', discInCollection.id]">
                     <img [src]="discInCollection.icon"
                          alt="Miniature de la vidéo YouTube"/>
                 </div>

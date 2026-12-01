@@ -11,6 +11,6 @@
     </ol>
     <button class="btn btn-default" (click)="save(mappedDisc)">Sauvegarder</button>
     @if (discId) {
-        <button class="btn btn-default" routerLink="../discs/{{discId}}/edit">Éditer</button>
+        <button class="btn btn-default" [routerLink]="['../discs', discId, 'edit']">Éditer</button>
     }
 }
