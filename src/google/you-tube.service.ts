@@ -4,6 +4,7 @@ import {HttpClient} from '@angular/common/http';
 
 @Injectable({providedIn: 'root'})
 export class YouTubeService {
+    private loadPromise: Promise<void> | null = null;
 
     constructor(
         private readonly $http: HttpClient,
@@ -63,4 +64,48 @@ export class YouTubeService {
         });
     }
 
+    loadApi(): Promise<void> {
+        // Déjà chargé globalement (ex: rechargé par une instance précédente)
+        if ((<any>window).YT && (<any>window).YT.Player) {
+            return Promise.resolve();
+        }
+
+        // Chargement déjà en cours : on retourne la MÊME promesse
+        // pour TOUTES les instances de composants qui le demandent
+        if (this.loadPromise) {
+            return this.loadPromise;
+        }
+
+        this.loadPromise = new Promise<void>((resolve, reject) => {
+            // Timeout de sécurité (ex: 10 secondes) pour éviter d'attendre indéfiniment
+            const timeoutId = setTimeout(() => {
+                this.loadPromise = null; // reset pour permettre une nouvelle tentative
+                reject(new Error('Timeout: API YouTube non chargée après 10s'));
+            }, 10000);
+
+            // 3. This function creates an <iframe> (and YouTube player)
+            //    after the API code downloads.
+            // Appelé automatiquement par l'IFRAME YouTube.
+            // Un seul enregistrement du callback global, quelle que soit
+            // le nombre d'instances de composants qui ont demandé le chargement
+            (<any>window).onYouTubeIframeAPIReady = () => {
+                clearTimeout(timeoutId);
+                resolve();
+            };
+
+            // 2. This code loads the IFrame Player API code asynchronously.
+            const tag = document.createElement('script');
+            tag.src = 'https://www.youtube.com/iframe_api';
+            tag.onerror = () => {
+                clearTimeout(timeoutId);
+                this.loadPromise = null;
+                reject(new Error('Impossible de charger le script YouTube'));
+            };
+
+            const firstScriptTag = document.getElementsByTagName('script')[0];
+            firstScriptTag.parentNode?.insertBefore(tag, firstScriptTag);
+        });
+
+        return this.loadPromise;
+    }
 }

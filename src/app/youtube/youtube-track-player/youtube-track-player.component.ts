@@ -1,7 +1,7 @@
-import {Component, effect, EventEmitter, input, OnInit, Output} from '@angular/core';
+import {Component, effect, EventEmitter, inject, input, OnInit, Output} from '@angular/core';
 import {isAlbumVideoTrack, YouTubeTrack} from '../../../google/youtube/track';
 import {getYouTubeEndSeconds, getYouTubeStartSeconds, YT_STATES} from '../../../yt-helper';
-import {hideLoader} from '../../app.component';
+import {YouTubeService} from '../../../google/you-tube.service';
 
 @Component({
     selector: 'app-youtube-track-player',
@@ -17,9 +17,9 @@ export class YoutubeTrackPlayerComponent implements OnInit {
     protected aspectRatio = 16 / 9;
 
     private player: YT.Player;
-    private isInitYT = false;
     private previousTrack: YouTubeTrack;
     private currentTrack: YouTubeTrack;
+    private pendingTrack: YouTubeTrack | null = null; // pour gérer la concurrence
     private trackIsLoading = false;
 
     /**
@@ -61,11 +61,15 @@ export class YoutubeTrackPlayerComponent implements OnInit {
         }
     };
 
+    private readonly youTubeService = inject(YouTubeService)
+
     constructor() {
         effect(() => {
             const trackToPlay = this.trackToPlay();
             console.log('trackToPlay', trackToPlay);
             if (trackToPlay) {
+                // Pas de await ici (effect() ne doit pas être async),
+                // mais loadTrack gère l'attente en interne
                 this.loadTrack(trackToPlay);
             }
         });
@@ -78,8 +82,6 @@ export class YoutubeTrackPlayerComponent implements OnInit {
 
         // TODO doit-on vraiment charger la vidéo, juste pour avoir sa durée ?
         this.setVideoDuration('Dg0IjOzopYU', 2 * 3600 + 6 * 60 + 53);
-
-        await this.init();
 
         this.videoStarted.subscribe(() => {
             this.trackStarted.emit();
@@ -95,6 +97,7 @@ export class YoutubeTrackPlayerComponent implements OnInit {
             this.setVideoDuration(videoId, player.getDuration()); // TODO : on pourrait stocker cette information dans la persistence
 
             this.trackIsLoading = false;
+            delete this.pendingTrack;
 
             if (this.pauseAfterVideoIsLoaded) {
                 this.pauseAfterVideoIsLoaded = false;
@@ -159,41 +162,24 @@ export class YoutubeTrackPlayerComponent implements OnInit {
         });
     }
 
-    private async init(): Promise<any> {
-        this.initYT();
-    }
+    async loadTrack(track: YouTubeTrack) {
+        // Mémorise la dernière track demandée (cas où l'utilisateur change vite de piste)
+        this.pendingTrack = track;
 
-    private initYT() {
-        if (!this.isInitYT) {
-            // TODO : éviter l'erreur : Uncaught ReferenceError: ytcfg is not defined
-            console.log('Initialisation de YouTube');
-
-
-            // 3. This function creates an <iframe> (and YouTube player)
-            //    after the API code downloads.
-            // Appelé automatiquement par l'IFRAME YouTube
-            const component = this;
-            (<any>window).onYouTubeIframeAPIReady = function () {
-                component.onYouTubeIframeAPIReady();
-            };
-
-            // 2. This code loads the IFrame Player API code asynchronously.
-            const tag = document.createElement('script');
-
-            tag.src = 'https://www.youtube.com/iframe_api';
-            const firstScriptTag = document.getElementsByTagName('script')[0];
-            firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
-
-            this.isInitYT = true;
+        try {
+            await this.youTubeService.loadApi();
+        } catch (err) {
+            console.error('Erreur de chargement de l\'API YouTube', err);
+            return;
         }
-    }
 
-    private onYouTubeIframeAPIReady() {
-        console.log('YouTube initialisé');
-        hideLoader();
-    }
+        // Vérifie que le composant n'a pas été détruit entre temps
+        // (sécurité supplémentaire si vous utilisez DestroyRef)
 
-    loadTrack(track: YouTubeTrack) {
+        // Si une track plus récente a été demandée pendant l'attente, on annule celle-ci
+        if (this.pendingTrack !== track) {
+            return;
+        }
 
         clearTimeout(this.checkCurrentTimeTimeout); // suppression de tous les timers
 
