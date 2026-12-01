@@ -1,8 +1,9 @@
-<div class="discs-panel" [class.compressed]="selectedDisc">
+<h2>{{ this.collection().name }}&nbsp;<button class="btn btn-default" routerLink="..">❌</button></h2>
+<div class="discs-panel">
     <div class="discs-container">
         @for (discInCollection of discs(); track $index) {
             @if (discInCollection) {
-                <div (click)="selectDisc(discInCollection)">
+                <div routerLink="discs/{{discInCollection.id}}">
                     <img [src]="discInCollection.icon"
                          alt="Miniature de la vidéo YouTube"/>
                 </div>
@@ -10,44 +11,3 @@
         }
     </div>
 </div>
-
-@if (selectedDisc) {
-    <div class="selected-disc-panel">
-        <div class="disc">
-            <!--            <img [src]="selectedDisc.files[0].background"-->
-            <!--                 alt="Miniature de la vidéo YouTube"/>-->
-            <div class="disc-header">
-                <h2>{{ selectedDisc.disc.title }}</h2>
-                <!--                <div class="disc-cover-container">-->
-                <!--                    <img [src]="selectedDisc.icon" alt="Miniature de la vidéo YouTube"/>-->
-                <!--                </div>-->
-
-            </div>
-            <div class="cover" [style.background-image]="'url(' + selectedDisc.cover + ')'" (click)="showCover && unselectDisc()">
-                <div class="disc-buttons-line" (click)="stopPropagation($event)">
-                    <button class="btn btn-default" (click)="play(selectedDisc.disc)">▶</button>
-                    @if (showCover) {
-                        <button class="btn btn-default" (click)="showCover = false">☰</button>
-                    } @else {
-                        <!-- TODO Faire plutôt l'inverse : au clic, afficher la couverture dans un popin zoomable et pannable -->
-                        <button class="btn btn-default" (click)="showCover = true">👁</button>
-                    }
-                    <button class="btn btn-default" routerLink="disc/{{selectedDisc.id}}/edit">✎</button>
-                    <button class="btn btn-default" (click)="this.unselectDisc()">❌</button>
-                </div>
-                @if (!showCover) {
-                    <div class="tracklist">
-                        @for (track of selectedDisc.disc.tracks; track $index) {
-                            <li class="track">
-                                <input type="checkbox" checked="checked"/>
-                                <span class="name" (click)="play(track)">
-                                {{ $index + 1 }}. {{ track.title }}
-                            </span>
-                            </li>
-                        }
-                    </div>
-                }
-            </div>
-        </div>
-    </div>
-}

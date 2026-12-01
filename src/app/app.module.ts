@@ -1,6 +1,6 @@
 import {BrowserModule} from '@angular/platform-browser';
 import {inject, NgModule, provideAppInitializer} from '@angular/core';
-import {RouterLink, RouterModule, RouterOutlet, Routes} from '@angular/router';
+import {provideRouter, RouterLink, RouterOutlet, Routes, withComponentInputBinding, withRouterConfig} from '@angular/router';
 import {AppComponent} from './app.component';
 import {PlayerComponent} from './player/player.component';
 import {GapiClientService} from './gapi-client.service';
@@ -36,44 +36,60 @@ import {CollectionListComponent} from './collection/collection-list/collection-l
 import {CollectionEditorComponent} from './collection/collection-editor/collection-editor.component';
 
 const appRoutes: Routes = [
-    {path: '', component: PlayerComponent}, // redirectTo: 'player', pathMatch: 'full' },
-    {path: 'player', component: PlayerComponent},
+    {
+        path: '',
+        component: PlayerComponent
+        // redirectTo: 'player', pathMatch: 'full' },
+    },
+    {
+        path: 'player',
+        component: PlayerComponent
+    },
     {
         path: 'play',
         component: PageWithPlayerComponent,
         children: [
             {
-                path: 'collection/:name',
-                component: CollectionComponent,
-                resolve: {
-                    collection: collectionResolver,
-                },
-                runGuardsAndResolvers: 'paramsOrQueryParamsChange',
-            },
-            {
-                path: 'collection/:name/edit',
-                component: CollectionEditorComponent,
-                resolve: {
-                    collection: collectionResolver,
-                },
-                runGuardsAndResolvers: 'paramsOrQueryParamsChange',
-            },
-            {
-                path: 'collection/:name/disc/:id/edit',
-                component: DiscEditorComponent,
-                resolve: {
-                    [DISC]: discResolver,
-                },
-                runGuardsAndResolvers: 'paramsOrQueryParamsChange',
-            },
-            {
-                path: 'disc/:id',
-                component: DiscComponent,
-                resolve: {
-                    [DISC]: discResolver,
-                    [MAPPED_DISC]: mappedDiscResolver,
-                },
-                runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+                path: 'collections',
+                children: [
+                    {
+                        path: '',
+                        component: CollectionListComponent
+                    },
+                    {
+                        path: ':name',
+                        resolve: {
+                            collection: collectionResolver,
+                        },
+                        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+                        children: [
+                            {
+                                path: '',
+                                component: CollectionComponent
+                            },
+                            {
+                                path: 'edit',
+                                component: CollectionEditorComponent
+                            },
+                            {
+                                path: 'discs',
+                                children: [
+                                    {
+                                        path: ':id',
+                                        resolve: {
+                                            [DISC]: discResolver,
+                                            [MAPPED_DISC]: mappedDiscResolver,
+                                        },
+                                        children: [
+                                            {path: '', component: DiscComponent},
+                                            {path: 'edit', component: DiscEditorComponent},
+                                        ]
+                                    },
+                                ]
+                            },
+                        ]
+                    },
+                ]
             },
         ],
     },
@@ -147,7 +163,19 @@ export const providers = [
         await collectionService.load();
         await discService.load();
         await youTubeMappedDiscService.load();
-    })
+    }),
+    provideRouter(
+        appRoutes,
+
+        // Pour le DEBUG SEULEMENT
+        // withDebugTracing(), // log tous les événements du Router dans la console
+
+        // Attention : les inputs seront toujours de type "string" quelque-soit le type déclaré
+        // Sauf si on utilise (exemple pour un number) : input<number, string>(0, {transform: Number})
+        withComponentInputBinding(),
+
+        withRouterConfig({paramsInheritanceStrategy: 'always'}),
+    ),
 ];
 
 @NgModule({
@@ -160,13 +188,6 @@ export const providers = [
         PlayerCollectionDeleteDialogComponent
     ],
     imports: [
-        RouterModule.forRoot(appRoutes, {
-            // enableTracing: true // <-- debugging purposes only
-
-            // Attention : les inputs seront toujours de type "string" quelque-soit le type déclaré
-            // Sauf si on utilise (exemple pour un number) : input<number, string>(0, {transform: Number})
-            bindToComponentInputs: true,
-        }),
         ...imports,
         GoogleDriveButtonComponent,
         RouterLink,

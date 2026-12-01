@@ -7,6 +7,17 @@ export function getRouteOrQueryParam(name: string, route: ActivatedRouteSnapshot
     return route.paramMap.get(name) ?? route.queryParamMap.get(name);
 }
 
+// TODO faire comme input d'Angular, qui ne nécessite pas de passer "key"
+export function injectQueryParam<T = string>(key: string, mapper?: (value: string) => T): Signal<T> {
+    const route = inject(ActivatedRoute);
+    const queryParamMap = toSignal(route.queryParamMap, {requireSync: true});
+    return computed(() => {
+        const value = queryParamMap().get(key);
+        return mapper ? mapper(value) : value as T;  // TODO pour éviter le "as T", il faut avoir une 2e version de la méthode : injectQueryParam(key: string, mapper: (value: string) => string): Signal<string>
+    });
+}
+
+// TODO faire comme input d'Angular, qui ne nécessite pas de passer "key"
 export function injectActivatedRouteParam(key: string): Signal<string> {
     const route = inject(ActivatedRoute);
     const paramMap = toSignal(route.paramMap, {requireSync: true});

@@ -1,17 +1,59 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, computed, inject, OnInit} from '@angular/core';
 import {hideLoader} from '../../app.component';
 import {injectDisc} from '../../test/resolvers';
+import {injectActivatedRouteParam, injectQueryParam} from '../../../utils/angular-utils';
+import {JukeboxService} from '../../jukebox/jukebox.service';
+import {RouterLink} from '@angular/router';
+import {stopPropagation} from '../../../utils/utils';
+import {Track} from '../../../refacto-2026/track';
+import {YouTubeService} from '../../../google/you-tube.service';
+import {isYouTubeTrack} from '../../../google/youtube/track';
+import {YouTubeMappedDiscService} from '../../../refacto-2026/you-tube-mapped-disc.service';
+import {Disc} from '../../../refacto-2026/disc';
 
 @Component({
     selector: 'app-disc',
-    imports: [],
+    imports: [
+        RouterLink
+    ],
     templateUrl: './disc.component.html',
     styleUrl: './disc.component.css',
 })
 export class DiscComponent implements OnInit {
     protected readonly disc = injectDisc();
+    protected readonly discId = injectActivatedRouteParam('id');
+    protected readonly cover = computed(() => {
+        const discId = this.discId();
+        const disc = this.disc();
+        const mappedDisc = this.youTubeMappedDiscService.getMappedDisc(discId, disc);
+        // TODO duplication avec CollectionComponent
+        const externalTracks = mappedDisc.mappedTracksByTrackIndex
+            // TODO filtrer plus simplement sur les YouTubeTrack
+            .map(tracks => tracks.filter(track => isYouTubeTrack(track)))
+            .map(tracks => tracks[0]);
+        return this.youTubeService.getDiscImage(disc, externalTracks, 'cover', 'icon');
+    });
+    protected showCover = false;
+    private readonly autoplay = injectQueryParam('autoplay', Boolean);
+    private readonly jukeboxService = inject(JukeboxService);
+    private readonly youTubeService = inject(YouTubeService);
+    private readonly youTubeMappedDiscService = inject(YouTubeMappedDiscService);
 
     ngOnInit() {
+        if (this.autoplay()) {
+            const disc = this.disc();
+            if (disc) {
+                this.jukeboxService.play(disc);
+            } else {
+                throw new Error(`Aucun disque à lire`);
+            }
+        }
         hideLoader();
     }
+
+    protected play(target: Disc | Track) {
+        this.jukeboxService.play(target);
+    }
+
+    protected readonly stopPropagation = stopPropagation;
 }

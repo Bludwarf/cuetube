@@ -2,21 +2,17 @@ import {Component, effect, inject, OnInit, Signal} from '@angular/core';
 import {toObservable, toSignal} from '@angular/core/rxjs-interop';
 import Collection from '../../Collection';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
-import {stopPropagation} from '../../utils/utils';
 import {map} from 'rxjs/internal/operators';
 import {injectCollection} from './collection.resolver';
-import {PersistenceService} from '../persistence/persistence.service';
 import {DiscService} from '../../refacto-2026/disc.service';
-import {MappedDisc} from '../../refacto-2026/mapped-disc';
 import {YouTubeMappedDiscService} from '../../refacto-2026/you-tube-mapped-disc.service';
 import {Title} from '@angular/platform-browser';
 import {Disc} from '../../refacto-2026/disc';
 import {hideLoader} from '../app.component';
 import {isYouTubeTrack, YouTubeTrack} from '../../google/youtube/track';
 import {RouterLink} from '@angular/router';
-import {Track} from '../../refacto-2026/track';
 import {JukeboxService} from '../jukebox/jukebox.service';
-import {ExternalTrack} from '../../refacto-2026/external-track';
+import {YouTubeService} from '../../google/you-tube.service';
 
 @Component({
     selector: 'app-collection',
@@ -31,22 +27,13 @@ import {ExternalTrack} from '../../refacto-2026/external-track';
 })
 export class CollectionComponent implements OnInit {
 
-    private readonly persistenceService = inject(PersistenceService);
     private readonly discService = inject(DiscService);
     private readonly mappedDiscService = inject(YouTubeMappedDiscService);
-    private readonly jukeboxService = inject(JukeboxService);
-    private readonly title = inject(Title);
+    private readonly youTubeService = inject(YouTubeService);
     protected readonly collection = injectCollection();
     discs: Signal<DiscInCollection[]>;
 
-    protected discIds: string[];
-
-    protected readonly Object = Object;
-
     // private readonly checkboxSelector: CheckboxSelector<Track>;
-    protected mappedDiscsById: Map<string, MappedDisc>;
-    protected selectedDisc: DiscInCollection;
-    protected showCover = false;
 
     constructor() {
         this.discs = toSignal(
@@ -54,12 +41,6 @@ export class CollectionComponent implements OnInit {
                 map(collection => this.findDiscs(collection))
             )
         );
-
-        this.discIds = this.discService.getDiscIds();
-
-        effect(() => {
-            this.title.setTitle(this.collection().name);
-        });
     }
 
     async ngOnInit() {
@@ -70,6 +51,7 @@ export class CollectionComponent implements OnInit {
         return collection.discIds.map(discId => {
             const disc = this.discService.getDisc(discId);
             const mappedDisc = this.mappedDiscService.getMappedDisc(discId, disc);
+            // TODO duplication avec DiscComponent
             const externalTracks = mappedDisc.mappedTracksByTrackIndex
                 // TODO filtrer plus simplement sur les YouTubeTrack
                 .map(tracks => tracks.filter(track => isYouTubeTrack(track)))
@@ -79,8 +61,8 @@ export class CollectionComponent implements OnInit {
                 id: discId,
                 disc,
                 externalTracks,
-                icon: this.getDiscImage(disc, externalTracks, 'icon', 'cover'),
-                cover: this.getDiscImage(disc, externalTracks, 'cover', 'icon'),
+                icon: this.youTubeService.getDiscImage(disc, externalTracks, 'icon', 'cover'),
+                cover: this.youTubeService.getDiscImage(disc, externalTracks, 'cover', 'icon'),
             };
         });
     }
@@ -92,45 +74,6 @@ export class CollectionComponent implements OnInit {
      */
     async createNewDiscFromVideoOrPlaylist(url?: string, cb?: { (collection: Collection) }) {
         // TODO
-    }
-
-    protected readonly stopPropagation = stopPropagation;
-
-    protected removeDisc(disc: Disc) {
-        // TODO
-    }
-
-    // TODO cache ou service avec cache
-    private getDiscImage(disc: Disc, externalTracks: YouTubeTrack[], field: keyof Disc, otherField?: keyof Disc): URL | undefined {
-        const discImage = disc[field];
-        if (discImage) {
-            return discImage as URL; // TODO typage ?
-        }
-
-        const firstExternalTrackWithImage = externalTracks.find(track => track[field]);
-        const firstExternalTrackImage = firstExternalTrackWithImage[field];
-        if (firstExternalTrackImage) {
-            return firstExternalTrackImage;
-        }
-
-        if (otherField) {
-            return this.getDiscImage(disc, externalTracks, otherField);
-        }
-
-        return undefined; // TODO renvoyer une image par défaut
-    }
-
-    protected selectDisc(disc: DiscInCollection) {
-        this.showCover = false;
-        this.selectedDisc = disc;
-    }
-
-    protected unselectDisc() {
-        delete this.selectedDisc;
-    }
-
-    protected play(target: Disc | Track) {
-        this.jukeboxService.play(target);
     }
 
 }

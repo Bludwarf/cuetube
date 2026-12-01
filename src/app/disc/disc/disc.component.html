@@ -1,3 +1,40 @@
 @let disc = this.disc();
+@let discId = this.discId();
+@let cover = this.cover();
 
-<h2>{{ disc.title }}</h2>
+<div class="disc">
+    <!--            <img [src]="selectedDisc.files[0].background"-->
+    <!--                 alt="Miniature de la vidéo YouTube"/>-->
+    <div class="disc-header">
+        <h2>{{ disc.title }}</h2>
+        <!--                <div class="disc-cover-container">-->
+        <!--                    <img [src]="selectedDisc.icon" alt="Miniature de la vidéo YouTube"/>-->
+        <!--                </div>-->
+
+    </div>
+    <div class="cover" [style.background-image]="'url(' + cover + ')'">
+        <div class="disc-buttons-line" (click)="stopPropagation($event)">
+            <button class="btn btn-default" (click)="play(disc)">▶</button>
+            @if (showCover) {
+                <button class="btn btn-default" (click)="showCover = false">☰</button>
+            } @else {
+                <!-- TODO Faire plutôt l'inverse : au clic, afficher la couverture dans un popin zoomable et pannable -->
+                <button class="btn btn-default" (click)="showCover = true">👁</button>
+            }
+            <button class="btn btn-default" routerLink="edit">✎</button>
+            <button class="btn btn-default" routerLink="../..">❌</button>
+        </div>
+        @if (!showCover) {
+            <div class="tracklist">
+                @for (track of disc.tracks; track $index) {
+                    <li class="track">
+                        <input type="checkbox" checked="checked"/>
+                        <span class="name" (click)="play(track)">
+                                {{ $index + 1 }}. {{ track.title }}
+                            </span>
+                    </li>
+                }
+            </div>
+        }
+    </div>
+</div>
