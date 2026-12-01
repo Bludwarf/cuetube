@@ -1,0 +1,22 @@
+<form [formGroup]="formGroup">
+    <label>
+        Nom
+        <input formControlName="name"/>
+    </label>
+
+    <ol formArrayName="discIds" cdkDropList (cdkDropListDropped)="onDrop($event)">
+        @for (discId of discIdsArray.controls; track stableIndex($index, discId.value)) {
+            <li cdkDrag>
+                <input [formControlName]="$index" placeholder="ID du disque"/>
+                <button type="button" (click)="removeDiscId($index)">🗑️</button>
+            </li>
+        }
+    </ol>
+    @if (discIdsArray.hasError('duplicates')) {
+        <p class="error">Il y a des doublons dans la liste des disques.</p>
+    }
+
+    <button type="button" (click)="addDiscId()">+ Ajouter un disque</button>
+</form>
+
+<button (click)="save()">Sauvegarder</button>

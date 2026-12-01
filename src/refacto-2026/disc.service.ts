@@ -30,6 +30,8 @@ export class DiscService implements PersistedService {
 
     private createDisc(jsonDisc: DiscDto): Disc {
         const disc = new Disc2026(jsonDisc.title);
+        disc.performer = jsonDisc.performer;
+        disc.date = jsonDisc.date;
         if (jsonDisc.icon) {
             disc.icon = new URL(jsonDisc.icon);
         }
@@ -42,8 +44,16 @@ export class DiscService implements PersistedService {
         return disc;
     }
 
-    getDisc(id: string): Disc {
+    getDisc(id: string, askToCreate = false): Disc {
         if (!this.discsById.has(id)) {
+            if (askToCreate) {
+                const title = prompt(`Le disque ${id} n'existe pas. Saisis son titre pour le créer.`, id);
+                if (title) {
+                    const disc = new Disc(title);
+                    this.discsById.set(id, disc);
+                    return disc;
+                }
+            }
             throw new NotFoundError(`Disque ${id} introuvable`);
         }
         return this.discsById.get(id);
@@ -80,6 +90,8 @@ export class DiscService implements PersistedService {
     private toDto(disc: Disc): DiscDto {
         return {
             title: disc.title,
+            performer: disc.performer,
+            date: disc.date,
             icon: disc.icon?.toString(),
             cover: disc.cover?.toString(),
             tracks: disc.tracks.map(track => track.title),
@@ -105,6 +117,8 @@ export class DiscService implements PersistedService {
 
 export interface DiscDto {
     title: string;
+    performer?: string;
+    date?: string;
     icon?: string;
     cover?: string;
     tracks: Array<string | null>; // null si piste sans titre

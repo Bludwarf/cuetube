@@ -33,6 +33,7 @@ import {DiscComponent} from './disc/disc/disc.component';
 import {ConvertAllCollectionsComponent} from './convert-all-collections/convert-all-collections.component';
 import {CollectionService} from './collection/collection.service';
 import {CollectionListComponent} from './collection/collection-list/collection-list.component';
+import {CollectionEditorComponent} from './collection/collection-editor/collection-editor.component';
 
 const appRoutes: Routes = [
     {path: '', component: PlayerComponent}, // redirectTo: 'player', pathMatch: 'full' },
@@ -50,11 +51,18 @@ const appRoutes: Routes = [
                 runGuardsAndResolvers: 'paramsOrQueryParamsChange',
             },
             {
+                path: 'collection/:name/edit',
+                component: CollectionEditorComponent,
+                resolve: {
+                    collection: collectionResolver,
+                },
+                runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+            },
+            {
                 path: 'collection/:name/disc/:id/edit',
                 component: DiscEditorComponent,
                 resolve: {
                     [DISC]: discResolver,
-                    [MAPPED_DISC]: mappedDiscResolver,
                 },
                 runGuardsAndResolvers: 'paramsOrQueryParamsChange',
             },
@@ -106,7 +114,6 @@ const appRoutes: Routes = [
         component: DiscEditorComponent,
         resolve: {
             [DISC]: discResolver,
-            [MAPPED_DISC]: mappedDiscResolver,
         },
         runGuardsAndResolvers: 'paramsOrQueryParamsChange',
     },

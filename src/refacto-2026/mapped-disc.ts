@@ -15,7 +15,8 @@ export class MappedDisc {
         return this.withMappingBuilder(disc, (trackIndex) => {
             const externalTrack = externalTracks[trackIndex];
             if (!externalTrack) {
-                throw new Error(`Piste externe inconnue pour la piste d'index ${trackIndex}`);
+                console.error(`Piste externe inconnue pour la piste ${disc.tracks[trackIndex].toString()}`);
+                return [];
             }
             return [externalTrack];
         });

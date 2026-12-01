@@ -1,5 +1,5 @@
 import {ActivatedRouteSnapshot, ResolveFn} from '@angular/router';
-import {inject, Signal} from '@angular/core';
+import {computed, inject, Signal} from '@angular/core';
 import {PersistenceService} from '../persistence/persistence.service';
 import {getRouteOrQueryParam, injectActivatedRouteData} from '../../utils/angular-utils';
 import {Disc} from '../../disc';
@@ -8,7 +8,6 @@ import {Persistence} from '../../persistence';
 import {DiscService} from '../../refacto-2026/disc.service';
 import {YouTubeMappedDiscService} from '../../refacto-2026/you-tube-mapped-disc.service';
 import {MappedDisc} from '../../refacto-2026/mapped-disc';
-import {ExternalTrack} from '../../refacto-2026/external-track';
 import Track = Disc.Track;
 
 export const trackResolver: ResolveFn<Track> = async (
@@ -65,7 +64,7 @@ export const discResolver: ResolveFn<Disc2026> = async (
 ): Promise<Disc2026> => {
     const discService = inject(DiscService);
     const discId = getRouteOrQueryParam('id', route);
-    return discService.getDisc(discId);
+    return discService.getDisc(discId, true);
 };
 
 // Alternative sans injection de provider à injectCollection()
@@ -88,6 +87,12 @@ export const mappedDiscResolver: ResolveFn<MappedDisc> = (
 };
 
 // Alternative sans injection de provider à injectCollection()
-export function injectMappedDisc<I extends ExternalTrack>(): Signal<MappedDisc> {
+export function injectMappedDisc(): Signal<MappedDisc> {
     return injectActivatedRouteData(MAPPED_DISC);
+}
+
+// Alternative sans injection de provider à injectCollection()
+export function computeMappedDisc(disc: Signal<Disc2026>, discId: Signal<string>, mappedDiscService: YouTubeMappedDiscService)
+    : Signal<MappedDisc> {
+    return computed(() => mappedDiscService.getMappedDisc(discId(), disc()));
 }

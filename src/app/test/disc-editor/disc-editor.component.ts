@@ -1,5 +1,5 @@
 import {Component, computed, effect, inject, OnInit} from '@angular/core';
-import {injectMappedDisc} from '../resolvers';
+import {computeMappedDisc, injectDisc, injectMappedDisc} from '../resolvers';
 import {FormsModule} from '@angular/forms';
 import {hideLoader} from '../../app.component';
 import {MatIcon} from '@angular/material/icon';
@@ -27,11 +27,11 @@ import {notify} from '../../../utils/utils';
     styleUrl: './disc-editor.component.css',
 })
 export class DiscEditorComponent implements OnInit {
-    protected mappedDisc = injectMappedDisc<ExternalTrack>();
-    protected disc = computed(() => this.mappedDisc().disc);
+    protected disc = injectDisc();
     private discId = injectActivatedRouteParam('id');
     private discService = inject(DiscService);
     private mappedDiscService = inject(YouTubeMappedDiscService);
+    protected mappedDisc = computeMappedDisc(this.disc, this.discId, this.mappedDiscService);
 
     private title = inject(Title);
 
