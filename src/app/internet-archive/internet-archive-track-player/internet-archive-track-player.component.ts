@@ -43,12 +43,10 @@ export class InternetArchiveTrackPlayerComponent implements OnInit {
 
     async play() {
         await this.player.nativeElement.play();
-        this.isPlayingChange.emit(true); // TODO détection réelle du statut de l'élément audio
     }
 
     pause() {
         this.player.nativeElement.pause();
-        this.isPlayingChange.emit(false); // TODO détection réelle du statut de l'élément audio
     }
 
 }

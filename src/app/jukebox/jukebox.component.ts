@@ -1,6 +1,6 @@
-import {Component, inject, OnInit, ViewChild} from '@angular/core';
+import {Component, computed, inject, OnInit, ViewChild} from '@angular/core';
 import {YoutubeTrackPlayerComponent} from '../youtube/youtube-track-player/youtube-track-player.component';
-import {JukeboxService} from './jukebox.service';
+import {JukeboxService, RepeatMode} from './jukebox.service';
 import {YouTubeTrack} from '../../google/youtube/track';
 import {DiscService} from '../../refacto-2026/disc.service';
 import {YouTubeMappedDiscService} from '../../refacto-2026/you-tube-mapped-disc.service';
@@ -13,6 +13,7 @@ import {SoundCloudTrack} from '../soundcloud/track';
 import {InternetArchiveService} from '../internet-archive/internet-archive.service';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {FormsModule} from '@angular/forms';
+import {Glyphicon} from '../../styles/bootstrap-types';
 
 @Component({
     selector: 'app-jukebox',
@@ -36,6 +37,32 @@ export class JukeboxComponent implements OnInit {
     private readonly internetArchiveService = inject(InternetArchiveService);
 
     protected repeatMode = toSignal(this.jukeboxService.repeatMode$);
+    protected repeatModeData = computed<ButtonData>(() => {
+        switch (this.repeatMode()) {
+            case 'disc':
+                return {
+                    title: `Lit en boucle le disque actuel.`,
+                    icon: 'glyphicon-repeat',
+                    inactive: false,
+                    click: () => this.setRepeatMode('track'),
+                };
+            case 'track':
+                return {
+                    title: `Lit en boucle la piste actuelle.`,
+                    icon: 'glyphicon-repeat',
+                    badge: '1',
+                    inactive: false,
+                    click: () => this.setRepeatMode(null),
+                };
+            default:
+                return {
+                    title: `Termine la lecture à la fin de la piste actuelle`,
+                    icon: 'glyphicon-repeat',
+                    inactive: true,
+                    click: () => this.setRepeatMode('disc'),
+                };
+        }
+    });
 
     protected isPlaying: boolean;
 
@@ -102,4 +129,33 @@ export class JukeboxComponent implements OnInit {
         this.player?.pause();
     }
 
+    private setRepeatMode(repeatMode: RepeatMode) {
+        this.jukeboxService.setRepeatMode(repeatMode);
+    }
+
+    protected isPlayingData(isPlaying: boolean): ButtonData {
+        if (isPlaying) {
+            return {
+                title: `Met en pause la lecture. Raccourci clavier : Espace`,
+                icon: 'glyphicon-pause',
+                inactive: false,
+                click: () => this.pause(),
+            };
+        } else {
+            return {
+                title: `(Re)Démarre la lecture. Raccourci clavier : Espace`,
+                icon: 'glyphicon-play',
+                inactive: true,
+                click: () => this.play(),
+            };
+        }
+    }
+}
+
+interface ButtonData {
+    title: string;
+    icon: Glyphicon;
+    badge?: string;
+    inactive: boolean;
+    click: () => void;
 }

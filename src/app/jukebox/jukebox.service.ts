@@ -31,6 +31,10 @@ export class JukeboxService {
     private playTrack(track: Track): void {
         this.playedTrackSubject.next(track);
     }
+
+    setRepeatMode(repeatMode: RepeatMode) {
+        this.repeatModeSubject.next(repeatMode);
+    }
 }
 
 export type RepeatMode = 'track' | 'disc' | null;
