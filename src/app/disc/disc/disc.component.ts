@@ -1,6 +1,6 @@
 import {Component, computed, effect, inject, OnInit} from '@angular/core';
 import {hideLoader} from '../../app.component';
-import {injectActivatedRouteParam, injectQueryParam} from '../../../utils/angular-utils';
+import {injectActivatedRouteData, injectActivatedRouteParam, injectQueryParam} from '../../../utils/angular-utils';
 import {JukeboxService} from '../../jukebox/jukebox.service';
 import {RouterLink} from '@angular/router';
 import {openInNewTab, stopPropagation} from '../../../utils/utils';
@@ -35,6 +35,7 @@ export class DiscComponent implements OnInit {
             .map(tracks => tracks[0]);
         return this.youTubeService.getDiscImage(disc, externalTracks, 'cover', 'icon');
     });
+    protected readonly backRouterLink = injectActivatedRouteData<string>('backRouterLink');
 
     private readonly autoplay = injectQueryParam('autoplay', Boolean);
     private readonly jukeboxService = inject(JukeboxService);

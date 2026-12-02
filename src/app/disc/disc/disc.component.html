@@ -17,7 +17,7 @@
             <button class="btn btn-default" (click)="play(disc)">▶</button>
             <button class="btn btn-default" (click)="openCover()">👁</button>
             <button class="btn btn-default" routerLink="edit">✎</button>
-            <button class="btn btn-default" routerLink="../..">❌</button>
+            <button class="btn btn-default" [routerLink]="backRouterLink()">❌</button>
         </div>
         <div class="tracklist">
             @for (track of disc.tracks; track $index) {

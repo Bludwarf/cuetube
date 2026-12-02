@@ -80,6 +80,9 @@ const appRoutes: Routes = [
                                             [DISC]: discResolver,
                                             [MAPPED_DISC]: mappedDiscResolver,
                                         },
+                                        data: {
+                                            backRouterLink: '../..',
+                                        },
                                         children: [
                                             {path: '', component: DiscComponent},
                                             {path: 'edit', component: DiscEditorComponent},
@@ -87,6 +90,29 @@ const appRoutes: Routes = [
                                     },
                                 ]
                             },
+                        ]
+                    },
+                ]
+            },
+            {
+                path: 'discs',
+                children: [
+                    {
+                        path: '',
+                        component: DiscListComponent,
+                    },
+                    {
+                        path: ':id',
+                        resolve: {
+                            [DISC]: discResolver,
+                            [MAPPED_DISC]: mappedDiscResolver,
+                        },
+                        data: {
+                            backRouterLink: '..',
+                        },
+                        children: [
+                            {path: '', component: DiscComponent},
+                            {path: 'edit', component: DiscEditorComponent},
                         ]
                     },
                 ]
