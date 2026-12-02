@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["src/app/jukebox/jukebox.component.css"],
+  "sourcesContent": [":host {\n    display: flex;\n    flex-direction: column;\n    gap: 0.5em;\n}\n\n.track-controls {\n    display: flex;\n    gap: 0.25em;\n    justify-content: center;\n\n    button {\n        position: relative;\n\n        &.inactive {\n            color: grey;\n        }\n\n        & .glyphicon {\n            margin: 0;\n            vertical-align: ideographic;\n        }\n\n        .badge {\n            position: absolute;\n            --button-height: 32px;\n            --border-width: 1px;\n            top: calc(var(--button-height) - var(--border-width)); /* Ne marche pas avec bottom */\n            right: var(--border-width);\n        }\n\n    }\n\n}\n"],
+  "mappings": "AAAA,MACI,QAAS,KACT,eAAgB,OAChB,IAAK,IACT,CAEA,CAAC,eACG,QAAS,KACT,IAAK,MACL,gBAAiB,MAwBrB,CA3BA,CAAC,eAKG,OACI,SAAU,QAmBd,CAzBJ,CAAC,eAKG,MAGK,CAAC,SACE,MAAO,IACX,CAVR,CAAC,eAKG,OAOM,CAAC,UAlBX,OAmBoB,EACR,eAAgB,WACpB,CAfR,CAAC,eAKG,OAYI,CAAC,MACG,SAAU,SACV,iBAAiB,KACjB,gBAAgB,IAChB,IAAK,KAAK,IAAI,iBAAiB,EAAE,IAAI,iBACrC,MAAO,IAAI,eACf",
+  "names": []
+}
