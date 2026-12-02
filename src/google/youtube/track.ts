@@ -42,7 +42,7 @@ export class SingleVideoTrack extends YouTubeTrack {
  */
 export class AlbumVideoTrack extends YouTubeTrack {
 
-    private _endSeconds: number;
+    readonly trackIndex: number;
 
     constructor(
         video: YouTubeVideo,
@@ -50,23 +50,10 @@ export class AlbumVideoTrack extends YouTubeTrack {
     ) {
         super(video);
         video.tracks.push(this);
+        this.trackIndex = video.tracks.length - 1;
     }
 
     get endSeconds(): number {
-        if (!this._endSeconds) {
-            this._endSeconds = this.computeEndSeconds();
-        }
-        return this._endSeconds;
-    }
-
-    private get trackIndex(): number {
-        return this.video.tracks.indexOf(this);
-    }
-
-    /**
-     * @return `undefined` si c'est la dernière piste
-     */
-    private computeEndSeconds(): number | undefined {
         const trackIndex = this.trackIndex;
         if (trackIndex === -1) {
             throw new Error(`Impossible de calculer la fin d'une piste qui n'apparaît pas dans les pistes de sa vidéo YouTube`);
