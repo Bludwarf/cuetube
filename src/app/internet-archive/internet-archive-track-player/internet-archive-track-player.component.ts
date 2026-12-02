@@ -1,4 +1,4 @@
-import {Component, computed, ElementRef, inject, input, output, TemplateRef, ViewChild} from '@angular/core';
+import {Component, computed, ElementRef, inject, input, OnInit, output, ViewChild} from '@angular/core';
 import {DomSanitizer, SafeResourceUrl} from '@angular/platform-browser';
 import {InternetArchiveTrack} from '../track';
 
@@ -8,13 +8,17 @@ import {InternetArchiveTrack} from '../track';
     templateUrl: './internet-archive-track-player.component.html',
     styleUrl: './internet-archive-track-player.component.css',
 })
-export class InternetArchiveTrackPlayerComponent {
+export class InternetArchiveTrackPlayerComponent implements OnInit {
     trackToPlay = input<InternetArchiveTrack>();
     repeatTrack = input<boolean>();
     isPlayingChange = output<boolean>();
 
     @ViewChild('player')
     player: ElementRef<HTMLAudioElement>;
+
+    ngOnInit() {
+        this.isPlayingChange.emit(true);
+    }
 
     protected safeUrl = computed<SafeResourceUrl>(() => {
         const track = this.trackToPlay();

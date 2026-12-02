@@ -322,6 +322,7 @@ export class YoutubeTrackPlayerComponent implements OnInit {
             this.isPlayingChange.emit(this.isPlaying);
         } else if (state === YT.PlayerState.PAUSED) {
             this.isPlaying = false;
+            clearTimeout(this.checkCurrentTimeTimeout);
             this.isPlayingChange.emit(this.isPlaying);
         }
 
