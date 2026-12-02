@@ -37,9 +37,14 @@ export class JukeboxComponent implements OnInit {
 
     ngOnInit() {
         this.jukeboxService.playedTrack$.subscribe(playedTrack => {
-            const discId = this.discService.getDiscId(playedTrack.disc);
-            this.internetArchiveTrack = this.getInternetArchiveTrack(discId, playedTrack);
-            this.youtubeTrack = this.internetArchiveTrack ? undefined : this.getYouTubeTrack(discId, playedTrack);
+            if (playedTrack) {
+                const discId = this.discService.getDiscId(playedTrack.disc);
+                this.internetArchiveTrack = this.getInternetArchiveTrack(discId, playedTrack);
+                this.youtubeTrack = this.internetArchiveTrack ? undefined : this.getYouTubeTrack(discId, playedTrack);
+            } else {
+                delete this.internetArchiveTrack;
+                delete this.youtubeTrack;
+            }
         });
     }
 

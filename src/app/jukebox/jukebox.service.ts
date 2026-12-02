@@ -7,11 +7,11 @@ import {shareReplay} from 'rxjs/internal/operators';
 @Injectable({providedIn: 'root'})
 export class JukeboxService {
 
-    private playedTrackSubject = new Subject<Track>();
-    playedTrack$ = this.playedTrackSubject.asObservable().pipe(shareReplay(1));
+    private playedTrackSubject = new BehaviorSubject<Track | undefined>(undefined);
+    playedTrack$ = this.playedTrackSubject.asObservable();
 
-    private repeatModeSubject = new BehaviorSubject<RepeatMode>('track');
-    repeatMode$ = this.repeatModeSubject.asObservable().pipe(shareReplay(1));
+    private repeatModeSubject = new BehaviorSubject<RepeatMode | undefined>('track');
+    repeatMode$ = this.repeatModeSubject.asObservable();
 
     play(target: Disc | Track): void {
         if (target instanceof Disc) {

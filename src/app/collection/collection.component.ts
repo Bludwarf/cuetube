@@ -33,7 +33,7 @@ export class CollectionComponent implements OnInit {
     private readonly title = inject(Title);
     private readonly jukeboxService = inject(JukeboxService);
     protected readonly collection = injectCollection();
-    protected readonly currentDisc = toSignal(this.jukeboxService.playedTrack$.pipe(map(playedTrack => playedTrack.disc)));
+    protected readonly currentDisc = toSignal(this.jukeboxService.playedTrack$.pipe(map(playedTrack => playedTrack?.disc)));
     discs: Signal<DiscInCollection[]>;
 
     // private readonly checkboxSelector: CheckboxSelector<Track>;
