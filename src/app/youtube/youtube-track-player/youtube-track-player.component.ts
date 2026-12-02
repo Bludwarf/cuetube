@@ -211,14 +211,19 @@ export class YoutubeTrackPlayerComponent implements OnInit {
                 videoId,
                 playerVars: { // https://developers.google.com/youtube/player_parameters?hl=fr
                     autoplay: 1,
-                    start: start,
-                    end: end,
+                    start,
+
+                    // end,
+                    // On ne positionne pas de fin car, si on lance la lecture d'une piste qui dépasse ce temps,
+                    // le lecteur déplace sa tête de lecture jusqu'à la fin de la vidéo et déclenche la séquence : 3:BUFFERING -> 0:ENDED
+
                     // loop: this.isLooped(track) ? Loop.Loop : Loop.SinglePlay, // Ne semble pas marcher
                 },
                 events: {
                     // 4. The API will call this function when the video player is ready.
                     onReady: component.onPlayerReady.bind(component), // https://stackoverflow.com/a/38245500/1655155
-                    onStateChange: component.onPlayerStateChange.bind(component) // https://stackoverflow.com/a/38245500/1655155
+                    onStateChange: component.onPlayerStateChange.bind(component), // https://stackoverflow.com/a/38245500/1655155
+                    onError: component.onPlayerError.bind(component),
                 },
             });
         } else {
@@ -309,12 +314,17 @@ export class YoutubeTrackPlayerComponent implements OnInit {
         // On vérifie lastPlayedVideoIndex car cet évènement est souvent appelé deux fois
         // Détail des évènements : 2, 0 => next, -1, 0, -1, 3
         // Quand l'utilisateur scroll après la fin de la cue courante => YT.PlayerState.PAUSED
-        if (state === YT.PlayerState.ENDED && (!this.trackIsLoading || this.previousTrack !== this.currentTrack)) { // TODO égalité entre YouTubeTrack à tester
-            // est-ce que la vidéo était en lecture actuellement ?
-            if (lastState === YT.PlayerState.PLAYING) {
-                this.onTrackEnded();
-            } else {
-                console.log('La vidéo ne s\'est pas vraiment arrêtée');
+        if (state === YT.PlayerState.ENDED) {
+            if (!this.trackIsLoading || this.previousTrack !== this.currentTrack) { // TODO égalité entre YouTubeTrack à tester
+                // est-ce que la vidéo était en lecture actuellement ?
+                if (lastState === YT.PlayerState.PLAYING) {
+                    this.onTrackEnded();
+                } else if (lastState === YT.PlayerState.BUFFERING) {
+                    console.log(`Détection du bug qui amène à la fin de la vidéo à la lecture de la 2e piste. `
+                        + `Veuillez vérifier que le paramètre end du lecteur n'a pas été positionné.`);
+                } else {
+                    console.log('La vidéo ne s\'est pas vraiment arrêtée');
+                }
             }
         } else if (state === YT.PlayerState.PLAYING) {
             this.isPlaying = true;
@@ -347,6 +357,10 @@ export class YoutubeTrackPlayerComponent implements OnInit {
         } else if (state === -1) {
             this.unstartedVideo.emit();
         }
+    }
+
+    private onPlayerError(event: YT.OnErrorEvent) {
+        console.error('Erreur YouTube', event);
     }
 
     /**
