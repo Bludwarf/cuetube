@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["src/app/collection/collection-editor/collection-editor.component.css"],
+  "sourcesContent": ["li {\n    /*display: inline;*/ /* Efface les num\u00E9ros */\n    width: fit-content;\n}\n"],
+  "mappings": "AAAA,GAEI,MAAO,WACX",
+  "names": []
+}
