@@ -1,16 +1,20 @@
-@if (collections) {
+@if (collectionNames) {
     <ol>
-        @for (collection of collections; track collection.name) {
+        @for (collectionName of collectionNames; track collectionName) {
             <li>
-                <a [routerLink]="['.', collection.name]">{{ collection.name }} :</a>
-                <ol>
-                    @for (discId of collection.discIds; track discId) {
-                        <li>
-                            <a [routerLink]="['.', collection.name, 'discs', discId]">{{ discId }}</a>
-                        </li>
-                    }
-                </ol>
+                <a [routerLink]="['.', collectionName]">
+                    {{ collectionName }}
+                </a>
+                <a class="small" (click)="changeCollectionName(collectionName)" style="margin-bottom: 1em;">
+                    (renommer)
+                </a>
+                <a class="small" (click)="removeCollection(collectionName)" style="margin-bottom: 1em;">
+                    (supprimer)
+                </a>
             </li>
         }
     </ol>
+    <button class="save btn btn-primary" type="submit" (click)="save()" style="margin-bottom: 1em;">
+        Sauvegarder
+    </button>
 }

@@ -34,6 +34,7 @@ import {CollectionListComponent} from './collection/collection-list/collection-l
 import {CollectionEditorComponent} from './collection/collection-editor/collection-editor.component';
 import {DiscEditorComponent} from './disc/disc-editor/disc-editor.component';
 import {DISC, discResolver, MAPPED_DISC, mappedDiscResolver} from './disc/disc.resolver';
+import {IndexComponent} from './index/index.component';
 
 const appRoutes: Routes = [
     {
@@ -49,6 +50,10 @@ const appRoutes: Routes = [
         path: 'play',
         component: PageWithJukeboxComponent,
         children: [
+            {
+                path: '',
+                component: IndexComponent,
+            },
             {
                 path: 'collections',
                 children: [

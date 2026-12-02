@@ -1,0 +1,16 @@
+@if (collections) {
+    <ol>
+        @for (collection of collections; track collection.name) {
+            <li>
+                <a [routerLink]="['collections', collection.name]">{{ collection.name }} :</a>
+                <ol>
+                    @for (discId of collection.discIds; track discId) {
+                        <li>
+                            <a [routerLink]="['collections', collection.name, 'discs', discId]">{{ discId }}</a>
+                        </li>
+                    }
+                </ol>
+            </li>
+        }
+    </ol>
+}

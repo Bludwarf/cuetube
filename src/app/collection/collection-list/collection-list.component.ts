@@ -14,21 +14,33 @@ import {localComparing} from '../../../utils/comparators';
 })
 export class CollectionListComponent implements OnInit {
     private collectionService = inject(CollectionService);
-    protected collections: SortedCollection[];
+    protected collectionNames: string[];
 
     ngOnInit() {
-        this.collections = this.collectionService.getCollections().map(collection => ({
-            name: collection.name,
-            discIds: [...collection.discIds].sort(),
-        }));
-        this.collections.sort(localComparing('name'));
-        console.log('Collections chargées', this.collections);
+        this.initCollections();
         hideLoader();
     }
-}
 
-// Pour éviter de trier la collection originale
-interface SortedCollection {
-    name: string;
-    discIds: string[];
+    private initCollections() {
+        this.collectionNames = this.collectionService.getCollections().map(collection => collection.name);
+        this.collectionNames.sort(localComparing('name'));
+        console.log('Collections chargées', this.collectionNames);
+    }
+
+    protected changeCollectionName(name: string) {
+        const newName = prompt(`Nouveau nom`, name);
+        if (newName) {
+            this.collectionService.changeCollectionName(name, newName);
+            this.initCollections();
+        }
+    }
+
+    protected removeCollection(name: string) {
+        this.collectionService.removeCollection(name);
+        this.initCollections();
+    }
+
+    protected async save() {
+        await this.collectionService.save();
+    }
 }

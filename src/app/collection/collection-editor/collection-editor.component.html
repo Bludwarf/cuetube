@@ -1,7 +1,7 @@
 <form [formGroup]="formGroup">
     <label>
         Nom
-        <input formControlName="name"/>
+        <input formControlName="name" readonly/>
     </label>
 
     <ol formArrayName="discIds" cdkDropList (cdkDropListDropped)="onDrop($event)">

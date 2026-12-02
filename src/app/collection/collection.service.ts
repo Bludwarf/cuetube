@@ -34,11 +34,16 @@ export class CollectionService implements PersistedService {
     }
 
     updateCollection(updatedCollection: Collection) {
-        const index = this.findIndexOf(updatedCollection.name);
-        if (index === -1) {
-            throw new NotFoundError(`Collection introuvable : ${updatedCollection.name}`);
-        }
+        const index = this.requireIndexOf(updatedCollection.name);
         this.collections.splice(index, 1, updatedCollection);
+    }
+
+    private requireIndexOf(collectionName: string) {
+        const index = this.findIndexOf(collectionName);
+        if (index === -1) {
+            throw new NotFoundError(`Collection introuvable : ${collectionName}`);
+        }
+        return index;
     }
 
     private findIndexOf(collectionName: string): number {
@@ -58,6 +63,19 @@ export class CollectionService implements PersistedService {
         }));
         const persistence = this.persistenceService.getCurrentPersistence();
         await persistence.postCollections2026(collectionsDto);
+    }
+
+    changeCollectionName(name: string, newName: string) {
+        const existingCollection = this.getCollection(name);
+        if (!existingCollection) {
+            throw new Error(`Aucun disque à l'ID ${name}`);
+        }
+        existingCollection.name = newName;
+    }
+
+    removeCollection(name: string) {
+        const index = this.requireIndexOf(name);
+        this.collections.splice(index, 1);
     }
 }
 
