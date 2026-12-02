@@ -14,7 +14,9 @@
     </div>
     <div class="cover" [style.background-image]="'url(' + cover + ')'">
         <div class="disc-buttons-line" (click)="stopPropagation($event)">
-            <button class="btn btn-default" (click)="play(disc)">▶</button>
+            <button class="btn btn-default" (click)="play(disc)" [class.active-color]="disc == currentTrack?.disc">
+                ▶
+            </button>
             <button class="btn btn-default" (click)="openCover()">👁</button>
             <button class="btn btn-default" routerLink="edit">✎</button>
             <button class="btn btn-default" [routerLink]="backRouterLink()">❌</button>

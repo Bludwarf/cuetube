@@ -72,3 +72,7 @@ input[type="checkbox"] {
         border-radius: 0.5em;
     }
 }
+
+.active-color {
+    color: var(--active-color);
+}

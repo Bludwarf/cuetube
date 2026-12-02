@@ -87,6 +87,7 @@ export class JukeboxComponent implements OnInit {
                 const discId = this.discService.getDiscId(playedTrack.disc);
                 this.internetArchiveTrack = this.getInternetArchiveTrack(discId, playedTrack);
                 this.youtubeTrack = this.internetArchiveTrack ? undefined : this.getYouTubeTrack(discId, playedTrack);
+                this.play();
             } else {
                 delete this.internetArchiveTrack;
                 delete this.youtubeTrack;
