@@ -13,6 +13,7 @@ import {YouTubeMappedDiscService} from '../../../refacto-2026/you-tube-mapped-di
 import {notify} from '../../../utils/utils';
 import {YoutubeTrackComponent} from './youtube-track/youtube-track.component';
 import {computeMappedDisc, injectDisc} from '../disc.resolver';
+import {RouterLink} from '@angular/router';
 
 @Component({
     selector: 'app-disc-editor',
@@ -21,6 +22,7 @@ import {computeMappedDisc, injectDisc} from '../disc.resolver';
         MatIcon,
         MatIconButton,
         YoutubeTrackComponent,
+        RouterLink,
     ],
     templateUrl: './disc-editor.component.html',
     styleUrl: './disc-editor.component.css',

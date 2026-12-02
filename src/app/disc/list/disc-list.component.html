@@ -2,7 +2,7 @@
     <ol>
         @for (discId of discsIds; track discId) {
             <li>
-                <a [routerLink]="['.', discId, 'edit']">
+                <a [routerLink]="['.', discId]">
                     {{ discId }}
                 </a>
                 <a class="small" (click)="changeDiscId(discId)" style="margin-bottom: 1em;">

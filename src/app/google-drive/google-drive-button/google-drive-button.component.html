@@ -4,10 +4,10 @@
 <button id="logout-btn" class="btn btn-default"
         (click)="connected ? disconnectFromGoogleDrive() : connectToGoogleDrive()">
     @if (connecting) {
-        Connexion...
+        <span title="Connexion...">🟠</span>
     } @else if (connected) {
-        Déconnexion
+        <span title="Déconnexion">🟢</span>
     } @else {
-        Google Drive
+        <span title="Connexion à Google Drive">🔴</span>
     }
 </button>

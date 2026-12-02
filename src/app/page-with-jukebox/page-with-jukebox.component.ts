@@ -1,5 +1,5 @@
 import {Component, ElementRef, ViewChild} from '@angular/core';
-import {RouterOutlet} from '@angular/router';
+import {RouterLink, RouterOutlet} from '@angular/router';
 import {GoogleDriveButtonComponent} from '../google-drive/google-drive-button/google-drive-button.component';
 import {JukeboxComponent} from '../jukebox/jukebox.component';
 import {withInMemoryScrolling} from '../../utils/angular-utils';
@@ -11,6 +11,7 @@ import {withInMemoryScrolling} from '../../utils/angular-utils';
         RouterOutlet,
         GoogleDriveButtonComponent,
         JukeboxComponent,
+        RouterLink,
     ],
     templateUrl: './page-with-jukebox.component.html',
     styleUrl: './page-with-jukebox.component.css',
