@@ -8,6 +8,10 @@
 @import './styles/CueTube-icons.css';
 @import "@angular/material/prebuilt-themes/indigo-pink.css";
 
+:root {
+    --active-color: #DB992C;
+}
+
 a {
     cursor: pointer;
 }

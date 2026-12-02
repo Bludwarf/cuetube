@@ -12,6 +12,7 @@ import {hideLoader} from '../app.component';
 import {isYouTubeTrack, YouTubeTrack} from '../../google/youtube/track';
 import {RouterLink} from '@angular/router';
 import {YouTubeService} from '../../google/you-tube.service';
+import {JukeboxService} from '../jukebox/jukebox.service';
 
 @Component({
     selector: 'app-collection',
@@ -30,7 +31,9 @@ export class CollectionComponent implements OnInit {
     private readonly mappedDiscService = inject(YouTubeMappedDiscService);
     private readonly youTubeService = inject(YouTubeService);
     private readonly title = inject(Title);
+    private readonly jukeboxService = inject(JukeboxService);
     protected readonly collection = injectCollection();
+    protected readonly currentDisc = toSignal(this.jukeboxService.playedTrack$.pipe(map(playedTrack => playedTrack.disc)));
     discs: Signal<DiscInCollection[]>;
 
     // private readonly checkboxSelector: CheckboxSelector<Track>;

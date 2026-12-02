@@ -160,7 +160,7 @@ body {
 
 .track.active {
     font-weight: bold;
-    color: #DB992C;
+    color: var(--active-color);
 }
 
 .track.disabled {

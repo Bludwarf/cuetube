@@ -2,15 +2,16 @@ import {Injectable} from '@angular/core';
 import {Track} from '../../refacto-2026/track';
 import {Disc} from '../../refacto-2026/disc';
 import {BehaviorSubject, Subject} from 'rxjs';
+import {shareReplay} from 'rxjs/internal/operators';
 
 @Injectable({providedIn: 'root'})
 export class JukeboxService {
 
     private playedTrackSubject = new Subject<Track>();
-    playedTrack$ = this.playedTrackSubject.asObservable();
+    playedTrack$ = this.playedTrackSubject.asObservable().pipe(shareReplay(1));
 
     private repeatModeSubject = new BehaviorSubject<RepeatMode>('track');
-    repeatMode$ = this.repeatModeSubject.asObservable();
+    repeatMode$ = this.repeatModeSubject.asObservable().pipe(shareReplay(1));
 
     play(target: Disc | Track): void {
         if (target instanceof Disc) {

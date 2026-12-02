@@ -1,8 +1,8 @@
 @let disc = this.disc();
-@let discId = this.discId();
 @let cover = this.cover();
+@let currentTrack = this.currentTrack();
 
-<div class="disc">
+<div class="disc" [class.active]="disc == currentTrack?.disc">
     <!--            <img [src]="selectedDisc.files[0].background"-->
     <!--                 alt="Miniature de la vidéo YouTube"/>-->
     <div class="disc-header">
@@ -27,7 +27,8 @@
         @if (!showCover) {
             <div class="tracklist">
                 @for (track of disc.tracks; track $index) {
-                    <li class="track">
+                    <li class="track"
+                        [class.active]="track == currentTrack">
                         <input type="checkbox" checked="checked"/>
                         <span class="name" (click)="play(track)">
                                 {{ $index + 1 }}. {{ track.title }}

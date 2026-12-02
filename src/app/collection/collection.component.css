@@ -6,7 +6,8 @@ h2 {
 
 .discs-container {
     flex-wrap: wrap;
-    gap: 0.25em;
+    --gap: 0.25em;
+    gap: var(--gap);
     justify-content: center;
 }
 
@@ -25,6 +26,10 @@ h2 {
             object-fit: cover;
             height: 100%;
             width: 100%;
+
+            &.active {
+                border: solid var(--gap) var(--active-color);
+            }
         }
     }
 }

@@ -11,6 +11,7 @@ import {YouTubeMappedDiscService} from '../../../refacto-2026/you-tube-mapped-di
 import {Disc} from '../../../refacto-2026/disc';
 import {Title} from '@angular/platform-browser';
 import {injectDisc} from '../disc.resolver';
+import {toSignal} from '@angular/core/rxjs-interop';
 
 @Component({
     selector: 'app-disc',
@@ -35,11 +36,14 @@ export class DiscComponent implements OnInit {
         return this.youTubeService.getDiscImage(disc, externalTracks, 'cover', 'icon');
     });
     protected showCover = false;
+
     private readonly autoplay = injectQueryParam('autoplay', Boolean);
     private readonly jukeboxService = inject(JukeboxService);
     private readonly youTubeService = inject(YouTubeService);
     private readonly youTubeMappedDiscService = inject(YouTubeMappedDiscService);
     private readonly title = inject(Title);
+
+    protected currentTrack = toSignal(this.jukeboxService.playedTrack$);
 
     constructor() {
         effect(() => {

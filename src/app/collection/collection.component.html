@@ -1,3 +1,5 @@
+@let currentDisc = this.currentDisc();
+
 <h2>
     {{ this.collection().name }}
     <button class="btn btn-default" routerLink="edit">✎</button>
@@ -9,6 +11,7 @@
             @if (discInCollection) {
                 <div [routerLink]="['.', 'discs', discInCollection.id]">
                     <img [src]="discInCollection.icon"
+                         [class.active]="discInCollection.disc == currentDisc"
                          alt="Miniature de la vidéo YouTube"/>
                 </div>
             }
