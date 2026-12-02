@@ -1,4 +1,4 @@
-import {Component, computed, inject, input} from '@angular/core';
+import {Component, computed, ElementRef, inject, input, output, TemplateRef, ViewChild} from '@angular/core';
 import {DomSanitizer, SafeResourceUrl} from '@angular/platform-browser';
 import {InternetArchiveTrack} from '../track';
 
@@ -11,6 +11,10 @@ import {InternetArchiveTrack} from '../track';
 export class InternetArchiveTrackPlayerComponent {
     trackToPlay = input<InternetArchiveTrack>();
     repeatTrack = input<boolean>();
+    isPlayingChange = output<boolean>();
+
+    @ViewChild('player')
+    player: ElementRef<HTMLAudioElement>;
 
     protected safeUrl = computed<SafeResourceUrl>(() => {
         const track = this.trackToPlay();
@@ -32,4 +36,15 @@ export class InternetArchiveTrackPlayerComponent {
     protected onTimeUpdate(currentTime: number) {
         console.log('currentTime', currentTime);
     }
+
+    async play() {
+        await this.player.nativeElement.play();
+        this.isPlayingChange.emit(true); // TODO détection réelle du statut de l'élément audio
+    }
+
+    pause() {
+        this.player.nativeElement.pause();
+        this.isPlayingChange.emit(false); // TODO détection réelle du statut de l'élément audio
+    }
+
 }

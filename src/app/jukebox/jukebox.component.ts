@@ -1,4 +1,4 @@
-import {Component, inject, OnInit} from '@angular/core';
+import {Component, inject, OnInit, ViewChild} from '@angular/core';
 import {YoutubeTrackPlayerComponent} from '../youtube/youtube-track-player/youtube-track-player.component';
 import {JukeboxService} from './jukebox.service';
 import {YouTubeTrack} from '../../google/youtube/track';
@@ -12,12 +12,14 @@ import {Track} from '../../refacto-2026/track';
 import {SoundCloudTrack} from '../soundcloud/track';
 import {InternetArchiveService} from '../internet-archive/internet-archive.service';
 import {toSignal} from '@angular/core/rxjs-interop';
+import {FormsModule} from '@angular/forms';
 
 @Component({
     selector: 'app-jukebox',
     imports: [
         YoutubeTrackPlayerComponent,
-        InternetArchiveTrackPlayerComponent
+        InternetArchiveTrackPlayerComponent,
+        FormsModule
     ],
     templateUrl: './jukebox.component.html',
     styleUrl: './jukebox.component.css',
@@ -34,6 +36,23 @@ export class JukeboxComponent implements OnInit {
     private readonly internetArchiveService = inject(InternetArchiveService);
 
     protected repeatMode = toSignal(this.jukeboxService.repeatMode$);
+
+    protected isPlaying: boolean;
+
+    @ViewChild(InternetArchiveTrackPlayerComponent)
+    private internetArchivePlayer: InternetArchiveTrackPlayerComponent;
+
+    @ViewChild(YoutubeTrackPlayerComponent)
+    private youtubePlayer: YoutubeTrackPlayerComponent;
+
+    private get player(): InternetArchiveTrackPlayerComponent | YoutubeTrackPlayerComponent | undefined {
+        if (this.internetArchiveTrack) {
+            return this.internetArchivePlayer;
+        } else if (this.youtubeTrack) {
+            return this.youtubePlayer;
+        }
+        return undefined;
+    }
 
     ngOnInit() {
         this.jukeboxService.playedTrack$.subscribe(playedTrack => {
@@ -73,6 +92,14 @@ export class JukeboxComponent implements OnInit {
     private getSoundCloudTrack(playedTrack: Track, discId: string): SoundCloudTrack {
         // TODO Service de mapping : Exemple avec https://soundcloud.com/gforce-software/the-mighty-cs-80
         return new SoundCloudTrack(new URL('https://cf-media.sndcdn.com/ET63ReAdjjYa?Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiKjovL2NmLW1lZGlhLnNuZGNkbi5jb20vRVQ2M1JlQWRqallhKiIsIkNvbmRpdGlvbiI6eyJEYXRlTGVzc1RoYW4iOnsiQVdTOkVwb2NoVGltZSI6MTc5NjAzMTcxOH19fV19&Signature=IkE~~L-YT5lxoaOnhKEVzX5rLXf~GD7dzFEoUclvJI41IMzm~rdogkV35zvdRv5rOqBYPJj9q-YEBCg2ckO438YvJ8BkYiITrcyoUE5fFPiS8glPZOaubTZ8DMfyZ5i1IG7E6De91XeZrBmulZwtEzUgoQFWRqNeKp547WPr3B2RmtRxPoAAJXh2mJXi5B4~ElPfiLjmdsJ1J~pP0CQKTELCtOXve~zjsNoPyIdBMUR2cTF3qAfsHBKWZSalWpY1pjolh3B5tGAs8dCqTSrLBYblD16c4TlnNTwi3qIfd5k8LN9e0h38GDi4EInMWsj1tRs7SmZpr-pf42TiIJCGtQ__&Key-Pair-Id=APKAI6TU7MMXM5DG6EPQ'));
+    }
+
+    play() {
+        this.player?.play();
+    }
+
+    pause() {
+        this.player?.pause();
     }
 
 }

@@ -1,16 +1,48 @@
-<div>
-    ▶ ▶ ▶ Contrôles ▶ ▶
-    @let repeatMode = this.repeatMode();
-    @if (repeatMode === 'track') {
-        𝄎
-    } @else if (repeatMode === 'disc') {
-        𝄇
+@let repeatMode = this.repeatMode();
+
+<div class="track-controls">
+    <!--                    <span style="font-size: 32px;" class="svg-checkbox glyphicon glyphicon-step-backward active"-->
+    <!--                          (click)="previous(false)" [class.active]="history.length >= 2"-->
+    <!--                          title="Piste précédente. Raccourci clavier : haut"></span>-->
+    @if (isPlaying !== undefined) {
+        @if (!isPlaying) {
+            <span style="font-size: 32px;" class="svg-checkbox glyphicon glyphicon-play active"
+                  (click)="play()" title="(Re)Démarre la lecture. Raccourci clavier : Espace"></span>
+        } @else {
+            <span style="font-size: 32px;" class="svg-checkbox glyphicon glyphicon-pause active"
+                  (click)="pause()" title="Met en pause la lecture. Raccourci clavier : Espace"></span>
+        }
     }
+    <!--    <span style="font-size: 32px;" class="svg-checkbox glyphicon glyphicon-step-forward active"-->
+    <!--          (click)="next()" title="Piste suivante. Raccourci clavier : bas"></span>-->
+    <!--    <span style="font-size: 32px; margin-right: 10px;" class="svg-checkbox glyphter-random"-->
+    <!--          [class.active]="shuffle" (click)="shuffle = !shuffle"-->
+    <!--          title="Mode de lecture aléatoire. Une piste ne sera pas rejouée tant que les autres pistes du disque n'ont pas été jouées."></span>-->
+    <!--    @if (repeatMode != 'track') {-->
+    <!--        <span style="font-size: 32px;" class="svg-checkbox glyphicon glyphicon-repeat"-->
+    <!--              [class.active]="repeatMode === 'disc'" (click)="toggleRepeatMode()"-->
+    <!--              title="Lit en boucle le disque actuel."></span>-->
+    <!--    }-->
+    <!--    @if (repeatMode == 'track') {-->
+    <!--        <span style="font-size: 32px;" class="svg-checkbox glyphicon glyphicon-refresh"-->
+    <!--              [class.active]="repeatMode === 'track'" (click)="toggleRepeatMode()"-->
+    <!--              title="Lit en boucle la piste actuelle."></span>-->
+    <!--    }-->
+    <!--    <input style="height: 32px; width: 32px" type="checkbox"-->
+    <!--           title="Action à effectuer quand on passe une piste : décoché = la désactiver ; coché = ne pas la désactiver"-->
+    <!--           [(ngModel)]="dontDisableSkippedTrack" name="dontDisableSkippedTrack"/>-->
 </div>
 
 @if (internetArchiveTrack) {
-    <app-internet-archive-track-player [trackToPlay]="internetArchiveTrack"
-                                       [repeatTrack]="repeatMode === 'track'"></app-internet-archive-track-player>
+    <app-internet-archive-track-player
+        [trackToPlay]="internetArchiveTrack"
+        [repeatTrack]="repeatMode === 'track'"
+        (isPlayingChange)="isPlaying = $event"
+    ></app-internet-archive-track-player>
 } @else if (youtubeTrack) {
-    <app-youtube-track-player [trackToPlay]="youtubeTrack" [repeatTrack]="repeatMode === 'track'"></app-youtube-track-player>
+    <app-youtube-track-player
+        [trackToPlay]="youtubeTrack"
+        [repeatTrack]="repeatMode === 'track'"
+        (isPlayingChange)="isPlaying = $event"
+    ></app-youtube-track-player>
 }

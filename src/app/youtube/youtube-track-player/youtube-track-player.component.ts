@@ -1,4 +1,4 @@
-import {Component, effect, EventEmitter, inject, input, NgZone, OnInit, Output} from '@angular/core';
+import {Component, effect, EventEmitter, inject, input, NgZone, OnInit, output, Output} from '@angular/core';
 import {isAlbumVideoTrack, YouTubeTrack} from '../../../google/youtube/track';
 import {getYouTubeEndSeconds, getYouTubeStartSeconds, YT_STATES} from '../../../yt-helper';
 import {YouTubeService} from '../../../google/you-tube.service';
@@ -33,6 +33,7 @@ export class YoutubeTrackPlayerComponent implements OnInit {
 
     /** latence si on passe par this.player.getPlayerStat() */
     isPlaying: boolean = undefined;
+    isPlayingChange = output<boolean>();
 
     @Output() videoStarted: EventEmitter<void> = new EventEmitter();
     @Output() videoPlaying: EventEmitter<void> = new EventEmitter();
@@ -41,6 +42,7 @@ export class YoutubeTrackPlayerComponent implements OnInit {
     @Output() unstartedVideo: EventEmitter<void> = new EventEmitter();
     @Output() deletedVideo: EventEmitter<void> = new EventEmitter();
     @Output() trackStarted: EventEmitter<void> = new EventEmitter();
+    /** @deprecated remplacer par isPlayingChange */
     @Output() trackPlaying: EventEmitter<void> = new EventEmitter();
 
     private lastCheckedTime: number;
@@ -111,6 +113,7 @@ export class YoutubeTrackPlayerComponent implements OnInit {
 
         this.trackPlaying.subscribe(() => {
             this.isPlaying = true;
+            this.isPlayingChange.emit(this.isPlaying);
             this.checkCurrentTime();
         });
 
@@ -316,8 +319,10 @@ export class YoutubeTrackPlayerComponent implements OnInit {
         } else if (state === YT.PlayerState.PLAYING) {
             this.isPlaying = true;
             this.videoPlaying.emit();
+            this.isPlayingChange.emit(this.isPlaying);
         } else if (state === YT.PlayerState.PAUSED) {
             this.isPlaying = false;
+            this.isPlayingChange.emit(this.isPlaying);
         }
 
         // Détection d'une série de 3 évènements
@@ -416,4 +421,11 @@ export class YoutubeTrackPlayerComponent implements OnInit {
         }
     }
 
+    play() {
+        this.player.playVideo();
+    }
+
+    pause() {
+        this.player.pauseVideo();
+    }
 }

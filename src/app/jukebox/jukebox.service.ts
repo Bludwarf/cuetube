@@ -1,8 +1,7 @@
 import {Injectable} from '@angular/core';
 import {Track} from '../../refacto-2026/track';
 import {Disc} from '../../refacto-2026/disc';
-import {BehaviorSubject, Subject} from 'rxjs';
-import {shareReplay} from 'rxjs/internal/operators';
+import {BehaviorSubject} from 'rxjs';
 
 @Injectable({providedIn: 'root'})
 export class JukeboxService {
