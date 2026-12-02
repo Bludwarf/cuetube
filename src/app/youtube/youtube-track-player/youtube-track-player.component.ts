@@ -1,7 +1,8 @@
-import {Component, effect, EventEmitter, inject, input, NgZone, OnInit, output, Output} from '@angular/core';
-import {isAlbumVideoTrack, YouTubeTrack} from '../../../google/youtube/track';
+import {Component, effect, EventEmitter, inject, input, OnInit, output, Output} from '@angular/core';
+import {AlbumVideoTrack, isAlbumVideoTrack, YouTubeTrack} from '../../../google/youtube/track';
 import {getYouTubeEndSeconds, getYouTubeStartSeconds, YT_STATES} from '../../../yt-helper';
 import {YouTubeService} from '../../../google/you-tube.service';
+import {RepeatMode} from '../../jukebox/jukebox.service';
 
 @Component({
     selector: 'app-youtube-track-player',
@@ -12,7 +13,7 @@ import {YouTubeService} from '../../../google/you-tube.service';
 export class YoutubeTrackPlayerComponent implements OnInit {
 
     trackToPlay = input<YouTubeTrack>();
-    repeatTrack = input<boolean>();
+    repeatMode = input<RepeatMode>();
 
     protected height = 180; // On peut récupérer cette variable a posteriori avec : YT.get("player")
     protected aspectRatio = 16 / 9;
@@ -44,6 +45,7 @@ export class YoutubeTrackPlayerComponent implements OnInit {
     @Output() trackStarted: EventEmitter<void> = new EventEmitter();
     /** @deprecated remplacer par isPlayingChange */
     @Output() trackPlaying: EventEmitter<void> = new EventEmitter();
+    currentTrackChange = output<AlbumVideoTrack>();
 
     private lastCheckedTime: number;
     private nextCheckCurrentTime: number;
@@ -51,21 +53,11 @@ export class YoutubeTrackPlayerComponent implements OnInit {
     private checkCurrentTimeTimeout: number;
     private deletedVideoTimeout: number;
     private durationsByVideoId = new Map<string, number>();
-    protected dontDisableSkippedTrack = false;
 
     /** @see YT_STATES */
     private lastPlayerStates: number[] = [];
 
-    // FIXME : à remettre dans le constructeur
-    private cuetubeConf = {
-        debug: false,
-        addDisc: {
-            autoplay: true
-        }
-    };
-
     private readonly youTubeService = inject(YouTubeService);
-    private readonly ngZone = inject(NgZone);
 
     constructor() {
         effect(() => {
@@ -131,6 +123,7 @@ export class YoutubeTrackPlayerComponent implements OnInit {
 
         this.videoManualSeeked.subscribe(() => {
             console.log('on video manual seeked"');
+            this.checkCurrentTrack();
         });
 
         /** On vient de lancer une vidéo retirée de YouTube */
@@ -408,31 +401,47 @@ export class YoutubeTrackPlayerComponent implements OnInit {
 
         // changement de secondes ?
         if (this.lastCheckedTime === undefined || Math.floor(time) !== Math.floor(this.lastCheckedTime)) {
-            this.ngZone.run(() => {
-                this.lastCheckedTime = time;
-                // Changement de piste ?
-                if (this.currentTrack && isAlbumVideoTrack(this.currentTrack)) {
-                    const start = this.currentTrack.startSeconds;
-                    const end = this.currentTrack.endSeconds;
-                    if (time < start || time > end) {
-                        this.onTrackEnded();
-                        return;
-                    }
+            this.lastCheckedTime = time;
+            // Changement de piste ?
+            if (this.currentTrack && isAlbumVideoTrack(this.currentTrack)) {
+                const start = this.currentTrack.startSeconds;
+                const end = this.currentTrack.endSeconds;
+                // TODO comment distinguer si c'est l'utilisateur qui a déplacé la tête de lecture (manual seek) ou la lecture normale ?
+                if (time < start || time > end) {
+                    this.onTrackEnded();
                 }
-                scheduleNextCheckCurrentTime();
-            });
-        } else {
-            scheduleNextCheckCurrentTime();
+            }
         }
+
+        scheduleNextCheckCurrentTime();
     }
 
     private onTrackEnded() {
         const track = this.currentTrack;
-        console.log('on track ended"', track);
-        if (this.repeatTrack()) {
+        console.log('on internal track ended"', track);
+        const repeatMode = this.repeatMode();
+        if (repeatMode === 'track') {
             this.seekToTrack(track);
+        } else if (repeatMode === 'disc') {
+            if (this.isPlaying) {
+                this.checkCurrentTrack();
+            }
         } else {
-            this.trackEnded.emit(track);
+            this.pause();
+        }
+    }
+
+    private checkCurrentTrack() {
+        // On cherche la piste courante uniquement pour une vidéo multipiste
+        if (isAlbumVideoTrack(this.currentTrack)) {
+            const track = this.currentTrack.video.getTrackAt(this.player.getCurrentTime());
+            if (track && track !== this.currentTrack) {
+                console.log(`On est passé à la piste d'index ${track.trackIndex}`);
+                this.currentTrack = track;
+                this.currentTrackChange.emit(track);
+                // this.currentTrackSubject.next(track);
+                // this.videoStarted.emit();
+            }
         }
     }
 

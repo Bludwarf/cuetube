@@ -1,7 +1,7 @@
 import {Component, computed, inject, OnInit, ViewChild} from '@angular/core';
 import {YoutubeTrackPlayerComponent} from '../youtube/youtube-track-player/youtube-track-player.component';
 import {JukeboxService, RepeatMode} from './jukebox.service';
-import {YouTubeTrack} from '../../google/youtube/track';
+import {AlbumVideoTrack, YouTubeTrack} from '../../google/youtube/track';
 import {DiscService} from '../../refacto-2026/disc.service';
 import {YouTubeMappedDiscService} from '../../refacto-2026/you-tube-mapped-disc.service';
 import {
@@ -150,6 +150,15 @@ export class JukeboxComponent implements OnInit {
                 click: () => this.play(),
             };
         }
+    }
+
+    protected onYouTubeAlbumVideoTrackChange(externalTrack: AlbumVideoTrack) {
+        const lastTrack = this.jukeboxService.getCurrentlyPlayedTrack();
+        const newTrack = lastTrack.disc.tracks[externalTrack.trackIndex];
+        if (!newTrack) {
+            throw new Error(`Piste inconnue`);
+        }
+        this.jukeboxService.setCurrentlyPlayedTrack(newTrack);
     }
 }
 

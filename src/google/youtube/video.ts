@@ -1,5 +1,5 @@
 import {getParameterByName} from '../../utils/utils';
-import {AlbumVideoTrack, YouTubeTrack} from './track';
+import {AlbumVideoTrack} from './track';
 
 // TODO vérifier ce qu'on peut déplacer de /src/yt-helper.ts vers ici
 
@@ -51,6 +51,18 @@ export class YouTubeVideo {
 
     toString() {
         return `v=${this.id}`;
+    }
+
+    /**
+     * Par défaut : 1ère piste si avant disque, dernière si après
+     */
+    getTrackAt(time: number): AlbumVideoTrack {
+        for (const track of this.tracks) {
+            if (time <= track.endSeconds) {
+                return track;
+            }
+        }
+        return this.tracks[this.tracks.length - 1];
     }
 
 }

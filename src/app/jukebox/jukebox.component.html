@@ -37,7 +37,8 @@
 } @else if (youtubeTrack) {
     <app-youtube-track-player
         [trackToPlay]="youtubeTrack"
-        [repeatTrack]="repeatMode === 'track'"
+        [repeatMode]="repeatMode"
         (isPlayingChange)="isPlaying = $event"
+        (currentTrackChange)="onYouTubeAlbumVideoTrackChange($event)"
     ></app-youtube-track-player>
 }
