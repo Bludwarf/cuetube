@@ -1,5 +1,4 @@
 import {Component, effect, inject, OnInit} from '@angular/core';
-import {injectTrack} from '../resolvers';
 import {hideLoader, showLoader} from '../../app.component';
 import {EloAxisId, EloScore, EloStore, hashTrack, TrackHash} from '../elo/types';
 import {calculateStandardDeviation} from '../../../utils/math-utils';
@@ -10,6 +9,7 @@ import {Disc} from '../../../disc';
 import {HashTrackFilter} from '../../track-filter/track-filter';
 import {RouterLink} from '@angular/router';
 import Track = Disc.Track;
+import {injectTrack} from '../../track/track.resolver';
 
 @Component({
     selector: 'app-track-elo-stats',

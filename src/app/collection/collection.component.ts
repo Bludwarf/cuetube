@@ -11,7 +11,6 @@ import {Disc} from '../../refacto-2026/disc';
 import {hideLoader} from '../app.component';
 import {isYouTubeTrack, YouTubeTrack} from '../../google/youtube/track';
 import {RouterLink} from '@angular/router';
-import {JukeboxService} from '../jukebox/jukebox.service';
 import {YouTubeService} from '../../google/you-tube.service';
 
 @Component({
@@ -30,6 +29,7 @@ export class CollectionComponent implements OnInit {
     private readonly discService = inject(DiscService);
     private readonly mappedDiscService = inject(YouTubeMappedDiscService);
     private readonly youTubeService = inject(YouTubeService);
+    private readonly title = inject(Title);
     protected readonly collection = injectCollection();
     discs: Signal<DiscInCollection[]>;
 
@@ -41,6 +41,9 @@ export class CollectionComponent implements OnInit {
                 map(collection => this.findDiscs(collection))
             )
         );
+        effect(() => {
+            this.title.setTitle(this.collection().name);
+        });
     }
 
     async ngOnInit() {

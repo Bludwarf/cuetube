@@ -20,8 +20,6 @@ import {CollectionComponent} from './collection/collection.component';
 import {collectionResolver} from './collection/collection.resolver';
 import {GoogleDriveButtonComponent} from './google-drive/google-drive-button/google-drive-button.component';
 import {DiscListComponent} from './disc/list/disc-list.component';
-import {DiscEditorComponent} from './test/disc-editor/disc-editor.component';
-import {DISC, discResolver, MAPPED_DISC, mappedDiscResolver} from './test/resolvers';
 import {CUE, cueResolver} from './test/cue.resolver';
 import {ConvertCueComponent} from './test/convert-cue/convert-cue.component';
 import {DiscService} from '../refacto-2026/disc.service';
@@ -34,6 +32,8 @@ import {ConvertAllCollectionsComponent} from './convert-all-collections/convert-
 import {CollectionService} from './collection/collection.service';
 import {CollectionListComponent} from './collection/collection-list/collection-list.component';
 import {CollectionEditorComponent} from './collection/collection-editor/collection-editor.component';
+import {DiscEditorComponent} from './disc/disc-editor/disc-editor.component';
+import {DISC, discResolver, MAPPED_DISC, mappedDiscResolver} from './disc/disc.resolver';
 
 const appRoutes: Routes = [
     {

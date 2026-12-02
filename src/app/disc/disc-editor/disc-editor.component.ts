@@ -1,19 +1,18 @@
-import {Component, computed, effect, inject, OnInit} from '@angular/core';
-import {computeMappedDisc, injectDisc, injectMappedDisc} from '../resolvers';
+import {Component, effect, inject, OnInit} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {hideLoader} from '../../app.component';
 import {MatIcon} from '@angular/material/icon';
 import {MatIconButton} from '@angular/material/button';
 import {Title} from '@angular/platform-browser';
-import {ExternalTrack} from '../../../refacto-2026/external-track';
-import {YoutubeTrackComponent} from './youtube-track/youtube-track.component';
-import {AlbumVideoTrack, isYouTubeTrack, SingleVideoTrack, YouTubeTrack} from '../../../google/youtube/track';
+import {AlbumVideoTrack, isYouTubeTrack, SingleVideoTrack} from '../../../google/youtube/track';
 import {YouTubeVideo} from '../../../google/youtube/video';
 import {MappedDisc} from '../../../refacto-2026/mapped-disc';
 import {DiscService} from '../../../refacto-2026/disc.service';
 import {injectActivatedRouteParam} from '../../../utils/angular-utils';
 import {YouTubeMappedDiscService} from '../../../refacto-2026/you-tube-mapped-disc.service';
 import {notify} from '../../../utils/utils';
+import {YoutubeTrackComponent} from './youtube-track/youtube-track.component';
+import {computeMappedDisc, injectDisc} from '../disc.resolver';
 
 @Component({
     selector: 'app-disc-editor',

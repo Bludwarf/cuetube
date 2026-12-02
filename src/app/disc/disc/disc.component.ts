@@ -1,6 +1,5 @@
-import {Component, computed, inject, OnInit} from '@angular/core';
+import {Component, computed, effect, inject, OnInit} from '@angular/core';
 import {hideLoader} from '../../app.component';
-import {injectDisc} from '../../test/resolvers';
 import {injectActivatedRouteParam, injectQueryParam} from '../../../utils/angular-utils';
 import {JukeboxService} from '../../jukebox/jukebox.service';
 import {RouterLink} from '@angular/router';
@@ -10,6 +9,8 @@ import {YouTubeService} from '../../../google/you-tube.service';
 import {isYouTubeTrack} from '../../../google/youtube/track';
 import {YouTubeMappedDiscService} from '../../../refacto-2026/you-tube-mapped-disc.service';
 import {Disc} from '../../../refacto-2026/disc';
+import {Title} from '@angular/platform-browser';
+import {injectDisc} from '../disc.resolver';
 
 @Component({
     selector: 'app-disc',
@@ -38,6 +39,13 @@ export class DiscComponent implements OnInit {
     private readonly jukeboxService = inject(JukeboxService);
     private readonly youTubeService = inject(YouTubeService);
     private readonly youTubeMappedDiscService = inject(YouTubeMappedDiscService);
+    private readonly title = inject(Title);
+
+    constructor() {
+        effect(() => {
+            this.title.setTitle(this.disc().title);
+        });
+    }
 
     ngOnInit() {
         if (this.autoplay()) {

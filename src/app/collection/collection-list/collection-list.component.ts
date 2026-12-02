@@ -1,6 +1,5 @@
 import {Component, inject, OnInit} from '@angular/core';
 import {CollectionService} from '../collection.service';
-import Collection from '../../../Collection';
 import {hideLoader} from '../../app.component';
 import {RouterLink} from '@angular/router';
 import {localComparing} from '../../../utils/comparators';
@@ -15,12 +14,21 @@ import {localComparing} from '../../../utils/comparators';
 })
 export class CollectionListComponent implements OnInit {
     private collectionService = inject(CollectionService);
-    protected collections: Collection[];
+    protected collections: SortedCollection[];
 
     ngOnInit() {
-        this.collections = this.collectionService.getCollections();
+        this.collections = this.collectionService.getCollections().map(collection => ({
+            name: collection.name,
+            discIds: [...collection.discIds].sort(),
+        }));
         this.collections.sort(localComparing('name'));
         console.log('Collections chargées', this.collections);
         hideLoader();
     }
+}
+
+// Pour éviter de trier la collection originale
+interface SortedCollection {
+    name: string;
+    discIds: string[];
 }
