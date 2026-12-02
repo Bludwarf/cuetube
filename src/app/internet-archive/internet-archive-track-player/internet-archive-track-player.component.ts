@@ -3,13 +3,14 @@ import {DomSanitizer, SafeResourceUrl} from '@angular/platform-browser';
 import {InternetArchiveTrack} from '../track';
 
 @Component({
-    selector: 'app-archive-org-track-player',
+    selector: 'app-internet-archive-track-player',
     imports: [],
-    templateUrl: './archive-org-track-player.component.html',
-    styleUrl: './archive-org-track-player.component.css',
+    templateUrl: './internet-archive-track-player.component.html',
+    styleUrl: './internet-archive-track-player.component.css',
 })
-export class ArchiveOrgTrackPlayerComponent {
+export class InternetArchiveTrackPlayerComponent {
     trackToPlay = input<InternetArchiveTrack>();
+    repeatTrack = input<boolean>();
 
     protected safeUrl = computed<SafeResourceUrl>(() => {
         const track = this.trackToPlay();

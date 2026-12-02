@@ -10,4 +10,4 @@
 
 <!-- Version fichier audio direct -->
 <audio #player [src]="safeUrl()" controls preload="metadata"
-       (timeupdate)="onTimeUpdate(player.currentTime)" autoplay></audio>
+       (timeupdate)="onTimeUpdate(player.currentTime)" autoplay [loop]="repeatTrack()"></audio>

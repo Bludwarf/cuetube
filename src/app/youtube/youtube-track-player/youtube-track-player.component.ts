@@ -1,4 +1,4 @@
-import {Component, effect, EventEmitter, inject, input, OnInit, Output} from '@angular/core';
+import {Component, effect, EventEmitter, inject, input, NgZone, OnInit, Output} from '@angular/core';
 import {isAlbumVideoTrack, YouTubeTrack} from '../../../google/youtube/track';
 import {getYouTubeEndSeconds, getYouTubeStartSeconds, YT_STATES} from '../../../yt-helper';
 import {YouTubeService} from '../../../google/you-tube.service';
@@ -12,6 +12,7 @@ import {YouTubeService} from '../../../google/you-tube.service';
 export class YoutubeTrackPlayerComponent implements OnInit {
 
     trackToPlay = input<YouTubeTrack>();
+    repeatTrack = input<boolean>();
 
     protected height = 180; // On peut récupérer cette variable a posteriori avec : YT.get("player")
     protected aspectRatio = 16 / 9;
@@ -35,7 +36,7 @@ export class YoutubeTrackPlayerComponent implements OnInit {
 
     @Output() videoStarted: EventEmitter<void> = new EventEmitter();
     @Output() videoPlaying: EventEmitter<void> = new EventEmitter();
-    @Output() videoEnded: EventEmitter<void> = new EventEmitter();
+    @Output() trackEnded: EventEmitter<YouTubeTrack> = new EventEmitter();
     @Output() videoManualSeeked: EventEmitter<void> = new EventEmitter();
     @Output() unstartedVideo: EventEmitter<void> = new EventEmitter();
     @Output() deletedVideo: EventEmitter<void> = new EventEmitter();
@@ -61,7 +62,8 @@ export class YoutubeTrackPlayerComponent implements OnInit {
         }
     };
 
-    private readonly youTubeService = inject(YouTubeService)
+    private readonly youTubeService = inject(YouTubeService);
+    private readonly ngZone = inject(NgZone);
 
     constructor() {
         effect(() => {
@@ -109,6 +111,7 @@ export class YoutubeTrackPlayerComponent implements OnInit {
 
         this.trackPlaying.subscribe(() => {
             this.isPlaying = true;
+            this.checkCurrentTime();
         });
 
         this.videoPlaying.subscribe(() => {
@@ -121,10 +124,6 @@ export class YoutubeTrackPlayerComponent implements OnInit {
             } else {
                 return this.trackPlaying.emit();
             }
-        });
-
-        this.videoEnded.subscribe(() => {
-            console.log('on video ended"');
         });
 
         this.videoManualSeeked.subscribe(() => {
@@ -210,13 +209,14 @@ export class YoutubeTrackPlayerComponent implements OnInit {
                 playerVars: { // https://developers.google.com/youtube/player_parameters?hl=fr
                     autoplay: 1,
                     start: start,
-                    end: end
+                    end: end,
+                    // loop: this.isLooped(track) ? Loop.Loop : Loop.SinglePlay, // Ne semble pas marcher
                 },
                 events: {
                     // 4. The API will call this function when the video player is ready.
                     onReady: component.onPlayerReady.bind(component), // https://stackoverflow.com/a/38245500/1655155
                     onStateChange: component.onPlayerStateChange.bind(component) // https://stackoverflow.com/a/38245500/1655155
-                }
+                },
             });
         } else {
 
@@ -309,7 +309,7 @@ export class YoutubeTrackPlayerComponent implements OnInit {
         if (state === YT.PlayerState.ENDED && (!this.trackIsLoading || this.previousTrack !== this.currentTrack)) { // TODO égalité entre YouTubeTrack à tester
             // est-ce que la vidéo était en lecture actuellement ?
             if (lastState === YT.PlayerState.PLAYING) {
-                this.videoEnded.emit();
+                this.onTrackEnded();
             } else {
                 console.log('La vidéo ne s\'est pas vraiment arrêtée');
             }
@@ -347,7 +347,7 @@ export class YoutubeTrackPlayerComponent implements OnInit {
      * Charge une piste de la vidéo (file) déjà en cours de lecture
      * @param track piste à charger
      */
-    private seekToTrack(track = this.currentTrack) {
+    private seekToTrack(track: YouTubeTrack): void {
         this.trackIsLoading = true;
         const start = this.getYouTubeStartSeconds(track); // YouTube n'accèpte que des entiers
         this.seekTo(start ? start : 0); // start undefined quand video non multitrack
@@ -362,6 +362,58 @@ export class YoutubeTrackPlayerComponent implements OnInit {
         }
         console.log(`seekTo(${time})`);
         this.player.seekTo(time, true);
+    }
+
+    /**
+     * Actualise l'IHM à chaque changement de seconde ou sur demande (en l'appelant)
+     */
+    private checkCurrentTime() {
+
+        if (this.checkCurrentTimeTimeout) {
+            clearTimeout(this.checkCurrentTimeTimeout); // TODO il faudrait clear quand le player est en pause
+        }
+        // FIXME par moment this.player devient un élément IFRAME au lieu d'un objet
+        const time = this.player && this.player.getCurrentTime ? this.player.getCurrentTime() : undefined;
+        console.log(`time=${time}`);
+
+        const component = this;
+
+        // TODO on devrait essayer d'avoir un timer de plus en plus fréquent à mesure qu'on se rapproche de la fin du morceau, pour éviter trop d'appel tout en restant précis sur la fin
+        function scheduleNextCheckCurrentTime() {
+            // on actualise qu'au prochain changement de seconde
+            component.nextCheckCurrentTime = (1 - (component.player.getCurrentTime() % 1)) * 1000;
+            component.checkCurrentTimeTimeout =
+                window.setTimeout(component.checkCurrentTime.bind(component), component.nextCheckCurrentTime); // boucle
+        }
+
+        // changement de secondes ?
+        if (this.lastCheckedTime === undefined || Math.floor(time) !== Math.floor(this.lastCheckedTime)) {
+            this.ngZone.run(() => {
+                this.lastCheckedTime = time;
+                // Changement de piste ?
+                if (this.currentTrack && isAlbumVideoTrack(this.currentTrack)) {
+                    const start = this.currentTrack.startSeconds;
+                    const end = this.currentTrack.endSeconds;
+                    if (time < start || time > end) {
+                        this.onTrackEnded();
+                        return;
+                    }
+                }
+                scheduleNextCheckCurrentTime();
+            });
+        } else {
+            scheduleNextCheckCurrentTime();
+        }
+    }
+
+    private onTrackEnded() {
+        const track = this.currentTrack;
+        console.log('on track ended"', track);
+        if (this.repeatTrack()) {
+            this.seekToTrack(track);
+        } else {
+            this.trackEnded.emit(track);
+        }
     }
 
 }

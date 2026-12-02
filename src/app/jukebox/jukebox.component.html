@@ -1,8 +1,16 @@
-<!-- TODO sélection dynamique en fonction des mapped tracks -->
+<div>
+    ▶ ▶ ▶ Contrôles ▶ ▶
+    @let repeatMode = this.repeatMode();
+    @if (repeatMode === 'track') {
+        𝄎
+    } @else if (repeatMode === 'disc') {
+        𝄇
+    }
+</div>
+
 @if (internetArchiveTrack) {
-    <app-archive-org-track-player [trackToPlay]="internetArchiveTrack"></app-archive-org-track-player>
-    <br/>
+    <app-internet-archive-track-player [trackToPlay]="internetArchiveTrack"
+                                       [repeatTrack]="repeatMode === 'track'"></app-internet-archive-track-player>
 } @else if (youtubeTrack) {
-    <app-youtube-track-player [trackToPlay]="youtubeTrack"></app-youtube-track-player>
-    <br/>
+    <app-youtube-track-player [trackToPlay]="youtubeTrack" [repeatTrack]="repeatMode === 'track'"></app-youtube-track-player>
 }

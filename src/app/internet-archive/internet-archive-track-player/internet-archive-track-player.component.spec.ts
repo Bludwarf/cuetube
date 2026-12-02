@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { ArchiveOrgTrackPlayerComponent } from './archive-org-track-player.component';
+import { InternetArchiveTrackPlayerComponent } from './internet-archive-track-player.component';
 
 describe('ArchiveOrgTrackPlayerComponent', () => {
-  let component: ArchiveOrgTrackPlayerComponent;
-  let fixture: ComponentFixture<ArchiveOrgTrackPlayerComponent>;
+  let component: InternetArchiveTrackPlayerComponent;
+  let fixture: ComponentFixture<InternetArchiveTrackPlayerComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ArchiveOrgTrackPlayerComponent]
+      imports: [InternetArchiveTrackPlayerComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(ArchiveOrgTrackPlayerComponent);
+    fixture = TestBed.createComponent(InternetArchiveTrackPlayerComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

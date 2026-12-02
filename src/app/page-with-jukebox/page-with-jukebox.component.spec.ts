@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { PageWithPlayerComponent } from './page-with-player.component';
+import { PageWithJukeboxComponent } from './page-with-jukebox.component';
 
 describe('PageWithPlayerComponent', () => {
-  let component: PageWithPlayerComponent;
-  let fixture: ComponentFixture<PageWithPlayerComponent>;
+  let component: PageWithJukeboxComponent;
+  let fixture: ComponentFixture<PageWithJukeboxComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [PageWithPlayerComponent]
+      imports: [PageWithJukeboxComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(PageWithPlayerComponent);
+    fixture = TestBed.createComponent(PageWithJukeboxComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

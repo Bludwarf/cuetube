@@ -6,16 +6,16 @@ import {withInMemoryScrolling} from '../../utils/angular-utils';
 
 // TODO à renommer puisqu'en fait le composant n'est pas player mais jukebox
 @Component({
-    selector: 'app-page-with-player',
+    selector: 'app-page-with-jukebox',
     imports: [
         RouterOutlet,
         GoogleDriveButtonComponent,
         JukeboxComponent,
     ],
-    templateUrl: './page-with-player.component.html',
-    styleUrl: './page-with-player.component.css',
+    templateUrl: './page-with-jukebox.component.html',
+    styleUrl: './page-with-jukebox.component.css',
 })
-export class PageWithPlayerComponent {
+export class PageWithJukeboxComponent {
 
     @ViewChild('main')
     private scrollContainer!: ElementRef<HTMLElement>;

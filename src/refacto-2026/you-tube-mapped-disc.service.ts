@@ -76,8 +76,13 @@ export class YouTubeMappedDiscService extends MappedDiscService<YouTubeTrack, Js
     }
 
     private mapToYouTubeTracks(jsonVideos: JsonVideo[]): YouTubeTrack[] {
+        const videosById = new Map<string, YouTubeVideo>();
         return jsonVideos.flatMap(jsonVideo => {
-            const video = new YouTubeVideo(jsonVideo.videoId);
+            const videoId = jsonVideo.videoId;
+            if (!videosById.has(videoId)) {
+                videosById.set(videoId, new YouTubeVideo(videoId));
+            }
+            const video = videosById.get(videoId);
             if (jsonVideo.timeMarkers.length) {
                 return jsonVideo.timeMarkers.map(time => new AlbumVideoTrack(video, time));
             } else {

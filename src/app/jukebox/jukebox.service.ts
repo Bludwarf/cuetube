@@ -1,13 +1,16 @@
 import {Injectable} from '@angular/core';
 import {Track} from '../../refacto-2026/track';
 import {Disc} from '../../refacto-2026/disc';
-import {Subject} from 'rxjs';
+import {BehaviorSubject, Subject} from 'rxjs';
 
 @Injectable({providedIn: 'root'})
 export class JukeboxService {
 
     private playedTrackSubject = new Subject<Track>();
     playedTrack$ = this.playedTrackSubject.asObservable();
+
+    private repeatModeSubject = new BehaviorSubject<RepeatMode>('track');
+    repeatMode$ = this.repeatModeSubject.asObservable();
 
     play(target: Disc | Track): void {
         if (target instanceof Disc) {
@@ -29,3 +32,5 @@ export class JukeboxService {
         this.playedTrackSubject.next(track);
     }
 }
+
+export type RepeatMode = 'track' | 'disc' | null;

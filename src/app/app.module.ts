@@ -26,7 +26,7 @@ import {DiscService} from '../refacto-2026/disc.service';
 import {YouTubeMappedDiscService} from '../refacto-2026/you-tube-mapped-disc.service';
 import {PersistenceService} from './persistence/persistence.service';
 import {ConvertAllCuesComponent} from './convert-all-cues/convert-all-cues.component';
-import {PageWithPlayerComponent} from './page-with-player/page-with-player.component';
+import {PageWithJukeboxComponent} from './page-with-jukebox/page-with-jukebox.component';
 import {DiscComponent} from './disc/disc/disc.component';
 import {ConvertAllCollectionsComponent} from './convert-all-collections/convert-all-collections.component';
 import {CollectionService} from './collection/collection.service';
@@ -47,7 +47,7 @@ const appRoutes: Routes = [
     },
     {
         path: 'play',
-        component: PageWithPlayerComponent,
+        component: PageWithJukeboxComponent,
         children: [
             {
                 path: 'collections',
