@@ -19,7 +19,7 @@
     }
 
     .cover {
-        flex: 1;
+        aspect-ratio: 1;
         border-radius: 1em;
         border: 0.25em solid black;
         background-position: center;

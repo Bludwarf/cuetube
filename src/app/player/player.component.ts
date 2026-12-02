@@ -14,7 +14,7 @@ import {BehaviorSubject, SubscriptionLike as ISubscription} from 'rxjs';
 import {LocalStoragePrefsService} from '../local-storage-prefs.service';
 import $ from 'jquery';
 import {environment} from '../../environments/environment-with-dot-env';
-import {formatHMSS, getParameterByName, notify, pasteFromClipboard, stopPropagation, weightedRandom} from '../../utils/utils';
+import {formatHMSS, getParameterByName, notify, openInNewTab, pasteFromClipboard, stopPropagation, weightedRandom} from '../../utils/utils';
 import {MatSnackBar} from '@angular/material/snack-bar';
 import {
     AllTracksFilter,
@@ -27,7 +27,6 @@ import {
 import {PersistenceService} from '../persistence/persistence.service';
 import {YouTubeService} from '../../google/you-tube.service';
 import {hideLoader, showLoader} from '../app.component';
-import {LocalAndDistantPersistence} from '../../persistence/LocalAndDistantPersistence';
 import {hashTrack, splitTrackHash, TrackHash} from '../test/elo/types';
 import {EloLogService} from '../test/elo/elo-log.service';
 import Track = Disc.Track;
@@ -1853,12 +1852,6 @@ function getIdOrUrl(idOrUrl: string, promptMessage: string, urlParam: string) {
     } else {
         return idOrUrl;
     }
-}
-
-function openInNewTab(url: string | URL) {
-    const win = window.open(url, '_blank');
-    win.focus();
-    return win;
 }
 
 function enrichDisc(disc: Disc, player: PlayerComponent) {

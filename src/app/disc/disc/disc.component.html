@@ -15,27 +15,20 @@
     <div class="cover" [style.background-image]="'url(' + cover + ')'">
         <div class="disc-buttons-line" (click)="stopPropagation($event)">
             <button class="btn btn-default" (click)="play(disc)">▶</button>
-            @if (showCover) {
-                <button class="btn btn-default" (click)="showCover = false">☰</button>
-            } @else {
-                <!-- TODO Faire plutôt l'inverse : au clic, afficher la couverture dans un popin zoomable et pannable -->
-                <button class="btn btn-default" (click)="showCover = true">👁</button>
-            }
+            <button class="btn btn-default" (click)="openCover()">👁</button>
             <button class="btn btn-default" routerLink="edit">✎</button>
             <button class="btn btn-default" routerLink="../..">❌</button>
         </div>
-        @if (!showCover) {
-            <div class="tracklist">
-                @for (track of disc.tracks; track $index) {
-                    <li class="track"
-                        [class.active]="track == currentTrack">
-                        <input type="checkbox" checked="checked"/>
-                        <span class="name" (click)="play(track)">
+        <div class="tracklist">
+            @for (track of disc.tracks; track $index) {
+                <li class="track"
+                    [class.active]="track == currentTrack">
+                    <input type="checkbox" checked="checked"/>
+                    <span class="name" (click)="play(track)">
                                 {{ $index + 1 }}. {{ track.title }}
                             </span>
-                    </li>
-                }
-            </div>
-        }
+                </li>
+            }
+        </div>
     </div>
 </div>

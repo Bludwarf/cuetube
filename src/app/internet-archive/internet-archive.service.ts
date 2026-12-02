@@ -12,7 +12,7 @@ export class InternetArchiveService extends MappedDiscService<InternetArchiveTra
     }
 
     protected getExternalTracks(discId: string): InternetArchiveTrack[] | undefined {
-        if (discId.match(/minecraft/i)) {
+        if (discId === 'Minecraft') {
             const folder = 'gs_c418-minecraft-volume-alpha';
             // Noms de fichier non encodés
             const files = [
@@ -30,7 +30,7 @@ export class InternetArchiveService extends MappedDiscService<InternetArchiveTra
         // TODO idem les Sims (thumb) : https://dn720309.ca.archive.org/0/items/the-sims-complete-soundtrack-collection-20210822-t-072554-z-001/The%20Sims%20Complete%20Soundtrack%20Collection_thumb.jpg
         // TODO idem les Sims (cover) : https://dn720309.ca.archive.org/0/items/the-sims-complete-soundtrack-collection-20210822-t-072554-z-001/The%20Sims%20Complete%20Soundtrack%20Collection.jpg
 
-        if (discId.match(/sims/i)) {
+        if (discId === 'The_Sims') {
             const folder = 'simsmusic';
             // Noms de fichier non encodés
             const files = [

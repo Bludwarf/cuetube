@@ -191,3 +191,9 @@ export async function pasteFromClipboard(showError: boolean): Promise<string> {
         alert(message);
     }
 }
+
+export function openInNewTab(url: string | URL) {
+    const win = window.open(url, '_blank');
+    win.focus();
+    return win;
+}

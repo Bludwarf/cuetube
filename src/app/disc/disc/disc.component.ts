@@ -3,7 +3,7 @@ import {hideLoader} from '../../app.component';
 import {injectActivatedRouteParam, injectQueryParam} from '../../../utils/angular-utils';
 import {JukeboxService} from '../../jukebox/jukebox.service';
 import {RouterLink} from '@angular/router';
-import {stopPropagation} from '../../../utils/utils';
+import {openInNewTab, stopPropagation} from '../../../utils/utils';
 import {Track} from '../../../refacto-2026/track';
 import {YouTubeService} from '../../../google/you-tube.service';
 import {isYouTubeTrack} from '../../../google/youtube/track';
@@ -35,7 +35,6 @@ export class DiscComponent implements OnInit {
             .map(tracks => tracks[0]);
         return this.youTubeService.getDiscImage(disc, externalTracks, 'cover', 'icon');
     });
-    protected showCover = false;
 
     private readonly autoplay = injectQueryParam('autoplay', Boolean);
     private readonly jukeboxService = inject(JukeboxService);
@@ -68,4 +67,8 @@ export class DiscComponent implements OnInit {
     }
 
     protected readonly stopPropagation = stopPropagation;
+
+    protected openCover() {
+        openInNewTab(this.cover());
+    }
 }

@@ -2,9 +2,11 @@
 
 <h2>
     {{ this.collection().name }}
+</h2>
+<div class="buttons">
     <button class="btn btn-default" routerLink="edit">✎</button>
     <button class="btn btn-default" routerLink="..">❌</button>
-</h2>
+</div>
 <div class="discs-panel">
     <div class="discs-container">
         @for (discInCollection of discs(); track $index) {
