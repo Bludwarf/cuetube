@@ -13,7 +13,7 @@ export class JukeboxService {
     // La piste qui est réellement jouée en ce moment
     readonly currentTrack = new BehaviorSubject<Track | undefined>(undefined);
 
-    readonly trackEndedAction = new BehaviorSubject<TrackEndedAction>(TrackEndedAction.PAUSE);
+    readonly trackEndedAction = new BehaviorSubject<TrackEndedAction>(TrackEndedAction.NEXT);
 
     play(target: Disc | Track): void {
         if (target instanceof Disc) {
