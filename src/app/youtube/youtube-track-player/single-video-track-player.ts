@@ -30,4 +30,7 @@ export class SingleVideoTrackPlayer implements YoutubeTrackPlayer<SingleVideoTra
     onDestroy() {
     }
 
+    onVideoEnded() {
+    }
+
 }

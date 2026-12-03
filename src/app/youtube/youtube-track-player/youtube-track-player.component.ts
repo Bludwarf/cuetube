@@ -48,6 +48,7 @@ export class YoutubeTrackPlayerComponent implements OnInit {
     /** @deprecated remplacer par isPlayingChange */
     @Output() trackPlaying: EventEmitter<void> = new EventEmitter();
     currentTrackChange = output<AlbumVideoTrack>();
+    next = output<void>();
 
     private deletedVideoTimeout: number;
 
@@ -304,6 +305,7 @@ export class YoutubeTrackPlayerComponent implements OnInit {
         // Détail des évènements : 2, 0 => next, -1, 0, -1, 3
         // Quand l'utilisateur scroll après la fin de la cue courante => YT.PlayerState.PAUSED
         if (state === YT.PlayerState.ENDED) {
+            this.isPlaying = false;
             if (!this.trackIsLoading || this.previousTrack !== this.currentTrack) { // TODO égalité entre YouTubeTrack à tester
                 // est-ce que la vidéo était en lecture actuellement ?
                 if (lastState === YT.PlayerState.PLAYING) {
@@ -382,10 +384,17 @@ export class YoutubeTrackPlayerComponent implements OnInit {
             case TrackEndedAction.REPEAT:
                 return this.seekToTrack(track);
             case TrackEndedAction.NEXT:
+                console.log('this.isPlaying', this.isPlaying)
                 if (this.isPlaying) {
+                    const currentTrackBeforeCheck = this.currentTrack;
                     this.checkCurrentTrack();
+                    if (this.currentTrack !== currentTrackBeforeCheck) {
+                        return;
+                    }
+                } else {
+                    this.getPlayer(this.currentTrack).onVideoEnded();
                 }
-                return;
+                return this.next.emit();
             case TrackEndedAction.PAUSE:
                 return this.pause();
         }
@@ -439,4 +448,6 @@ export interface YoutubeTrackPlayer<T extends YouTubeTrack> {
     checkCurrentTrack(currentTrack: T): void;
 
     onDestroy(): void;
+
+    onVideoEnded(): void;
 }

@@ -50,7 +50,7 @@ export class JukeboxComponent implements OnInit {
             case TrackEndedAction.NEXT:
                 return {
                     title: `Continue le lecture à la piste suivante.`,
-                    icon: 'glyphicon-play',
+                    icon: 'glyphicon-step-forward',
                     inactive: false,
                     badge: 'T',
                     click: () => this.setTrackEnded(TrackEndedAction.REPEAT),

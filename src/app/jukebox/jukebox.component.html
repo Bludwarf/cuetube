@@ -42,5 +42,6 @@
         [trackEndedAction]="trackEndedAction"
         (isPlayingChange)="isPlaying = $event"
         (currentTrackChange)="onYouTubeAlbumVideoTrackChange($event)"
+        (next)="next()"
     ></app-youtube-track-player>
 }
