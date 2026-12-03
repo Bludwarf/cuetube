@@ -82,7 +82,7 @@ export class JukeboxComponent implements OnInit {
     }
 
     ngOnInit() {
-        this.jukeboxService.playedTrack$.subscribe(playedTrack => {
+        this.jukeboxService.trackToPlay$.subscribe(playedTrack => {
             if (playedTrack) {
                 const discId = this.discService.getDiscId(playedTrack.disc);
                 this.internetArchiveTrack = this.getInternetArchiveTrack(discId, playedTrack);
@@ -153,12 +153,12 @@ export class JukeboxComponent implements OnInit {
     }
 
     protected onYouTubeAlbumVideoTrackChange(externalTrack: AlbumVideoTrack) {
-        const lastTrack = this.jukeboxService.getCurrentlyPlayedTrack();
+        const lastTrack = this.jukeboxService.currentTrack.getValue();
         const newTrack = lastTrack.disc.tracks[externalTrack.trackIndex];
         if (!newTrack) {
             throw new Error(`Piste inconnue`);
         }
-        this.jukeboxService.setCurrentlyPlayedTrack(newTrack);
+        this.jukeboxService.currentTrack.next(newTrack);
     }
 }
 

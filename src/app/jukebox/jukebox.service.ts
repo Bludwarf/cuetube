@@ -7,15 +7,14 @@ import {BehaviorSubject} from 'rxjs';
 export class JukeboxService {
 
     // La piste qu'on a demandé de jouer
-    private playedTrackSubject = new BehaviorSubject<Track | undefined>(undefined);
-    playedTrack$ = this.playedTrackSubject.asObservable();
+    private trackToPlay = new BehaviorSubject<Track | undefined>(undefined);
+    readonly trackToPlay$ = this.trackToPlay.asObservable();
 
     // La piste qui est réellement jouée en ce moment
-    private currentlyPlayedTrackSubject = new BehaviorSubject<Track | undefined>(undefined);
-    currentlyPlayedTrack$ = this.currentlyPlayedTrackSubject.asObservable();
+    readonly currentTrack = new BehaviorSubject<Track | undefined>(undefined);
 
     private repeatModeSubject = new BehaviorSubject<RepeatMode | undefined>(undefined);
-    repeatMode$ = this.repeatModeSubject.asObservable();
+    readonly repeatMode$ = this.repeatModeSubject.asObservable();
 
     play(target: Disc | Track): void {
         if (target instanceof Disc) {
@@ -34,22 +33,14 @@ export class JukeboxService {
     }
 
     private playTrack(track: Track): void {
-        this.playedTrackSubject.next(track);
-        this.currentlyPlayedTrackSubject.next(track);
+        this.trackToPlay.next(track);
+        this.currentTrack.next(track);
     }
 
     setRepeatMode(repeatMode: RepeatMode) {
         this.repeatModeSubject.next(repeatMode);
     }
 
-    getCurrentlyPlayedTrack(): Track {
-        return this.currentlyPlayedTrackSubject.getValue();
-    }
-
-    setCurrentlyPlayedTrack(track: Track): void {
-        console.log('jukebox:setCurrentlyPlayedTrack', track);
-        this.currentlyPlayedTrackSubject.next(track);
-    }
 }
 
 export type RepeatMode = 'track' | 'disc' | null;

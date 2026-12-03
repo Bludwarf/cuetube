@@ -43,7 +43,7 @@ export class DiscComponent implements OnInit {
     private readonly youTubeMappedDiscService = inject(YouTubeMappedDiscService);
     private readonly title = inject(Title);
 
-    protected currentTrack = toSignal(this.jukeboxService.currentlyPlayedTrack$);
+    protected currentTrack = toSignal(this.jukeboxService.currentTrack);
 
     constructor() {
         effect(() => {
