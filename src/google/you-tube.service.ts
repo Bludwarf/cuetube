@@ -119,7 +119,9 @@ export class YouTubeService {
             return discImage as URL; // TODO typage ?
         }
 
-        const firstExternalTrackWithImage = externalTracks.find(track => track[field]);
+        const firstExternalTrackWithImage = externalTracks
+            .filter(Boolean) // TODO ce n'est pas normal qu'un disque sans mapping renvoie un tableau avec des éléments non définis
+            .find(track => track[field]);
         const firstExternalTrackImage = firstExternalTrackWithImage[field];
         if (firstExternalTrackImage) {
             return firstExternalTrackImage;
