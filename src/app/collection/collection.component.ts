@@ -9,10 +9,9 @@ import {YouTubeMappedDiscService} from '../../refacto-2026/you-tube-mapped-disc.
 import {Title} from '@angular/platform-browser';
 import {Disc} from '../../refacto-2026/disc';
 import {hideLoader} from '../app.component';
-import {isYouTubeTrack, YouTubeTrack} from '../../google/youtube/track';
 import {RouterLink} from '@angular/router';
-import {YouTubeService} from '../../google/you-tube.service';
 import {JukeboxService} from '../jukebox/jukebox.service';
+import {CompoundMappedDiscService} from '../../refacto-2026/compound-mapped-disc.service';
 
 @Component({
     selector: 'app-collection',
@@ -29,7 +28,7 @@ export class CollectionComponent implements OnInit {
 
     private readonly discService = inject(DiscService);
     private readonly youTubeMappedDiscService = inject(YouTubeMappedDiscService);
-    private readonly youTubeService = inject(YouTubeService);
+    private readonly mappedDiscService = inject(CompoundMappedDiscService);
     private readonly title = inject(Title);
     private readonly jukeboxService = inject(JukeboxService);
     protected readonly collection = injectCollection();
@@ -56,14 +55,13 @@ export class CollectionComponent implements OnInit {
     findDiscs(collection: Collection): DiscInCollection[] {
         return collection.discIds.map(discId => {
             const disc = this.discService.getDisc(discId);
-            // TODO duplication avec DiscComponent
-            const externalTracks = this.youTubeMappedDiscService.getExternalTracks(discId);
+            const mappedDisc = this.youTubeMappedDiscService.getMappedDisc(discId, disc); // TODO passer plutôt par CompoundMappedService
             return {
                 collection,
                 id: discId,
                 disc,
-                icon: this.youTubeService.getDiscImage(disc, externalTracks, 'icon', 'cover'),
-                cover: this.youTubeService.getDiscImage(disc, externalTracks, 'cover', 'icon'),
+                icon: this.mappedDiscService.getDiscImage(mappedDisc, 'icon', 'cover'),
+                cover: this.mappedDiscService.getDiscImage(mappedDisc, 'cover', 'icon'),
             };
         });
     }

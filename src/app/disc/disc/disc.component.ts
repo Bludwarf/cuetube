@@ -5,13 +5,11 @@ import {JukeboxService} from '../../jukebox/jukebox.service';
 import {RouterLink} from '@angular/router';
 import {openInNewTab, stopPropagation} from '../../../utils/utils';
 import {Track} from '../../../refacto-2026/track';
-import {YouTubeService} from '../../../google/you-tube.service';
-import {isYouTubeTrack} from '../../../google/youtube/track';
-import {YouTubeMappedDiscService} from '../../../refacto-2026/you-tube-mapped-disc.service';
 import {Disc} from '../../../refacto-2026/disc';
 import {Title} from '@angular/platform-browser';
-import {injectDisc} from '../disc.resolver';
+import {injectDisc, injectMappedDisc} from '../disc.resolver';
 import {toSignal} from '@angular/core/rxjs-interop';
+import {CompoundMappedDiscService} from '../../../refacto-2026/compound-mapped-disc.service';
 
 @Component({
     selector: 'app-disc',
@@ -22,30 +20,29 @@ import {toSignal} from '@angular/core/rxjs-interop';
     styleUrl: './disc.component.css',
 })
 export class DiscComponent implements OnInit {
-    protected readonly disc = injectDisc();
-    protected readonly discId = injectActivatedRouteParam('id');
-    protected readonly cover = computed(() => {
-        const discId = this.discId();
-        const disc = this.disc();
-        // TODO duplication avec CollectionComponent
-        const externalTracks = this.youTubeMappedDiscService.getExternalTracks(discId);
-        return this.youTubeService.getDiscImage(disc, externalTracks, 'cover', 'icon');
-    });
-    protected readonly backRouterLink = injectActivatedRouteData<string>('backRouterLink');
-
-    private readonly autoplay = injectQueryParam('autoplay', Boolean);
-    private readonly jukeboxService = inject(JukeboxService);
-    private readonly youTubeService = inject(YouTubeService);
-    private readonly youTubeMappedDiscService = inject(YouTubeMappedDiscService);
-    private readonly title = inject(Title);
-
-    protected currentTrack = toSignal(this.jukeboxService.currentTrack);
 
     constructor() {
         effect(() => {
             this.title.setTitle(this.disc().title);
         });
     }
+
+    protected readonly disc = injectDisc();
+    protected readonly discId = injectActivatedRouteParam('id');
+    protected readonly mappedDisc = injectMappedDisc();
+    protected readonly cover = computed(() => {
+        return this.mappedDiscService.getDiscImage(this.mappedDisc(), 'cover', 'icon');
+    });
+    protected readonly backRouterLink = injectActivatedRouteData<string>('backRouterLink');
+
+    private readonly autoplay = injectQueryParam('autoplay', Boolean);
+    private readonly jukeboxService = inject(JukeboxService);
+    private readonly mappedDiscService = inject(CompoundMappedDiscService);
+    private readonly title = inject(Title);
+
+    protected currentTrack = toSignal(this.jukeboxService.currentTrack);
+
+    protected readonly stopPropagation = stopPropagation;
 
     ngOnInit() {
         if (this.autoplay()) {
@@ -62,8 +59,6 @@ export class DiscComponent implements OnInit {
     protected play(target: Disc | Track) {
         this.jukeboxService.play(target);
     }
-
-    protected readonly stopPropagation = stopPropagation;
 
     protected openCover() {
         openInNewTab(this.cover());

@@ -24,7 +24,7 @@ export const mappedDiscResolver: ResolveFn<MappedDisc> = (
     route: ActivatedRouteSnapshot,
 ): MappedDisc => {
     const discService = inject(DiscService);
-    const mappedDiscService = inject(YouTubeMappedDiscService);
+    const mappedDiscService = inject(YouTubeMappedDiscService);  // TODO passer plutôt par CompoundMappedService
 
     const discId = getRouteOrQueryParam('id', route);
     const disc = discService.getDisc(discId);

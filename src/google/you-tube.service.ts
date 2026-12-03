@@ -2,7 +2,7 @@ import {Injectable} from '@angular/core';
 import {GoogleApiYouTubeVideoResource} from '../GoogleApiYouTubePatch';
 import {HttpClient} from '@angular/common/http';
 import {Disc} from '../refacto-2026/disc';
-import {YouTubeTrack} from './youtube/track';
+import {MappedDisc} from '../refacto-2026/mapped-disc';
 
 @Injectable({providedIn: 'root'})
 export class YouTubeService {
@@ -109,28 +109,6 @@ export class YouTubeService {
         });
 
         return this.loadPromise;
-    }
-
-    // TODO cache ou service avec cache
-    // TODO externalTracks ne devrait pas être seulement les Tracks de YouTube
-    // TODO externalTracks devrait être une lambda à n'appeler que si besoin
-    getDiscImage(disc: Disc, externalTracks: YouTubeTrack[], field: keyof Disc, otherField?: keyof Disc): URL | undefined {
-        const discImage = disc[field];
-        if (discImage) {
-            return discImage as URL; // TODO typage ?
-        }
-
-        const firstExternalTrackWithImage = externalTracks.find(track => track[field]);
-        const firstExternalTrackImage = firstExternalTrackWithImage?.[field];
-        if (firstExternalTrackImage) {
-            return firstExternalTrackImage;
-        }
-
-        if (otherField) {
-            return this.getDiscImage(disc, externalTracks, otherField);
-        }
-
-        return undefined; // TODO renvoyer une image par défaut
     }
 
 }
