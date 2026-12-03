@@ -27,12 +27,8 @@ export class DiscComponent implements OnInit {
     protected readonly cover = computed(() => {
         const discId = this.discId();
         const disc = this.disc();
-        const mappedDisc = this.youTubeMappedDiscService.getMappedDisc(discId, disc);
         // TODO duplication avec CollectionComponent
-        const externalTracks = mappedDisc.mappedTracksByTrackIndex
-            // TODO filtrer plus simplement sur les YouTubeTrack
-            .map(tracks => tracks.filter(track => isYouTubeTrack(track)))
-            .map(tracks => tracks[0]);
+        const externalTracks = this.youTubeMappedDiscService.getExternalTracks(discId);
         return this.youTubeService.getDiscImage(disc, externalTracks, 'cover', 'icon');
     });
     protected readonly backRouterLink = injectActivatedRouteData<string>('backRouterLink');

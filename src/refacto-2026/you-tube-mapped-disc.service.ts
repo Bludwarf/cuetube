@@ -17,10 +17,10 @@ export class YouTubeMappedDiscService extends MappedDiscService<YouTubeTrack, Js
         this.jsonDiscMappings = await persistence.getYouTubeDiscMappings();
     }
 
-    protected getExternalTracks(discId: string): YouTubeTrack[] | undefined {
+    getExternalTracks(discId: string): YouTubeTrack[] {
         const jsonDiscMapping: JsonDiscMapping = this.jsonDiscMappings[discId];
         if (!jsonDiscMapping) {
-            return undefined;
+            return [];
         }
         const jsonVideos = this.mapToJsonVideos(jsonDiscMapping);
         return this.mapToYouTubeTracks(jsonVideos);

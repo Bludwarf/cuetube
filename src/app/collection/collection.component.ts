@@ -28,7 +28,7 @@ import {JukeboxService} from '../jukebox/jukebox.service';
 export class CollectionComponent implements OnInit {
 
     private readonly discService = inject(DiscService);
-    private readonly mappedDiscService = inject(YouTubeMappedDiscService);
+    private readonly youTubeMappedDiscService = inject(YouTubeMappedDiscService);
     private readonly youTubeService = inject(YouTubeService);
     private readonly title = inject(Title);
     private readonly jukeboxService = inject(JukeboxService);
@@ -56,17 +56,12 @@ export class CollectionComponent implements OnInit {
     findDiscs(collection: Collection): DiscInCollection[] {
         return collection.discIds.map(discId => {
             const disc = this.discService.getDisc(discId);
-            const mappedDisc = this.mappedDiscService.getMappedDisc(discId, disc);
             // TODO duplication avec DiscComponent
-            const externalTracks = mappedDisc.mappedTracksByTrackIndex
-                // TODO filtrer plus simplement sur les YouTubeTrack
-                .map(tracks => tracks.filter(track => isYouTubeTrack(track)))
-                .map(tracks => tracks[0]);
+            const externalTracks = this.youTubeMappedDiscService.getExternalTracks(discId);
             return {
                 collection,
                 id: discId,
                 disc,
-                externalTracks,
                 icon: this.youTubeService.getDiscImage(disc, externalTracks, 'icon', 'cover'),
                 cover: this.youTubeService.getDiscImage(disc, externalTracks, 'cover', 'icon'),
             };
@@ -88,6 +83,5 @@ interface DiscInCollection {
     collection: Collection;
     id: string;
     disc: Disc;
-    externalTracks: YouTubeTrack[];
     icon: URL;
 }
