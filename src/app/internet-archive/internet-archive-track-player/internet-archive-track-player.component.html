@@ -11,7 +11,7 @@
 <!-- Version fichier audio direct -->
 <!-- On peut suivre la progression courante avec (timeupdate)="onTimeUpdate(audio.currentTime)" -->
 <audio #audio [src]="safeUrl()"
-       controls preload="metadata" autoplay [loop]="trackEndedAction() === TrackEndedAction.LOOP"
+       controls preload="metadata" autoplay [loop]="trackEndedAction() === TrackEndedAction.REPEAT"
        (play)="isPlayingChange.emit(true)"
        (pause)="isPlayingChange.emit(false)"
        (ended)="onTrackEnded()"

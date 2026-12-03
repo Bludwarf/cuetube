@@ -379,7 +379,7 @@ export class YoutubeTrackPlayerComponent implements OnInit {
         const track = this.currentTrack;
         console.log('on internal track ended"', track);
         switch (this.trackEndedAction()) {
-            case TrackEndedAction.LOOP:
+            case TrackEndedAction.REPEAT:
                 return this.seekToTrack(track);
             case TrackEndedAction.NEXT:
                 if (this.isPlaying) {

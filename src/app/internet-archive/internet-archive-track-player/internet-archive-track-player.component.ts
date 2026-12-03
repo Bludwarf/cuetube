@@ -51,7 +51,7 @@ export class InternetArchiveTrackPlayerComponent implements OnInit {
 
     protected onTrackEnded() {
         switch (this.trackEndedAction()) {
-            case TrackEndedAction.LOOP:
+            case TrackEndedAction.REPEAT:
                 // L'élément audio est déjà en mode "loop"
                 return;
             case TrackEndedAction.NEXT:

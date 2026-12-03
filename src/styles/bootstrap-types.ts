@@ -6,5 +6,8 @@ type Code =
     | 'pause'
     | 'refresh'
     | 'repeat'
+    | 'step-backward'
+    | 'fast-backward'
+    | 'backward'
     ;
 export type Glyphicon = `glyphicon-${Code}`;

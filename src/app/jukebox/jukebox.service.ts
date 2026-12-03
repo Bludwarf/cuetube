@@ -52,5 +52,5 @@ export class JukeboxService {
 export enum TrackEndedAction {
     PAUSE,
     NEXT,
-    LOOP
+    REPEAT
 }
