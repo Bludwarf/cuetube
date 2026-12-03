@@ -1,6 +1,7 @@
 import {Component, computed, ElementRef, inject, input, OnInit, output, ViewChild} from '@angular/core';
 import {DomSanitizer, SafeResourceUrl} from '@angular/platform-browser';
 import {InternetArchiveTrack} from '../track';
+import {TrackEndedAction} from '../../jukebox/jukebox.service';
 
 @Component({
     selector: 'app-internet-archive-track-player',
@@ -10,15 +11,11 @@ import {InternetArchiveTrack} from '../track';
 })
 export class InternetArchiveTrackPlayerComponent implements OnInit {
     trackToPlay = input<InternetArchiveTrack>();
-    repeatTrack = input<boolean>();
+    trackEndedAction = input<TrackEndedAction>();
     isPlayingChange = output<boolean>();
 
-    @ViewChild('player')
-    player: ElementRef<HTMLAudioElement>;
-
-    ngOnInit() {
-        this.isPlayingChange.emit(true);
-    }
+    @ViewChild('audio')
+    audio: ElementRef<HTMLAudioElement>;
 
     protected safeUrl = computed<SafeResourceUrl>(() => {
         const track = this.trackToPlay();
@@ -37,16 +34,21 @@ export class InternetArchiveTrackPlayerComponent implements OnInit {
 
     private readonly sanitizer = inject(DomSanitizer);
 
+    protected readonly TrackEndedAction = TrackEndedAction;
+
+    ngOnInit() {
+        this.isPlayingChange.emit(true);
+    }
+
     protected onTimeUpdate(currentTime: number) {
         console.log('currentTime', currentTime);
     }
 
     async play() {
-        await this.player.nativeElement.play();
+        await this.audio.nativeElement.play();
     }
 
     pause() {
-        this.player.nativeElement.pause();
+        this.audio.nativeElement.pause();
     }
-
 }

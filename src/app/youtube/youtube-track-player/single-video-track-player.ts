@@ -27,4 +27,7 @@ export class SingleVideoTrackPlayer implements YoutubeTrackPlayer<SingleVideoTra
     checkCurrentTrack(_currentTrack: SingleVideoTrack) {
     }
 
+    onDestroy() {
+    }
+
 }

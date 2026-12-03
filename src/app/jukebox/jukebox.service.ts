@@ -13,8 +13,7 @@ export class JukeboxService {
     // La piste qui est réellement jouée en ce moment
     readonly currentTrack = new BehaviorSubject<Track | undefined>(undefined);
 
-    private repeatModeSubject = new BehaviorSubject<RepeatMode | undefined>(undefined);
-    readonly repeatMode$ = this.repeatModeSubject.asObservable();
+    readonly trackEndedAction = new BehaviorSubject<TrackEndedAction>(TrackEndedAction.PAUSE);
 
     play(target: Disc | Track): void {
         if (target instanceof Disc) {
@@ -37,10 +36,10 @@ export class JukeboxService {
         this.currentTrack.next(track);
     }
 
-    setRepeatMode(repeatMode: RepeatMode) {
-        this.repeatModeSubject.next(repeatMode);
-    }
-
 }
 
-export type RepeatMode = 'track' | 'disc' | null;
+export enum TrackEndedAction {
+    PAUSE,
+    NEXT,
+    LOOP
+}

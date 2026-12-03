@@ -1,4 +1,4 @@
-@let repeatMode = this.repeatMode();
+@let trackEndedAction = this.trackEndedAction();
 
 <div class="track-controls">
     <!--                    <span style="font-size: 32px;" class="svg-checkbox glyphicon glyphicon-step-backward active"-->
@@ -15,14 +15,14 @@
     <!--    <span style="font-size: 32px; margin-right: 10px;" class="svg-checkbox glyphter-random"-->
     <!--          [class.active]="shuffle" (click)="shuffle = !shuffle"-->
     <!--          title="Mode de lecture aléatoire. Une piste ne sera pas rejouée tant que les autres pistes du disque n'ont pas été jouées."></span>-->
-    @let repeatModeData = this.repeatModeData();
+    @let trackEndedActionData = this.trackEndedActionData();
     <button class="btn btn-default"
-            [class.inactive]="repeatModeData.inactive"
-            (click)="repeatModeData.click()"
-            [title]="repeatModeData.title">
-        <span style="font-size: 32px;" class="svg-checkbox glyphicon {{repeatModeData.icon}}"></span>
-        <span class="badge">{{ repeatModeData.badge }}</span>
+            (click)="trackEndedActionData.click()"
+            [title]="trackEndedActionData.title">
+        <span style="font-size: 32px;" class="svg-checkbox glyphicon {{trackEndedActionData.icon}}"></span>
+        <span class="badge">{{ trackEndedActionData.badge }}</span>
     </button>
+
     <!--    <input style="height: 32px; width: 32px" type="checkbox"-->
     <!--           title="Action à effectuer quand on passe une piste : décoché = la désactiver ; coché = ne pas la désactiver"-->
     <!--           [(ngModel)]="dontDisableSkippedTrack" name="dontDisableSkippedTrack"/>-->
@@ -31,13 +31,13 @@
 @if (internetArchiveTrack) {
     <app-internet-archive-track-player
         [trackToPlay]="internetArchiveTrack"
-        [repeatTrack]="repeatMode === 'track'"
+        [trackEndedAction]="trackEndedAction"
         (isPlayingChange)="isPlaying = $event"
     ></app-internet-archive-track-player>
 } @else if (youtubeTrack) {
     <app-youtube-track-player
         [trackToPlay]="youtubeTrack"
-        [repeatMode]="repeatMode"
+        [trackEndedAction]="trackEndedAction"
         (isPlayingChange)="isPlaying = $event"
         (currentTrackChange)="onYouTubeAlbumVideoTrackChange($event)"
     ></app-youtube-track-player>

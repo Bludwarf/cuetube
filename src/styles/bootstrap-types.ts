@@ -1,6 +1,8 @@
 // Cf. fichier CSS "slate"
 type Code =
-    'play'
+    'chevron-right'
+    | 'play'
+    | 'play-circle'
     | 'pause'
     | 'refresh'
     | 'repeat'

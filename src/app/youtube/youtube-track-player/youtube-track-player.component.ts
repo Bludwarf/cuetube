@@ -2,7 +2,7 @@ import {Component, effect, EventEmitter, inject, input, OnInit, output, Output} 
 import {AlbumVideoTrack, isAlbumVideoTrack, SingleVideoTrack, YouTubeTrack} from '../../../google/youtube/track';
 import {YT_STATES} from '../../../yt-helper';
 import {YouTubeService} from '../../../google/you-tube.service';
-import {RepeatMode} from '../../jukebox/jukebox.service';
+import {TrackEndedAction} from '../../jukebox/jukebox.service';
 import {AlbumVideoTrackPlayer} from './album-video-track-player';
 import {SingleVideoTrackPlayer} from './single-video-track-player';
 
@@ -15,7 +15,7 @@ import {SingleVideoTrackPlayer} from './single-video-track-player';
 export class YoutubeTrackPlayerComponent implements OnInit {
 
     trackToPlay = input<YouTubeTrack>();
-    repeatMode = input<RepeatMode>();
+    trackEndedAction = input<TrackEndedAction>();
 
     protected height = 180; // On peut récupérer cette variable a posteriori avec : YT.get("player")
     protected aspectRatio = 16 / 9;
@@ -378,15 +378,16 @@ export class YoutubeTrackPlayerComponent implements OnInit {
     private onTrackEnded() {
         const track = this.currentTrack;
         console.log('on internal track ended"', track);
-        const repeatMode = this.repeatMode();
-        if (repeatMode === 'track') {
-            this.seekToTrack(track);
-        } else if (repeatMode === 'disc') {
-            if (this.isPlaying) {
-                this.checkCurrentTrack();
-            }
-        } else {
-            this.pause();
+        switch (this.trackEndedAction()) {
+            case TrackEndedAction.LOOP:
+                return this.seekToTrack(track);
+            case TrackEndedAction.NEXT:
+                if (this.isPlaying) {
+                    this.checkCurrentTrack();
+                }
+                return;
+            case TrackEndedAction.PAUSE:
+                return this.pause();
         }
     }
 
@@ -413,6 +414,13 @@ export class YoutubeTrackPlayerComponent implements OnInit {
     pause() {
         this.player.pauseVideo();
     }
+
+    ngOnDestroy() {
+        const currentTrack = this.currentTrack;
+        if (currentTrack) {
+            this.getPlayer(currentTrack).onDestroy();
+        }
+    }
 }
 
 export interface YoutubeTrackPlayer<T extends YouTubeTrack> {
@@ -429,4 +437,6 @@ export interface YoutubeTrackPlayer<T extends YouTubeTrack> {
     onTrackPaused(): void;
 
     checkCurrentTrack(currentTrack: T): void;
+
+    onDestroy(): void;
 }

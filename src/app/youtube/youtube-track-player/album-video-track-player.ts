@@ -95,4 +95,8 @@ export class AlbumVideoTrackPlayer implements YoutubeTrackPlayer<AlbumVideoTrack
         clearTimeout(this.checkCurrentTimeTimeout);
     }
 
+    onDestroy(): void {
+        clearTimeout(this.checkCurrentTimeTimeout);
+    }
+
 }
