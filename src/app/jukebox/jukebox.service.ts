@@ -36,6 +36,17 @@ export class JukeboxService {
         this.currentTrack.next(track);
     }
 
+    next(): void {
+        const currentTrack = this.currentTrack.getValue();
+        if (!currentTrack) {
+            throw new Error(`Aucune piste en cours`);
+        }
+        const nextTrack = currentTrack.next;
+        if (!nextTrack) {
+            throw new Error(`Aucune piste suivante`);
+        }
+        this.playTrack(nextTrack);
+    }
 }
 
 export enum TrackEndedAction {

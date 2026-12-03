@@ -13,6 +13,7 @@ export class InternetArchiveTrackPlayerComponent implements OnInit {
     trackToPlay = input<InternetArchiveTrack>();
     trackEndedAction = input<TrackEndedAction>();
     isPlayingChange = output<boolean>();
+    next = output<void>();
 
     @ViewChild('audio')
     audio: ElementRef<HTMLAudioElement>;
@@ -40,15 +41,24 @@ export class InternetArchiveTrackPlayerComponent implements OnInit {
         this.isPlayingChange.emit(true);
     }
 
-    protected onTimeUpdate(currentTime: number) {
-        console.log('currentTime', currentTime);
-    }
-
     async play() {
         await this.audio.nativeElement.play();
     }
 
     pause() {
         this.audio.nativeElement.pause();
+    }
+
+    protected onTrackEnded() {
+        switch (this.trackEndedAction()) {
+            case TrackEndedAction.LOOP:
+                // L'élément audio est déjà en mode "loop"
+                return;
+            case TrackEndedAction.NEXT:
+                return this.next.emit();
+            case TrackEndedAction.PAUSE:
+                // L'élément audio est déjà en pause
+                return this.isPlayingChange.emit(false);
+        }
     }
 }

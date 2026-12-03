@@ -12,4 +12,8 @@ export class Track {
         return `${this.number}. ${this.title}`;
     }
 
+    get next(): Track | undefined {
+        return this.disc.tracks[this.number];
+    }
+
 }

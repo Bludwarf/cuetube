@@ -33,6 +33,7 @@
         [trackToPlay]="internetArchiveTrack"
         [trackEndedAction]="trackEndedAction"
         (isPlayingChange)="isPlaying = $event"
+        (next)="next()"
     ></app-internet-archive-track-player>
 } @else if (youtubeTrack) {
     <app-youtube-track-player

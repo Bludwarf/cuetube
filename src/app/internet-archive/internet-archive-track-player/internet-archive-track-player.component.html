@@ -9,10 +9,10 @@
 <!-- mais surtout, on risque de manquer de contrôler sur l'iframe (évènements de fin, seekTo, etc...) -->
 
 <!-- Version fichier audio direct -->
+<!-- On peut suivre la progression courante avec (timeupdate)="onTimeUpdate(audio.currentTime)" -->
 <audio #audio [src]="safeUrl()"
        controls preload="metadata" autoplay [loop]="trackEndedAction() === TrackEndedAction.LOOP"
-       (timeupdate)="onTimeUpdate(audio.currentTime)"
        (play)="isPlayingChange.emit(true)"
        (pause)="isPlayingChange.emit(false)"
-       (ended)="isPlayingChange.emit(false)"
+       (ended)="onTrackEnded()"
 ></audio>

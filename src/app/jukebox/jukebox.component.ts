@@ -162,6 +162,10 @@ export class JukeboxComponent implements OnInit {
         }
         this.jukeboxService.currentTrack.next(newTrack);
     }
+
+    protected next(): void {
+        this.jukeboxService.next();
+    }
 }
 
 interface ButtonData {
