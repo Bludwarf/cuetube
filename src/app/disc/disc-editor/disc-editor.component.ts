@@ -207,4 +207,6 @@ export class DiscEditorComponent implements OnInit {
             return externalTracks;
         });
     }
+
+    protected readonly InternetArchiveTrack = InternetArchiveTrack;
 }

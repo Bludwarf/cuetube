@@ -79,6 +79,9 @@
                     @if (iaTrack) {
                         <ng-container [formGroup]="iaTrack">
                             <input formControlName="folder" placeholder="dossier"/>
+                            @if (iaTrack.value.folder) {
+                                <img [src]="InternetArchiveTrack.getIcon(iaTrack.value.folder)" alt="Couverture" />
+                            }
                             <input formControlName="file" placeholder="fichier"/>
                         </ng-container>
                     } @else {

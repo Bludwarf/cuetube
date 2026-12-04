@@ -3,15 +3,25 @@ import {ExternalTrack} from '../../refacto-2026/external-track';
 export class InternetArchiveTrack implements ExternalTrack {
 
     constructor(
-        // IDENTIFIER
+        // IDENTIFIER (non encodé)
         readonly folder: string,
-        // FILE
+        // FILE (non encodé)
         readonly file: string,
     ) {
     }
 
+    // doc "Permalinks" : https://archive.org/help/audio.php
+    // On peut aussi lire les métadonnées avec : https://archive.org/metadata/${track.folder}
+    static getUrl(type: string, folder: string, file: string): URL {
+        return new URL(`https://archive.org/${type}/${encodeURIComponent((folder))}/${encodeURIComponent(file)}`);
+    }
+
+    static getIcon(folder: string): URL {
+        return this.getUrl('download', folder, 'folder_thumb.jpg');
+    }
+
     get icon(): URL {
-        return new URL(`https://dn801701.us.archive.org/0/items/gs_c418-minecraft-volume-alpha/folder.jpg?cnt=0`); // TODO
+        return InternetArchiveTrack.getIcon(this.folder);
     }
 
     get embedUrl(): URL {
@@ -22,12 +32,8 @@ export class InternetArchiveTrack implements ExternalTrack {
         return this.getUrl('download');
     }
 
-    // doc "Permalinks" : https://archive.org/help/audio.php
-    // On peut aussi lire les métadonnées avec : https://archive.org/metadata/${track.folder}
     private getUrl(type: string): URL {
-        const identifier = encodeURIComponent(this.folder);
-        const file = encodeURIComponent(this.file);
-        return new URL(`https://archive.org/${type}/${identifier}/${file}`);
+        return InternetArchiveTrack.getUrl(type, this.folder, this.file);
     }
 
 }

@@ -153,6 +153,12 @@ textarea {
 
 .track {
     margin-bottom: 0.5em;
+
+    img {
+        height: 2em;
+        vertical-align: central;
+        margin-inline: 0.25em;
+    }
 }
 
 .track button {
