@@ -41,3 +41,7 @@ a {
 body {
     padding-inline: 0.5em; /* surcharge de bootstrap */
 }
+
+.ng-invalid {
+    border: 1px solid red;
+}

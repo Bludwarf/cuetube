@@ -1,17 +1,30 @@
 import {Injectable} from '@angular/core';
 import {MappedDiscService} from '../../refacto-2026/mapped-disc.service';
-import {JsonDiscMapping} from '../../refacto-2026/you-tube-mapped-disc.service';
 import {InternetArchiveTrack} from './track';
 import {MappedDisc} from '../../refacto-2026/mapped-disc';
 import {Persistence} from '../../persistence';
 
-@Injectable({providedIn: 'root'})
+@Injectable({providedIn: 'root'}) // TODO ligne à supprimer (cf. Compound...)
 export class InternetArchiveService extends MappedDiscService<InternetArchiveTrack, JsonDiscMapping> {
-    load(): Promise<void> {
-        throw new Error('Method not implemented.');
+
+    // Uniquement les mappings chargés, pas ceux modifiés par la suite
+    private jsonDiscMappings: Record<string, JsonDiscMapping>;
+
+    async load(): Promise<void> {
+        const persistence = this.persistenceService.getCurrentPersistence();
+        this.jsonDiscMappings = await persistence.getInternetArchiveDiscMappings();
+        console.log(this.jsonDiscMappings);
     }
 
-    protected getExternalTracks(discId: string): InternetArchiveTrack[] | undefined {
+    protected getExternalTracks(discId: string): InternetArchiveTrack[] {
+
+        // TODO revoir le format des données : on peut avoir des trous => utiliser plutôt Map dans le code et Record en JSON
+        const jsonDiscMapping: JsonDiscMapping = this.jsonDiscMappings[discId];
+        console.log('JSON missed');
+        if (jsonDiscMapping) {
+            return this.mapToInternetArchiveTracks(jsonDiscMapping);
+        }
+
         if (discId === 'Minecraft_Volume_Alpha') {
             const folder = 'gs_c418-minecraft-volume-alpha';
             // Noms de fichier non encodés
@@ -45,15 +58,37 @@ export class InternetArchiveService extends MappedDiscService<InternetArchiveTra
             return files.map(file => new InternetArchiveTrack(folder, file));
         }
 
-        return undefined;
+        return [];
     }
 
     protected toJson(mappedDisc: MappedDisc): JsonDiscMapping {
-        throw new Error('Method not implemented.');
+        const jsonDiscMapping: JsonDiscMapping = [];
+        for (let trackIndex = 0; trackIndex < mappedDisc.mappedTracksByTrackIndex.length; trackIndex++) {
+            const mappedTracks = mappedDisc.mappedTracksByTrackIndex[trackIndex];
+            for (const mappedTrack of mappedTracks) {
+                if (mappedTrack instanceof InternetArchiveTrack) {
+                    jsonDiscMapping.push({
+                        folder: mappedTrack.folder,
+                        file: mappedTrack.file,
+                    });
+                }
+            }
+        }
+        return jsonDiscMapping;
     }
 
-    protected saveValues(jsonValues: Record<string, JsonDiscMapping>, persistence: Persistence): Promise<void> {
-        throw new Error('Method not implemented.');
+    protected async saveValues(jsonDiscMappings: Record<string, JsonDiscMapping>, persistence: Persistence): Promise<void> {
+        // TODO attention c'est chaud comme gestion : il en faut pas avoir plusieurs onglets ouverts avec des données différentes; il faudrait plutôt relire la persistence avec de sauvegarder => tout simplement faire un patch ?
+        const allJsonDiscMappings = {
+            ...this.jsonDiscMappings,
+            ...jsonDiscMappings,
+        };
+        await persistence.postInternetArchiveDiscMappings(allJsonDiscMappings);
     }
 
+    private mapToInternetArchiveTracks(jsonDiscMapping: JsonDiscMapping) {
+        return jsonDiscMapping.map(({file, folder}) => new InternetArchiveTrack(folder, file));
+    }
 }
+
+export type JsonDiscMapping = Array<{ folder: string, file: string }>;

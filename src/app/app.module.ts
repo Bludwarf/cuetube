@@ -23,7 +23,6 @@ import {DiscListComponent} from './disc/list/disc-list.component';
 import {CUE, cueResolver} from './test/cue.resolver';
 import {ConvertCueComponent} from './test/convert-cue/convert-cue.component';
 import {DiscService} from '../refacto-2026/disc.service';
-import {YouTubeMappedDiscService} from '../refacto-2026/you-tube-mapped-disc.service';
 import {PersistenceService} from './persistence/persistence.service';
 import {ConvertAllCuesComponent} from './convert-all-cues/convert-all-cues.component';
 import {PageWithJukeboxComponent} from './page-with-jukebox/page-with-jukebox.component';
@@ -35,6 +34,7 @@ import {CollectionEditorComponent} from './collection/collection-editor/collecti
 import {DiscEditorComponent} from './disc/disc-editor/disc-editor.component';
 import {DISC, discResolver, MAPPED_DISC, mappedDiscResolver} from './disc/disc.resolver';
 import {IndexComponent} from './index/index.component';
+import {CompoundMappedDiscService} from '../refacto-2026/compound-mapped-disc.service';
 
 const appRoutes: Routes = [
     {
@@ -188,12 +188,12 @@ export const providers = [
         const persistenceService = inject(PersistenceService);
         const collectionService = inject(CollectionService);
         const discService = inject(DiscService);
-        const youTubeMappedDiscService = inject(YouTubeMappedDiscService);
+        const compoundMappedDiscService = inject(CompoundMappedDiscService);
 
         await persistenceService.getCurrentPersistence().init();
         await collectionService.load();
         await discService.load();
-        await youTubeMappedDiscService.load();
+        await compoundMappedDiscService.load();
     }),
     provideRouter(
         appRoutes,

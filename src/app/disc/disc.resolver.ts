@@ -4,7 +4,7 @@ import {computed, inject, Signal} from '@angular/core';
 import {DiscService} from '../../refacto-2026/disc.service';
 import {getRouteOrQueryParam, injectActivatedRouteData} from '../../utils/angular-utils';
 import {MappedDisc} from '../../refacto-2026/mapped-disc';
-import {YouTubeMappedDiscService} from '../../refacto-2026/you-tube-mapped-disc.service';
+import {CompoundMappedDiscService} from '../../refacto-2026/compound-mapped-disc.service';
 
 export const DISC = 'disc';
 export const discResolver: ResolveFn<Disc2026> = async (
@@ -24,7 +24,7 @@ export const mappedDiscResolver: ResolveFn<MappedDisc> = (
     route: ActivatedRouteSnapshot,
 ): MappedDisc => {
     const discService = inject(DiscService);
-    const mappedDiscService = inject(YouTubeMappedDiscService);  // TODO passer plutôt par CompoundMappedService
+    const mappedDiscService = inject(CompoundMappedDiscService);
 
     const discId = getRouteOrQueryParam('id', route);
     const disc = discService.getDisc(discId);
@@ -36,7 +36,7 @@ export function injectMappedDisc(): Signal<MappedDisc> {
     return injectActivatedRouteData(MAPPED_DISC);
 }
 
-export function computeMappedDisc(disc: Signal<Disc2026>, discId: Signal<string>, mappedDiscService: YouTubeMappedDiscService)
+export function computeMappedDisc(disc: Signal<Disc2026>, discId: Signal<string>, compoundMappedDiscService: CompoundMappedDiscService)
     : Signal<MappedDisc> {
-    return computed(() => mappedDiscService.getMappedDisc(discId(), disc()));
+    return computed(() => compoundMappedDiscService.getMappedDisc(discId(), disc()));
 }

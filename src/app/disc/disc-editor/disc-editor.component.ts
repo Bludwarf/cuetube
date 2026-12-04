@@ -1,5 +1,5 @@
-import {Component, effect, inject, OnInit} from '@angular/core';
-import {FormsModule} from '@angular/forms';
+import {Component, inject, OnInit} from '@angular/core';
+import {FormArray, FormControl, FormGroup, FormRecord, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
 import {hideLoader} from '../../app.component';
 import {MatIcon} from '@angular/material/icon';
 import {MatIconButton} from '@angular/material/button';
@@ -14,6 +14,30 @@ import {notify} from '../../../utils/utils';
 import {YoutubeTrackComponent} from './youtube-track/youtube-track.component';
 import {computeMappedDisc, injectDisc} from '../disc.resolver';
 import {RouterLink} from '@angular/router';
+import {InternetArchiveTrack, isInternetArchiveTrack} from '../../internet-archive/track';
+import {Track} from '../../../refacto-2026/track';
+import {Disc} from '../../../refacto-2026/disc';
+import {ExternalTrack} from '../../../refacto-2026/external-track';
+import {CompoundMappedDiscService} from '../../../refacto-2026/compound-mapped-disc.service';
+
+interface TrackControls {
+    title: FormControl<string>;
+}
+
+interface IATrackControls {
+    folder: FormControl<string>;
+    file: FormControl<string>;
+}
+
+interface DiscControl {
+    title: FormControl<string>;
+    performer: FormControl<string>;
+    date: FormControl<string>;
+    icon: FormControl<string>;
+    cover: FormControl<string>;
+    tracks: FormArray<FormGroup<TrackControls>>;
+    iaTracks: FormRecord<FormGroup<IATrackControls>>;
+}
 
 @Component({
     selector: 'app-disc-editor',
@@ -23,6 +47,7 @@ import {RouterLink} from '@angular/router';
         MatIconButton,
         YoutubeTrackComponent,
         RouterLink,
+        ReactiveFormsModule,
     ],
     templateUrl: './disc-editor.component.html',
     styleUrl: './disc-editor.component.css',
@@ -32,26 +57,63 @@ export class DiscEditorComponent implements OnInit {
     private discId = injectActivatedRouteParam('id');
     private discService = inject(DiscService);
     private mappedDiscService = inject(YouTubeMappedDiscService);
-    protected mappedDisc = computeMappedDisc(this.disc, this.discId, this.mappedDiscService);
+    private compoundMappedDiscService = inject(CompoundMappedDiscService);
+
+    /** @deprecated utiliser plutôt FormGroup */
+    protected mappedDisc = computeMappedDisc(this.disc, this.discId, this.compoundMappedDiscService);
+
+    protected formGroup: FormGroup<DiscControl>;
 
     private title = inject(Title);
 
-    constructor() {
-        effect(() => {
-            this.title.setTitle(this.disc().title);
-        });
-    }
-
     ngOnInit() {
+        const disc = this.disc();
+
+        this.title.setTitle(disc.title);
+        this.formGroup = new FormGroup({
+            title: new FormControl<string>(disc.title, Validators.required),
+            performer: new FormControl<string>(disc.performer),
+            date: new FormControl<string>(disc.date),
+            icon: new FormControl<string>(disc.icon?.toString()),
+            cover: new FormControl<string>(disc.cover?.toString()),
+            tracks: new FormArray<FormGroup<TrackControls>>(disc.tracks.map(track => {
+                return this.newTrackControl(track);
+            })),
+            iaTracks: new FormRecord<FormGroup<IATrackControls>>({}),
+        });
+
+        const mappedDisc = computeMappedDisc(this.disc, this.discId, this.compoundMappedDiscService)();
+        for (const track of disc.tracks) {
+            const extTracks = mappedDisc.mappedTracksByTrackIndex[track.index];
+            for (const extTrack of extTracks) {
+                if (isYouTubeTrack(extTrack)) {
+                    // TODO
+                } else if (isInternetArchiveTrack(extTrack)) {
+                    this.addIATrack(track.index, extTrack);
+                }
+            }
+        }
+
         hideLoader();
     }
 
+    private newTrackControl(track?: Track) {
+        return new FormGroup({
+            title: new FormControl(track?.title, Validators.required),
+        });
+    }
+
     protected async save() {
-        this.discService.setDisc(this.discId(), this.disc());
-        this.mappedDiscService.setMappedDisc(this.discId(), this.mappedDisc());
+        if (!this.formGroup.valid) {
+            throw new Error('Formulaire invalide');
+        }
+
+        const disc = this.toDisc();
+        this.discService.setDisc(this.discId(), disc);
+        this.compoundMappedDiscService.setMappedDisc(this.discId(), this.toMappedDisc(disc));
 
         await this.discService.save();
-        await this.mappedDiscService.save();
+        await this.compoundMappedDiscService.save();
         notify('Disque sauvegardé');
     }
 
@@ -74,5 +136,75 @@ export class DiscEditorComponent implements OnInit {
         return externalTrack;
     }
 
+    protected addTrack() {
+        this.formGroup.controls.tracks.push(this.newTrackControl());
+    }
+
+    protected addIATrack(trackIndex: number, iaTrack ?: InternetArchiveTrack): void {
+        this.formGroup.controls.iaTracks.addControl(trackIndex.toString(), new FormGroup<IATrackControls>({
+            folder: new FormControl(iaTrack?.folder, {nonNullable: true, validators: [Validators.required]}),
+            file: new FormControl(iaTrack?.file, {nonNullable: true, validators: [Validators.required]}),
+        }));
+    }
+
+    protected getIATrack(trackIndex: number): FormGroup<IATrackControls> | undefined {
+        return this.formGroup.controls.iaTracks.controls[trackIndex.toString()];
+    }
+
     protected readonly isYouTubeTrack = isYouTubeTrack;
+
+    private toDisc() {
+
+        const value = this.formGroup.value;
+        const disc = new Disc(value.title);
+        disc.performer = value.performer;
+        disc.date = value.date;
+        disc.icon = value.icon ? new URL(value.icon) : undefined;
+        disc.cover = value.cover ? new URL(value.cover) : undefined;
+
+        for (const track of value.tracks) {
+            disc.newTrack(track.title);
+        }
+
+        const iaTracks: InternetArchiveTrack[] = [];
+        const iaTracksByNumber = new Map<number, InternetArchiveTrack>();
+        for (const track of this.disc()) {
+            const trackIndex = track.index;
+
+            const iaTrackControl = this.getIATrack(trackIndex);
+            if (iaTrackControl) {
+                console.log(iaTrackControl.controls.folder.value);
+                const iaTrack = new InternetArchiveTrack(
+                    iaTrackControl.controls.folder.value,
+                    iaTrackControl.controls.file.value);
+                iaTracks[trackIndex] = iaTrack;
+                iaTracksByNumber.set(track.number, iaTrack);
+            }
+        }
+
+        console.log(iaTracks);
+        console.log(iaTracksByNumber);
+        console.log(disc);
+
+        return disc;
+    }
+
+    private toMappedDisc(disc: Disc) {
+        return MappedDisc.withMappingBuilder(disc, trackIndex => {
+            const externalTracks: ExternalTrack[] = [];
+
+            const iaTrackControl = this.getIATrack(trackIndex);
+            if (iaTrackControl) {
+                console.log(iaTrackControl.controls.folder.value);
+                const iaTrack = new InternetArchiveTrack(
+                    iaTrackControl.controls.folder.value,
+                    iaTrackControl.controls.file.value);
+                externalTracks.push(iaTrack);
+            }
+
+            // TODO idem YTTracks
+
+            return externalTracks;
+        });
+    }
 }

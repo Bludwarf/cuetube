@@ -8,6 +8,10 @@ export class Track {
     ) {
     }
 
+    get index(): number {
+        return this.number - 1;
+    }
+
     toString() {
         return `${this.number}. ${this.title}`;
     }

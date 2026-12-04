@@ -6,7 +6,7 @@ import {MappedDisc} from './mapped-disc';
 import {Persistence} from '../persistence';
 
 // TODO on devrait simplifier ce service et son héritage, car on n'a besoin que de récupérer des MappedTracks au final
-@Injectable({providedIn: 'root'})
+@Injectable({providedIn: 'root'}) // TODO ligne à supprimer (cf. Compound...)
 export class YouTubeMappedDiscService extends MappedDiscService<YouTubeTrack, JsonDiscMapping> {
 
     // Uniquement les mappings chargés, pas ceux modifiés par la suite
@@ -18,6 +18,11 @@ export class YouTubeMappedDiscService extends MappedDiscService<YouTubeTrack, Js
     }
 
     getExternalTracks(discId: string): YouTubeTrack[] {
+        if (!this.jsonDiscMappings) { // TODO ne devrait pas arriver !
+            console.error('YT load', this.jsonDiscMappings, this.persistenceService);
+            return [];
+        }
+
         const jsonDiscMapping: JsonDiscMapping = this.jsonDiscMappings[discId];
         if (!jsonDiscMapping) {
             return [];

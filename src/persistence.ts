@@ -7,8 +7,9 @@ import {cloneWithout} from './json-utils';
 import {remove} from './utils/utils';
 import {hideLoader, showLoader} from './app/app.component';
 import {DiscDto} from './refacto-2026/disc.service';
-import {JsonDiscMapping} from './refacto-2026/you-tube-mapped-disc.service';
+import {JsonDiscMapping as YTJsonDiscMapping} from './refacto-2026/you-tube-mapped-disc.service';
 import {CollectionDto} from './app/collection/collection.service';
+import {JsonDiscMapping as IAJsonDiscMapping} from './app/internet-archive/internet-archive.service';
 
 // TODO ce serait mieux d'afficher des notifs quand une action longue est terminée, comme supprimer ou ajouter un disque ou une collection
 
@@ -457,12 +458,21 @@ export abstract class Persistence {
         throw new Error(`non implémenté`);
     }
 
-    async getYouTubeDiscMappings(): Promise<Record<string, JsonDiscMapping>> {
+    async getYouTubeDiscMappings(): Promise<Record<string, YTJsonDiscMapping>> {
         console.error(`Pas encore implémenté`);
         return {};
     }
 
-    async postYouTubeDiscMappings(youTubeDiscMappings: Record<string, JsonDiscMapping>): Promise<void> {
+    async postYouTubeDiscMappings(youTubeDiscMappings: Record<string, YTJsonDiscMapping>): Promise<void> {
+        throw new Error(`non implémenté`);
+    }
+
+    async getInternetArchiveDiscMappings(): Promise<Record<string, IAJsonDiscMapping>> {
+        console.error(`Pas encore implémenté`);
+        return {};
+    }
+
+    async postInternetArchiveDiscMappings(discMappings: Record<string, IAJsonDiscMapping>): Promise<void> {
         throw new Error(`non implémenté`);
     }
 }

@@ -31,3 +31,7 @@ export class InternetArchiveTrack implements ExternalTrack {
     }
 
 }
+
+export function isInternetArchiveTrack(externalTrack: ExternalTrack): externalTrack is InternetArchiveTrack {
+    return externalTrack instanceof InternetArchiveTrack;
+}

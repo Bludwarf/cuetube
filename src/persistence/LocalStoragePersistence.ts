@@ -5,6 +5,7 @@ import {Injectable} from '@angular/core';
 import {DiscDto} from '../refacto-2026/disc.service';
 import {JsonDiscMapping} from '../refacto-2026/you-tube-mapped-disc.service';
 import {CollectionDto} from '../app/collection/collection.service';
+import {JsonDiscMapping as IAJsonDiscMapping} from '../app/internet-archive/internet-archive.service';
 
 const COLLECTIONS_NAMES = 'collectionsNames';
 
@@ -192,7 +193,7 @@ export class LocalStoragePersistence extends Persistence {
     }
 
     async getYouTubeDiscMappings(): Promise<Record<string, JsonDiscMapping>> {
-        return this.getItem('youTubeDiscMappings');
+        return this.getItem('youTubeDiscMappings') ?? {};
     }
 
     async postYouTubeDiscMappings(youTubeDiscMappings: Record<string, JsonDiscMapping>): Promise<void> {
@@ -205,6 +206,14 @@ export class LocalStoragePersistence extends Persistence {
 
     async postCollections2026(collections: CollectionDto[]): Promise<void> {
         return this.setItem('collections2026', collections);
+    }
+
+    async getInternetArchiveDiscMappings(): Promise<Record<string, IAJsonDiscMapping>> {
+        return this.getItem('internetArchiveDiscMappings') ?? {};
+    }
+
+    async postInternetArchiveDiscMappings(discMappings: Record<string, IAJsonDiscMapping>): Promise<void> {
+        return this.setItem('internetArchiveDiscMappings', discMappings);
     }
 
 }

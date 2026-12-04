@@ -14,7 +14,7 @@
                 <div [routerLink]="['.', 'discs', discInCollection.id]">
                     <img [src]="discInCollection.icon"
                          [class.active]="discInCollection.disc == currentDisc"
-                         alt="Miniature de la vidéo YouTube"/>
+                         [alt]="discInCollection.id.substring(0, 10)"/>
                 </div>
             }
         }

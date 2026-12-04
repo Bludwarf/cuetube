@@ -26,7 +26,7 @@ export class MappedDisc {
         return this.withMappingBuilder(disc, () => []);
     }
 
-    private static withMappingBuilder<E extends ExternalTrack>(disc: Disc, mappingBuilder: (trackIndex: number) => E[]) {
+    static withMappingBuilder<E extends ExternalTrack>(disc: Disc, mappingBuilder: (trackIndex: number) => E[]) {
         const tracks = disc.tracks;
         const length = tracks.length;
         const mappedTracksByTrackIndex = Array(disc.tracks.length);

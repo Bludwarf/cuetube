@@ -26,14 +26,14 @@ export abstract class MappedDiscService<E extends ExternalTrack, J> implements P
 
     private mapDisc(discId: string, disc: Disc): MappedDisc {
         const externalTracks = this.getExternalTracks(discId);
-        if (externalTracks) {
+        if (externalTracks.length) {
             return MappedDisc.fromExternalTracks(disc, externalTracks);
         } else {
             return MappedDisc.withoutMappings(disc);
         }
     }
 
-    protected abstract getExternalTracks(discId: string): E[] | undefined;
+    protected abstract getExternalTracks(discId: string): E[];
 
     setMappedDisc(discId: string, mappedDisc: MappedDisc) {
         this.mappedDiscsByIdCache.set(discId, mappedDisc);
@@ -42,7 +42,6 @@ export abstract class MappedDiscService<E extends ExternalTrack, J> implements P
     protected abstract toJson(mappedDisc: MappedDisc): J;
 
     async save(): Promise<void> {
-        console.log('super.mappedDiscsByIdCache', this.mappedDiscsByIdCache);
         const persistence = this.persistenceService.getCurrentPersistence();
         const jsonValues = mapValues(this.mappedDiscsByIdCache, mappedDisc => this.toJson(mappedDisc));
         await this.saveValues(jsonValues, persistence);
