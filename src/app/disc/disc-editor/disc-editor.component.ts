@@ -19,6 +19,9 @@ import {Track} from '../../../refacto-2026/track';
 import {Disc} from '../../../refacto-2026/disc';
 import {ExternalTrack} from '../../../refacto-2026/external-track';
 import {CompoundMappedDiscService} from '../../../refacto-2026/compound-mapped-disc.service';
+import {ReleaseRepository} from '../../musicbrainz/release-repository';
+import {ITrack} from 'musicbrainz-api';
+import {comparing, localComparing} from '../../../utils/comparators';
 
 interface TrackControls {
     title: FormControl<string>;
@@ -58,6 +61,7 @@ export class DiscEditorComponent implements OnInit {
     private discService = inject(DiscService);
     private mappedDiscService = inject(YouTubeMappedDiscService);
     private compoundMappedDiscService = inject(CompoundMappedDiscService);
+    private readonly releaseRepository = inject(ReleaseRepository);
 
     /** @deprecated utiliser plutôt FormGroup */
     protected mappedDisc = computeMappedDisc(this.disc, this.discId, this.compoundMappedDiscService);
@@ -103,6 +107,13 @@ export class DiscEditorComponent implements OnInit {
         });
     }
 
+    // TODO facto avec newTrackControl
+    private newTrackControlFromMusicBrainz(track: ITrack) {
+        return new FormGroup({
+            title: new FormControl(track?.title, Validators.required),
+        });
+    }
+
     protected async save() {
         if (!this.formGroup.valid) {
             throw new Error('Formulaire invalide');
@@ -136,8 +147,12 @@ export class DiscEditorComponent implements OnInit {
         return externalTrack;
     }
 
-    protected addTrack() {
-        this.formGroup.controls.tracks.push(this.newTrackControl());
+    protected clearTracks() {
+        this.formGroup.controls.tracks.clear();
+    }
+
+    protected addTrack(trackControl = this.newTrackControl()) {
+        this.formGroup.controls.tracks.push(trackControl);
     }
 
     protected addIATrack(trackIndex: number, iaTrack ?: InternetArchiveTrack): void {
@@ -209,4 +224,25 @@ export class DiscEditorComponent implements OnInit {
     }
 
     protected readonly InternetArchiveTrack = InternetArchiveTrack;
+
+    protected async importTracksFromMusicBrainz() {
+        const releaseId = prompt(`ID de release MusicBrainz`, '5e396e48-5bc1-4d28-ab34-ee77dc534fed');
+        if (!releaseId) {
+            return;
+        }
+
+        const iTracks = await this.releaseRepository.getTracks(releaseId);
+        if (iTracks.length === 0) {
+            return;
+        }
+
+        // iTracks.sort(localComparing('position')); // TODO met le bazar
+
+        // TODO besoin de vérifier l'ordre des position et des number piste après piste ?
+        this.clearTracks();
+        for (const iTrack of iTracks) {
+            const trackControl = this.newTrackControlFromMusicBrainz(iTrack);
+            this.addTrack(trackControl);
+        }
+    }
 }

@@ -13,7 +13,7 @@ export class InternetArchiveTrack implements ExternalTrack {
     // doc "Permalinks" : https://archive.org/help/audio.php
     // On peut aussi lire les métadonnées avec : https://archive.org/metadata/${track.folder}
     static getUrl(type: string, folder: string, file: string): URL {
-        return new URL(`https://archive.org/${type}/${encodeURIComponent((folder))}/${encodeURIComponent(file)}`);
+        return new URL(`https://archive.org/${type}/${encodeURIComponent(folder)}/${encodeURIComponent(file)}`);
     }
 
     static getIcon(folder: string): URL {
