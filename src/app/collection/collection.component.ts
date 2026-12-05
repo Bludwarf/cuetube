@@ -5,7 +5,6 @@ import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {map} from 'rxjs/internal/operators';
 import {injectCollection} from './collection.resolver';
 import {DiscService} from '../../refacto-2026/disc.service';
-import {YouTubeMappedDiscService} from '../../refacto-2026/you-tube-mapped-disc.service';
 import {Title} from '@angular/platform-browser';
 import {Disc} from '../../refacto-2026/disc';
 import {hideLoader} from '../app.component';
@@ -27,7 +26,6 @@ import {CompoundMappedDiscService} from '../../refacto-2026/compound-mapped-disc
 export class CollectionComponent implements OnInit {
 
     private readonly discService = inject(DiscService);
-    private readonly youTubeMappedDiscService = inject(YouTubeMappedDiscService);
     private readonly mappedDiscService = inject(CompoundMappedDiscService);
     private readonly title = inject(Title);
     private readonly jukeboxService = inject(JukeboxService);
@@ -55,7 +53,7 @@ export class CollectionComponent implements OnInit {
     findDiscs(collection: Collection): DiscInCollection[] {
         return collection.discIds.map(discId => {
             const disc = this.discService.getDisc(discId);
-            const mappedDisc = this.youTubeMappedDiscService.getMappedDisc(discId, disc); // TODO passer plutôt par CompoundMappedService
+            const mappedDisc = this.mappedDiscService.getMappedDisc(discId, disc);
             return {
                 collection,
                 id: discId,

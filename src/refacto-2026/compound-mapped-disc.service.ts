@@ -37,13 +37,10 @@ export class CompoundMappedDiscService implements PersistedService {
     }
 
     getMappedDisc(discId: string, disc: Disc): MappedDisc | undefined {
-        for (const service of this.externalServices) {
-            const mappedDisc = service.getMappedDisc(discId, disc);
-            console.log('mappedDisc', mappedDisc);
-            if (mappedDisc) {
-                return mappedDisc;
-            }
-        }
+        return this.externalServices
+            .map(service => service.getMappedDisc(discId, disc))
+            .filter(Boolean)
+            .reduce((merged, mappedDisc) => merged.merge(mappedDisc));
     }
 
     // TODO cache ou service avec cache

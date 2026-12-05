@@ -59,4 +59,22 @@ export class MappedDisc {
         const mappedTracks = this.mappedTracksByTrackIndex[trackIndex];
         mappedTracks.push(externalTrack);
     }
+
+    merge(other: MappedDisc): MappedDisc {
+        if (this.disc !== other.disc) {
+            throw new Error(`Impossible de merger deux disques différents`);
+        }
+
+        const mappedTracksByTrackIndex: Array<MappedTracks> = [];
+        const thisLength = this.mappedTracksByTrackIndex.length;
+        const otherLength = other.mappedTracksByTrackIndex.length;
+        for (let trackIndex = 0; trackIndex < thisLength && trackIndex < otherLength; trackIndex++) {
+            mappedTracksByTrackIndex[trackIndex] = [
+                ...this.mappedTracksByTrackIndex[trackIndex],
+                ...other.mappedTracksByTrackIndex[trackIndex],
+            ];
+        }
+
+        return new MappedDisc(this.disc, mappedTracksByTrackIndex);
+    }
 }
