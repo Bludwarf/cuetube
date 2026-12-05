@@ -30,9 +30,7 @@ export class DiscComponent implements OnInit {
     protected readonly disc = injectDisc();
     protected readonly discId = injectActivatedRouteParam('id');
     protected readonly mappedDisc = injectMappedDisc();
-    protected readonly cover = computed(() => {
-        return this.mappedDiscService.getDiscImage(this.mappedDisc(), 'cover', 'icon');
-    });
+    protected readonly cover = computed(() => this.mappedDisc().cover);
     protected readonly backRouterLink = injectActivatedRouteData<string>('backRouterLink');
 
     private readonly autoplay = injectQueryParam('autoplay', Boolean);

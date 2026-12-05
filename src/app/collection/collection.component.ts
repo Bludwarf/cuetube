@@ -58,8 +58,8 @@ export class CollectionComponent implements OnInit {
                 collection,
                 id: discId,
                 disc,
-                icon: this.mappedDiscService.getDiscImage(mappedDisc, 'icon', 'cover'),
-                cover: this.mappedDiscService.getDiscImage(mappedDisc, 'cover', 'icon'),
+                icon: mappedDisc.icon,
+                cover: mappedDisc.cover,
             };
         });
     }

@@ -16,14 +16,6 @@ export class InternetArchiveTrack implements ExternalTrack {
         return new URL(`https://archive.org/${type}/${encodeURIComponent(folder)}/${encodeURIComponent(file)}`);
     }
 
-    static getIcon(folder: string): URL {
-        return this.getUrl('download', folder, 'folder_thumb.jpg');
-    }
-
-    get icon(): URL {
-        return InternetArchiveTrack.getIcon(this.folder);
-    }
-
     get embedUrl(): URL {
         return this.getUrl('embed');
     }
