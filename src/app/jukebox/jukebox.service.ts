@@ -38,14 +38,24 @@ export class JukeboxService {
 
     next(): void {
         const currentTrack = this.currentTrack.getValue();
+        this.playNextOf(currentTrack);
+    }
+
+    private playNextOf(currentTrack: Track): void {
         if (!currentTrack) {
             throw new Error(`Aucune piste en cours`);
         }
         const nextTrack = currentTrack.next;
         if (!nextTrack) {
-            throw new Error(`Aucune piste suivante`);
+            console.error(`Aucune piste suivante`);
+            return;
         }
         this.playTrack(nextTrack);
+    }
+
+    trackCannotBePlayed(trackToPlay: Track): void {
+        console.warn(`Impossible de lire la piste ${trackToPlay}. On passe à la suivante...`);
+        this.playNextOf(trackToPlay);
     }
 }
 

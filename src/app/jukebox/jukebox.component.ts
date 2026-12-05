@@ -84,12 +84,16 @@ export class JukeboxComponent implements OnInit {
     }
 
     ngOnInit() {
-        this.jukeboxService.trackToPlay$.subscribe(playedTrack => {
-            if (playedTrack) {
-                const discId = this.discService.getDiscId(playedTrack.disc);
-                this.internetArchiveTrack = this.getInternetArchiveTrack(discId, playedTrack);
-                this.youtubeTrack = this.internetArchiveTrack ? undefined : this.getYouTubeTrack(discId, playedTrack);
-                this.play();
+        this.jukeboxService.trackToPlay$.subscribe(trackToPlay => {
+            if (trackToPlay) {
+                const discId = this.discService.getDiscId(trackToPlay.disc);
+                this.internetArchiveTrack = this.getInternetArchiveTrack(discId, trackToPlay);
+                this.youtubeTrack = this.internetArchiveTrack ? undefined : this.getYouTubeTrack(discId, trackToPlay);
+                if (this.internetArchiveTrack || this.youtubeTrack) {
+                    this.play();
+                } else {
+                    this.jukeboxService.trackCannotBePlayed(trackToPlay);
+                }
             } else {
                 delete this.internetArchiveTrack;
                 delete this.youtubeTrack;
@@ -113,9 +117,6 @@ export class JukeboxComponent implements OnInit {
         const trackIndex = track.number - 1; // TODO embêtant d'avoir à faire ça, alors qu'on voulait éviter ces manipulations extérieures
         const mappedTracks = mappedDisc.getMappedTracks(trackIndex);
         const youtubeTracks = mappedTracks.filter(mappedTrack => mappedTrack instanceof YouTubeTrack);
-        if (youtubeTracks.length === 0) {
-            throw new Error(`Aucune piste YouTube mappée à la piste ${track.toString()}`);
-        }
         return youtubeTracks[0];
     }
 
