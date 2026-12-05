@@ -4,14 +4,13 @@ import {hideLoader} from '../../app.component';
 import {MatIcon} from '@angular/material/icon';
 import {MatIconButton} from '@angular/material/button';
 import {Title} from '@angular/platform-browser';
-import {AlbumVideoTrack, isYouTubeTrack, SingleVideoTrack} from '../../../google/youtube/track';
+import {AlbumVideoTrack, isYouTubeTrack, SingleVideoTrack, YouTubeTrack} from '../../../google/youtube/track';
 import {YouTubeVideo} from '../../../google/youtube/video';
 import {MappedDisc} from '../../../refacto-2026/mapped-disc';
 import {DiscService} from '../../../refacto-2026/disc.service';
 import {injectActivatedRouteParam} from '../../../utils/angular-utils';
 import {YouTubeMappedDiscService} from '../../../refacto-2026/you-tube-mapped-disc.service';
 import {notify} from '../../../utils/utils';
-import {YoutubeTrackComponent} from './youtube-track/youtube-track.component';
 import {computeMappedDisc, injectDisc} from '../disc.resolver';
 import {RouterLink} from '@angular/router';
 import {InternetArchiveTrack, isInternetArchiveTrack} from '../../internet-archive/track';
@@ -21,7 +20,6 @@ import {ExternalTrack} from '../../../refacto-2026/external-track';
 import {CompoundMappedDiscService} from '../../../refacto-2026/compound-mapped-disc.service';
 import {ReleaseRepository} from '../../musicbrainz/release-repository';
 import {ITrack} from 'musicbrainz-api';
-import {comparing, localComparing} from '../../../utils/comparators';
 
 interface TrackControls {
     title: FormControl<string>;
@@ -32,6 +30,11 @@ interface IATrackControls {
     file: FormControl<string>;
 }
 
+interface YTTrackControls {
+    videoId: FormControl<string>;
+    startSeconds: FormControl<number>;
+}
+
 interface DiscControl {
     title: FormControl<string>;
     performer: FormControl<string>;
@@ -40,6 +43,7 @@ interface DiscControl {
     cover: FormControl<string>;
     tracks: FormArray<FormGroup<TrackControls>>;
     iaTracks: FormRecord<FormGroup<IATrackControls>>;
+    ytTracks: FormRecord<FormGroup<YTTrackControls>>;
 }
 
 @Component({
@@ -48,9 +52,9 @@ interface DiscControl {
         FormsModule,
         MatIcon,
         MatIconButton,
-        YoutubeTrackComponent,
         RouterLink,
         ReactiveFormsModule,
+
     ],
     templateUrl: './disc-editor.component.html',
     styleUrl: './disc-editor.component.css',
@@ -63,12 +67,11 @@ export class DiscEditorComponent implements OnInit {
     private compoundMappedDiscService = inject(CompoundMappedDiscService);
     private readonly releaseRepository = inject(ReleaseRepository);
 
-    /** @deprecated utiliser plutôt FormGroup */
-    protected mappedDisc = computeMappedDisc(this.disc, this.discId, this.compoundMappedDiscService);
-
     protected formGroup: FormGroup<DiscControl>;
 
     private title = inject(Title);
+
+    protected readonly YouTubeVideo = YouTubeVideo;
 
     ngOnInit() {
         const disc = this.disc();
@@ -84,6 +87,7 @@ export class DiscEditorComponent implements OnInit {
                 return this.newTrackControl(track);
             })),
             iaTracks: new FormRecord<FormGroup<IATrackControls>>({}),
+            ytTracks: new FormRecord<FormGroup<YTTrackControls>>({}),
         });
 
         const mappedDisc = computeMappedDisc(this.disc, this.discId, this.compoundMappedDiscService)();
@@ -91,7 +95,7 @@ export class DiscEditorComponent implements OnInit {
             const extTracks = mappedDisc.mappedTracksByTrackIndex[track.index];
             for (const extTrack of extTracks) {
                 if (isYouTubeTrack(extTrack)) {
-                    // TODO
+                    this.addYTTrack(track.index, extTrack);
                 } else if (isInternetArchiveTrack(extTrack)) {
                     this.addIATrack(track.index, extTrack);
                 }
@@ -133,20 +137,6 @@ export class DiscEditorComponent implements OnInit {
         this.mappedDiscService.export();
     }
 
-    protected mapToSingleVideoTrack(trackIndex: number, mappedDisc: MappedDisc): SingleVideoTrack {
-        const video = new YouTubeVideo('');
-        const externalTrack = new SingleVideoTrack(video); // TODO on pourrait vérifier si la vidéo est compatible (Single)
-        mappedDisc.mapTrack(trackIndex, externalTrack);
-        return externalTrack;
-    }
-
-    protected mapToAlbumVideoTrack(trackIndex: number, mappedDisc: MappedDisc): AlbumVideoTrack {
-        const video = new YouTubeVideo('');
-        const externalTrack = new AlbumVideoTrack(video, 0); // TODO on pourrait vérifier si la vidéo est compatible (Album)
-        mappedDisc.mapTrack(trackIndex, externalTrack);
-        return externalTrack;
-    }
-
     protected clearTracks() {
         this.formGroup.controls.tracks.clear();
     }
@@ -155,10 +145,17 @@ export class DiscEditorComponent implements OnInit {
         this.formGroup.controls.tracks.push(trackControl);
     }
 
-    protected addIATrack(trackIndex: number, iaTrack ?: InternetArchiveTrack): void {
+    protected addIATrack(trackIndex: number, track ?: InternetArchiveTrack): void {
         this.formGroup.controls.iaTracks.addControl(trackIndex.toString(), new FormGroup<IATrackControls>({
-            folder: new FormControl(iaTrack?.folder, {nonNullable: true, validators: [Validators.required]}),
-            file: new FormControl(iaTrack?.file, {nonNullable: true, validators: [Validators.required]}),
+            folder: new FormControl(track?.folder, {nonNullable: true, validators: [Validators.required]}),
+            file: new FormControl(track?.file, {nonNullable: true, validators: [Validators.required]}),
+        }));
+    }
+
+    protected addYTTrack(trackIndex: number, track ?: YouTubeTrack): void {
+        this.formGroup.controls.ytTracks.addControl(trackIndex.toString(), new FormGroup<YTTrackControls>({
+            videoId: new FormControl(track?.video?.id, {nonNullable: true, validators: [Validators.required]}),
+            startSeconds: new FormControl(track instanceof AlbumVideoTrack ? track?.startSeconds : undefined),
         }));
     }
 
@@ -166,10 +163,19 @@ export class DiscEditorComponent implements OnInit {
         return this.formGroup.controls.iaTracks.controls[trackIndex.toString()];
     }
 
-    protected readonly isYouTubeTrack = isYouTubeTrack;
+    protected getYTTrack(trackIndex: number): FormGroup<YTTrackControls> | undefined {
+        return this.formGroup.controls.ytTracks.controls[trackIndex.toString()];
+    }
+
+    protected deleteIATrack(trackIndex: number): void {
+        this.formGroup.controls.iaTracks.removeControl(trackIndex.toString());
+    }
+
+    protected deleteYTTrack(trackIndex: number): void {
+        this.formGroup.controls.ytTracks.removeControl(trackIndex.toString());
+    }
 
     private toDisc() {
-
         const value = this.formGroup.value;
         const disc = new Disc(value.title);
         disc.performer = value.performer;
@@ -181,26 +187,6 @@ export class DiscEditorComponent implements OnInit {
             disc.newTrack(track.title);
         }
 
-        const iaTracks: InternetArchiveTrack[] = [];
-        const iaTracksByNumber = new Map<number, InternetArchiveTrack>();
-        for (const track of this.disc()) {
-            const trackIndex = track.index;
-
-            const iaTrackControl = this.getIATrack(trackIndex);
-            if (iaTrackControl) {
-                console.log(iaTrackControl.controls.folder.value);
-                const iaTrack = new InternetArchiveTrack(
-                    iaTrackControl.controls.folder.value,
-                    iaTrackControl.controls.file.value);
-                iaTracks[trackIndex] = iaTrack;
-                iaTracksByNumber.set(track.number, iaTrack);
-            }
-        }
-
-        console.log(iaTracks);
-        console.log(iaTracksByNumber);
-        console.log(disc);
-
         return disc;
     }
 
@@ -210,20 +196,25 @@ export class DiscEditorComponent implements OnInit {
 
             const iaTrackControl = this.getIATrack(trackIndex);
             if (iaTrackControl) {
-                console.log(iaTrackControl.controls.folder.value);
                 const iaTrack = new InternetArchiveTrack(
                     iaTrackControl.controls.folder.value,
                     iaTrackControl.controls.file.value);
                 externalTracks.push(iaTrack);
             }
 
-            // TODO idem YTTracks
+            const ytTrackControl = this.getYTTrack(trackIndex);
+            if (ytTrackControl) {
+                const video = new YouTubeVideo(ytTrackControl.controls.videoId.value);
+                const startSeconds = ytTrackControl.controls.startSeconds.value;
+                const ytTrack = startSeconds === undefined
+                    ? new SingleVideoTrack(video)
+                    : new AlbumVideoTrack(video, startSeconds);
+                externalTracks.push(ytTrack);
+            }
 
             return externalTracks;
         });
     }
-
-    protected readonly InternetArchiveTrack = InternetArchiveTrack;
 
     protected async importTracksFromMusicBrainz() {
         const releaseId = prompt(`ID de release MusicBrainz`, '5e396e48-5bc1-4d28-ab34-ee77dc534fed');

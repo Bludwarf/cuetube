@@ -1,5 +1,3 @@
-@let mappedDisc = this.mappedDisc();
-
 <div id="ctrl">
     <form class="form-horizontal" [formGroup]="formGroup">
         <h1>{{ formGroup.value.title }}</h1>
@@ -63,31 +61,40 @@
                         <mat-icon aria-label="Delete">delete</mat-icon>
                     </button>
 
-                    @let extTracks = mappedDisc.mappedTracksByTrackIndex[trackIndex];
-                    @if (extTracks?.length) {
-                        @for (extTrack of extTracks; track extTrack) {
-                            @if (isYouTubeTrack(extTrack)) {
-                                <app-youtube-track [track]="extTrack"></app-youtube-track>
-                            }
-                        }
-                    } @else {
-                        <button class="btn btn-default" (click)="mapToSingleVideoTrack(trackIndex, mappedDisc)">
-                            Ajouter vidéo
-                        </button>
-                        <button class="btn btn-default" (click)="mapToAlbumVideoTrack(trackIndex, mappedDisc)">
-                            Ajouter vidéo (t)
-                        </button>
-                    }
-
                     @let iaTrack = getIATrack(trackIndex);
+                    @let ytTrack = getYTTrack(trackIndex);
+
                     @if (iaTrack) {
                         <ng-container [formGroup]="iaTrack">
                             <input formControlName="folder" placeholder="dossier"/>
                             <input formControlName="file" placeholder="fichier"/>
+                            <button mat-icon-button color="warn" title="Supprimer ce mapping"
+                                    (click)="deleteIATrack(trackIndex)">
+                                <mat-icon aria-label="Delete">delete</mat-icon>
+                            </button>
+                        </ng-container>
+                    } @else if (ytTrack) {
+                        <ng-container [formGroup]="ytTrack">
+                            <input formControlName="videoId" placeholder="v"/>
+
+                            @let videoId = ytTrack.controls.videoId.value;
+                            @if (videoId) {
+                                <img src="{{YouTubeVideo.getIcon(videoId)}}" alt="Pochette de l'album"/>
+                                <input type="number" formControlName="startSeconds" placeholder="t" size="4"/>
+                            }
+
+                            <button mat-icon-button color="warn" title="Supprimer ce mapping"
+                                    (click)="deleteYTTrack(trackIndex)">
+                                <mat-icon aria-label="Delete">delete</mat-icon>
+                            </button>
                         </ng-container>
                     } @else {
+                        Ajouter mapping :
                         <button class="btn btn-default" (click)="addIATrack(trackIndex)">
-                            Ajouter dossier/fichier
+                            Internet Archive
+                        </button>
+                        <button class="btn btn-default" (click)="addYTTrack(trackIndex)">
+                            YouTube
                         </button>
                     }
 

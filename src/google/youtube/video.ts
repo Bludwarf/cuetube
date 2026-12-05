@@ -5,20 +5,9 @@ import {AlbumVideoTrack} from './track';
 
 export class YouTubeVideo {
 
-    disabledByYouTube: boolean;
-
-    /** Fixé dès qu'on a trouvé la vidéo sur YouTube */
-    duration: number;
-
-    readonly tracks: AlbumVideoTrack[] = [];
-
     constructor(
         readonly id: string,
     ) {
-    }
-
-    static getVideoIdFromUrl(url: string): string {
-        return getParameterByName('v', url);
     }
 
     get playable(): boolean {
@@ -33,7 +22,7 @@ export class YouTubeVideo {
      * @see background
      */
     get icon(): URL {
-        return this.getImgUrl('default');
+        return YouTubeVideo.getIcon(this.id);
     }
 
     /**
@@ -45,8 +34,27 @@ export class YouTubeVideo {
         return this.getImgUrl('hqdefault');
     }
 
+    disabledByYouTube: boolean;
+
+    /** Fixé dès qu'on a trouvé la vidéo sur YouTube */
+    duration: number;
+
+    readonly tracks: AlbumVideoTrack[] = [];
+
+    static getVideoIdFromUrl(url: string): string {
+        return getParameterByName('v', url);
+    }
+
+    static getIcon(videoId: string): URL {
+        return YouTubeVideo.getImgUrl(videoId, 'default');
+    }
+
+    private static getImgUrl(videoId: string, name: string): URL {
+        return new URL(`https://img.youtube.com/vi/${videoId}/${name}.jpg`);
+    }
+
     private getImgUrl(name: string): URL {
-        return new URL(`https://img.youtube.com/vi/${this.id}/${name}.jpg`);
+        return YouTubeVideo.getImgUrl(this.id, name);
     }
 
     toString() {
