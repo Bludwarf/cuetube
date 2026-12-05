@@ -1,5 +1,5 @@
 import {afterNextRender, computed, ElementRef, inject, Injector, Signal} from '@angular/core';
-import {ActivatedRoute, ActivatedRouteSnapshot, NavigationEnd, NavigationStart, Router} from '@angular/router';
+import {ActivatedRoute, ActivatedRouteSnapshot, Event, NavigationEnd, NavigationStart, Router} from '@angular/router';
 import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
 import {AbstractControl, FormArray, ValidationErrors, ValidatorFn} from '@angular/forms';
 import {filter} from 'rxjs/internal/operators';
@@ -42,30 +42,37 @@ export function uniqueValidator(): ValidatorFn {
 /**
  * Équivalent du "withInMemoryScrolling" d'Angular mais pour un élément spécifique (et pas seulement le document principal)
  */
-export function withInMemoryScrolling(getScrollContainer: () => ElementRef<HTMLElement>) {
+export function withInMemoryScrolling<T extends HTMLElement>(getScrollContainer: () => ElementRef<T>) {
     const injector = inject(Injector);
     const router = injector.get(Router);
     const scrollPositions = new Map<string, number>();
+    const on = <E extends Event>
+    (predicate: (value: Event, index: number) => value is E, cb: (nativeElement: T) => any) => {
+        router.events.pipe(
+            filter(predicate),
+            takeUntilDestroyed(),
+        ).subscribe(() => {
+            // À ce stade, router.url est encore l'URL qu'on quitte
+            const nativeElement = getScrollContainer()?.nativeElement;
+            if (nativeElement) {
+                cb(nativeElement);
+            }
+        });
+    };
 
     // Sauvegarde la position AVANT que la navigation ne change le contenu
-    router.events.pipe(
-        filter(event => event instanceof NavigationStart),
-        takeUntilDestroyed(),
-    ).subscribe(() => {
-        // À ce stade, router.url est encore l'URL qu'on quitte
+    on(event => event instanceof NavigationStart, scrollContainer => {
         scrollPositions.set(
             router.url,
-            getScrollContainer().nativeElement.scrollTop,
+            scrollContainer.scrollTop,
         );
     });
 
     // Restaure la position APRÈS que le nouveau contenu soit rendu
-    router.events.pipe(
-        filter(event => event instanceof NavigationEnd),
-        takeUntilDestroyed(),
-    ).subscribe(() => {
+    on(event => event instanceof NavigationEnd, scrollContainer => {
         afterNextRender(() => {
-            getScrollContainer().nativeElement.scrollTop = scrollPositions.get(router.url) ?? 0;
+            scrollContainer.scrollTop = scrollPositions.get(router.url) ?? 0;
         }, {injector});
     });
 }
+
