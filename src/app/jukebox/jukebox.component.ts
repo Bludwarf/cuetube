@@ -101,7 +101,7 @@ export class JukeboxComponent implements OnInit {
     private getInternetArchiveTrack(discId: string, track: Track): InternetArchiveTrack {
         const mappedDisc = this.internetArchiveService.getMappedDisc(discId, track.disc);
         const trackIndex = track.number - 1; // TODO embêtant d'avoir à faire ça, alors qu'on voulait éviter ces manipulations extérieures
-        const mappedTracks = mappedDisc.mappedTracksByTrackIndex[trackIndex];
+        const mappedTracks = mappedDisc.getMappedTracks(trackIndex);
         // TODO on ne devrait pas passer par MappedDisc et filtrer avec instanceof, mais récupérer directement les mappedTracks
         const internetArchiveTracks = mappedTracks.filter(mappedTrack => mappedTrack instanceof InternetArchiveTrack);
         return internetArchiveTracks[0];
@@ -111,7 +111,7 @@ export class JukeboxComponent implements OnInit {
     private getYouTubeTrack(discId: string, track: Track) {
         const mappedDisc = this.youTubeMappedDiscService.getMappedDisc(discId, track.disc);
         const trackIndex = track.number - 1; // TODO embêtant d'avoir à faire ça, alors qu'on voulait éviter ces manipulations extérieures
-        const mappedTracks = mappedDisc.mappedTracksByTrackIndex[trackIndex];
+        const mappedTracks = mappedDisc.getMappedTracks(trackIndex);
         const youtubeTracks = mappedTracks.filter(mappedTrack => mappedTrack instanceof YouTubeTrack);
         if (youtubeTracks.length === 0) {
             throw new Error(`Aucune piste YouTube mappée à la piste ${track.toString()}`);

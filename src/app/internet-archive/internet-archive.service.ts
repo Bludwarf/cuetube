@@ -1,11 +1,16 @@
 import {Injectable} from '@angular/core';
 import {MappedDiscService} from '../../refacto-2026/mapped-disc.service';
 import {InternetArchiveTrack} from './track';
-import {MappedDisc} from '../../refacto-2026/mapped-disc';
 import {Persistence} from '../../persistence';
+import {ExternalTrack} from '../../refacto-2026/external-track';
+
+interface Item {
+    folder: string;
+    file: string;
+}
 
 @Injectable({providedIn: 'root'}) // TODO ligne à supprimer (cf. Compound...)
-export class InternetArchiveService extends MappedDiscService<InternetArchiveTrack, JsonDiscMapping> {
+export class InternetArchiveService extends MappedDiscService<InternetArchiveTrack, Item> {
 
     // Uniquement les mappings chargés, pas ceux modifiés par la suite
     private jsonDiscMappings: Record<string, JsonDiscMapping>;
@@ -61,20 +66,14 @@ export class InternetArchiveService extends MappedDiscService<InternetArchiveTra
         return [];
     }
 
-    protected toJson(mappedDisc: MappedDisc): JsonDiscMapping {
-        const jsonDiscMapping: JsonDiscMapping = [];
-        for (let trackIndex = 0; trackIndex < mappedDisc.mappedTracksByTrackIndex.length; trackIndex++) {
-            const mappedTracks = mappedDisc.mappedTracksByTrackIndex[trackIndex];
-            for (const mappedTrack of mappedTracks) {
-                if (mappedTrack instanceof InternetArchiveTrack) {
-                    jsonDiscMapping.push({
-                        folder: mappedTrack.folder,
-                        file: mappedTrack.file,
-                    });
-                }
-            }
+    protected mappedTrackToJson(mappedTrack: ExternalTrack): Item[] {
+        if (mappedTrack instanceof InternetArchiveTrack) {
+            return [{
+                folder: mappedTrack.folder,
+                file: mappedTrack.file,
+            }];
         }
-        return jsonDiscMapping;
+        return [];
     }
 
     protected async saveValues(jsonDiscMappings: Record<string, JsonDiscMapping>, persistence: Persistence): Promise<void> {
@@ -91,4 +90,4 @@ export class InternetArchiveService extends MappedDiscService<InternetArchiveTra
     }
 }
 
-export type JsonDiscMapping = Array<{ folder: string, file: string }>;
+export type JsonDiscMapping = Array<Item>;

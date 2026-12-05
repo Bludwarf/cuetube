@@ -91,13 +91,12 @@ export class DiscEditorComponent implements OnInit {
         });
 
         const mappedDisc = computeMappedDisc(this.disc, this.discId, this.compoundMappedDiscService)();
-        for (const track of disc.tracks) {
-            const extTracks = mappedDisc.mappedTracksByTrackIndex[track.index];
-            for (const extTrack of extTracks) {
+        for (const [trackIndex, mappedTracks] of mappedDisc) {
+            for (const extTrack of mappedTracks) {
                 if (isYouTubeTrack(extTrack)) {
-                    this.addYTTrack(track.index, extTrack);
+                    this.addYTTrack(trackIndex, extTrack);
                 } else if (isInternetArchiveTrack(extTrack)) {
-                    this.addIATrack(track.index, extTrack);
+                    this.addIATrack(trackIndex, extTrack);
                 }
             }
         }

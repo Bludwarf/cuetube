@@ -2,12 +2,14 @@ import {Injectable} from '@angular/core';
 import {YouTubeVideo} from '../google/youtube/video';
 import {MappedDiscService} from './mapped-disc.service';
 import {AlbumVideoTrack, SingleVideoTrack, YouTubeTrack} from '../google/youtube/track';
-import {MappedDisc} from './mapped-disc';
 import {Persistence} from '../persistence';
+import {ExternalTrack} from './external-track';
+
+type Item = string | number;
 
 // TODO on devrait simplifier ce service et son héritage, car on n'a besoin que de récupérer des MappedTracks au final
 @Injectable({providedIn: 'root'}) // TODO ligne à supprimer (cf. Compound...)
-export class YouTubeMappedDiscService extends MappedDiscService<YouTubeTrack, JsonDiscMapping> {
+export class YouTubeMappedDiscService extends MappedDiscService<YouTubeTrack, Item> {
 
     // Uniquement les mappings chargés, pas ceux modifiés par la suite
     private jsonDiscMappings: Record<string, JsonDiscMapping>;
@@ -31,21 +33,17 @@ export class YouTubeMappedDiscService extends MappedDiscService<YouTubeTrack, Js
         return this.mapToYouTubeTracks(jsonVideos);
     }
 
-    protected toJson(mappedDisc: MappedDisc): JsonDiscMapping {
-        const jsonDiscMapping: JsonDiscMapping = [];
-        for (let trackIndex = 0; trackIndex < mappedDisc.mappedTracksByTrackIndex.length; trackIndex++) {
-            const mappedTracks = mappedDisc.mappedTracksByTrackIndex[trackIndex];
-            for (const mappedTrack of mappedTracks) {
-                if (mappedTrack instanceof SingleVideoTrack) {
-                    jsonDiscMapping.push(mappedTrack.video.id);
-                }
-                if (mappedTrack instanceof AlbumVideoTrack) {
-                    jsonDiscMapping.push(mappedTrack.video.id); // TODO ne pas faire de push si vidéo == vidéo courante
-                    jsonDiscMapping.push(mappedTrack.startSeconds);
-                }
-            }
+    protected mappedTrackToJson(mappedTrack: ExternalTrack): Array<Item> {
+        if (mappedTrack instanceof SingleVideoTrack) {
+            return [mappedTrack.video.id];
         }
-        return jsonDiscMapping;
+        if (mappedTrack instanceof AlbumVideoTrack) {
+            return [
+                mappedTrack.video.id, // TODO ne pas faire de push si vidéo == vidéo courante
+                mappedTrack.startSeconds,
+            ];
+        }
+        return [];
     }
 
     // TODO tester disque JSON avec singleVideo puis singleVideo
@@ -136,7 +134,7 @@ export class YouTubeMappedDiscService extends MappedDiscService<YouTubeTrack, Js
     }
 }
 
-export type JsonDiscMapping = Array<string | number>;
+export type JsonDiscMapping = Array<Item>;
 
 class JsonVideo {
     readonly timeMarkers?: number[] = [];

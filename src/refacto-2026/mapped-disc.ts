@@ -7,7 +7,7 @@ export class MappedDisc {
 
     protected constructor(
         readonly disc: Disc,
-        readonly mappedTracksByTrackIndex: Array<MappedTracks> = Array(disc.tracks.length),
+        private readonly mappedTracksByTrackIndex = new Map<number, MappedTracks>(),
     ) {
     }
 
@@ -19,8 +19,12 @@ export class MappedDisc {
         return MappedDisc.getImage(this, 'cover', 'icon');
     }
 
+    get allMappedTracks(): MappedTracks[] {
+        return Array.from(this.mappedTracksByTrackIndex.values());
+    }
+
     get playable(): boolean {
-        const containsNotMappedTrack = this.mappedTracksByTrackIndex.some(mappedTracks => mappedTracks.length === 0);
+        const containsNotMappedTrack = this.allMappedTracks.some(mappedTracks => mappedTracks.length === 0);
         return !containsNotMappedTrack;
     }
 
@@ -42,9 +46,9 @@ export class MappedDisc {
     static withMappingBuilder<E extends ExternalTrack>(disc: Disc, mappingBuilder: (trackIndex: number) => E[]) {
         const tracks = disc.tracks;
         const length = tracks.length;
-        const mappedTracksByTrackIndex = Array(disc.tracks.length);
+        const mappedTracksByTrackIndex = new Map<number, MappedTracks>();
         for (let trackIndex = 0; trackIndex < length; trackIndex++) {
-            mappedTracksByTrackIndex[trackIndex] = mappingBuilder(trackIndex);
+            mappedTracksByTrackIndex.set(trackIndex, mappingBuilder(trackIndex));
         }
         return new MappedDisc(disc, mappedTracksByTrackIndex);
     }
@@ -59,7 +63,7 @@ export class MappedDisc {
             return discImage as URL; // TODO typage ?
         }
 
-        const externalTracksWithField = mappedDisc.mappedTracksByTrackIndex
+        const externalTracksWithField = mappedDisc.allMappedTracks
             // TODO filtrer plus simplement sur les YouTubeTrack
             .map(tracks => tracks.filter(track => field in track))
             .map(tracks => tracks[0])
@@ -82,6 +86,10 @@ export class MappedDisc {
         return this.mappedTracksByTrackIndex[Symbol.iterator]();
     }
 
+    getMappedTracks(trackIndex: number): MappedTracks {
+        return this.mappedTracksByTrackIndex.get(trackIndex);
+    }
+
     mapTrack<I extends ExternalTrack>(trackIndex: number, externalTrack: I) {
         const track = this.disc.tracks[trackIndex];
         if (!track) {
@@ -96,14 +104,14 @@ export class MappedDisc {
             throw new Error(`Impossible de merger deux disques différents`);
         }
 
-        const mappedTracksByTrackIndex: Array<MappedTracks> = [];
-        const thisLength = this.mappedTracksByTrackIndex.length;
-        const otherLength = other.mappedTracksByTrackIndex.length;
-        for (let trackIndex = 0; trackIndex < thisLength && trackIndex < otherLength; trackIndex++) {
-            mappedTracksByTrackIndex[trackIndex] = [
-                ...this.mappedTracksByTrackIndex[trackIndex],
-                ...other.mappedTracksByTrackIndex[trackIndex],
-            ];
+        const mappedTracksByTrackIndex = new Map<number, MappedTracks>();
+        const thisSize = this.mappedTracksByTrackIndex.size;
+        const otherSize = other.mappedTracksByTrackIndex.size;
+        for (let trackIndex = 0; trackIndex < thisSize && trackIndex < otherSize; trackIndex++) {
+            mappedTracksByTrackIndex.set(trackIndex, [
+                ...this.getMappedTracks(trackIndex),
+                ...other.getMappedTracks(trackIndex),
+            ]);
         }
 
         return new MappedDisc(this.disc, mappedTracksByTrackIndex);

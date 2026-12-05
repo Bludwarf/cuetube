@@ -39,7 +39,25 @@ export abstract class MappedDiscService<E extends ExternalTrack, J> implements P
         this.mappedDiscsByIdCache.set(discId, mappedDisc);
     }
 
-    protected abstract toJson(mappedDisc: MappedDisc): J;
+    protected toJson(mappedDisc: MappedDisc): J[] {
+        const jsonDiscMapping: J[] = [];
+        let notMappedFound = false;
+        for (const track of mappedDisc.disc.tracks) {
+            const mappedTracks = mappedDisc.getMappedTracks(track.index);
+            for (const mappedTrack of mappedTracks) {
+                const jArray = this.mappedTrackToJson(mappedTrack);
+                if (jArray.length === 0) {
+                    notMappedFound = true;
+                } else if (notMappedFound) {
+                    throw new Error(`TODO : il faudrait stocker un Record plutôt qu'un Array pour éviter cette erreur`); // TODO
+                }
+                jsonDiscMapping.push(...jArray);
+            }
+        }
+        return jsonDiscMapping;
+    }
+
+    protected abstract mappedTrackToJson(mappedTrack: ExternalTrack): J[];
 
     async save(): Promise<void> {
         const persistence = this.persistenceService.getCurrentPersistence();
@@ -58,7 +76,7 @@ export abstract class MappedDiscService<E extends ExternalTrack, J> implements P
         this.mappedDiscsByIdCache.delete(discId);
     }
 
-    protected abstract saveValues(jsonValues: Record<string, J>, persistence: Persistence): Promise<void>;
+    protected abstract saveValues(jsonValues: Record<string, J[]>, persistence: Persistence): Promise<void>;
 
     export() {
         downloadFile('disc-mappings.json', mapToJson(this.mappedDiscsByIdCache, mappedDisc => this.toJson(mappedDisc)));
