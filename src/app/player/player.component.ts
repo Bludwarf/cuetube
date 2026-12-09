@@ -1,26 +1,38 @@
-import {AfterViewInit, Component, EventEmitter, NgZone, OnDestroy, OnInit, Output, ViewChild} from '@angular/core';
+import {Component, EventEmitter, inject, NgZone, OnDestroy, OnInit, Output, ViewChild} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {LocalStoragePersistence} from '../../persistence/LocalStoragePersistence';
-import {GoogleDrivePersistence} from '../../persistence/GoogleDrivePersistence';
-import {Disc} from '../../disc';
+import {CueDisc} from '../../cue-disc';
 import {Collection} from '../../Collection';
 import {Persistence} from '../../persistence';
 import {CueService} from '../../CueService';
 import * as _ from 'underscore';
-import {GapiClientService} from '../gapi-client.service';
 import {SliderComponent} from '../slider/slider.component';
 import {ytparser} from '../../yt-parser';
-import {AppComponent} from '../app.component';
 import {HistoryUtils} from '../../HistoryUtils';
 import {Location as AngularLocation} from '@angular/common';
-import {SubscriptionLike as ISubscription} from 'rxjs';
+import {BehaviorSubject, SubscriptionLike as ISubscription} from 'rxjs';
 import {LocalStoragePrefsService} from '../local-storage-prefs.service';
 import $ from 'jquery';
 import {environment} from '../../environments/environment-with-dot-env';
-import {LocalAndDistantPersistence} from '../../persistence/LocalAndDistantPersistence';
-import {formatHMSS, getParameterByName, notify, weightedRandom} from '../../utils/utils';
+import {formatHMSS, getParameterByName, notify, openInNewTab, pasteFromClipboard, stopPropagation, weightedRandom} from '../../utils/utils';
 import {MatSnackBar} from '@angular/material/snack-bar';
-import Track = Disc.Track;
+import {
+    AllTracksFilter,
+    EditableTrackFilter,
+    HashTrackFilter,
+    isEditableTrackFilter,
+    TrackFilter,
+    TrackTitleContainingFilter
+} from '../track-filter/track-filter';
+import {PersistenceService} from '../persistence/persistence.service';
+import {CollectionService} from '../collection/collection.service';
+import {DiscService} from '../disc/disc.service';
+import {cueDiscToDisc, discToCueDisc} from '../disc/cue-disc.mapper';
+import {YouTubeService} from '../../google/you-tube.service';
+import {hideLoader, showLoader} from '../app.component';
+import {hashTrack, splitTrackHash, TrackHash} from '../test/elo/types';
+import {EloLogService} from '../test/elo/elo-log.service';
+import Track = CueDisc.Track;
 
 const YT_STATES = [
     'ENDED',
@@ -39,7 +51,7 @@ const DEFAULT_COLLECTION = '_DEFAULT_';
     styleUrls: ['./player.component.css'],
     standalone: false
 })
-export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
+export class PlayerComponent implements OnInit, OnDestroy {
 
     get collectionNames(): string[] {
         return this._collectionNames;
@@ -61,24 +73,19 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         this.pushStateOnlyNewOnCurrentCollectionNames();
     }
 
+    private readonly eloLogService = inject(EloLogService);
+    private readonly persistenceService = inject(PersistenceService);
+    private readonly collectionService = inject(CollectionService);
+    private readonly discService = inject(DiscService);
+    private readonly youTubeService = inject(YouTubeService);
+
     constructor(
         public http: HttpClient,
-        private gapiClient: GapiClientService,
         private zone: NgZone,
         private location: AngularLocation,
         public prefs: LocalStoragePrefsService,
         public readonly snackBar: MatSnackBar,
     ) {
-    }
-
-    // TODO : remonter dans app
-    get $foreground() {
-        return $('#foreground-overlay');
-    }
-
-    // TODO : remonter dans app
-    get $foregroundIcon() {
-        return $('#foreground-overlay-icon');
     }
 
     get appVersion(): string {
@@ -91,16 +98,45 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
 
     private cueService: CueService;
 
-    private localPersistence: LocalStoragePersistence;
-    public googleDrivePersistence: GoogleDrivePersistence; // debug
-    private persistence: Persistence;
+    private get localPersistence(): LocalStoragePersistence {
+        return this.persistenceService.localStoragePersistence;
+    }
+
+    private get persistence(): Persistence {
+        return this.persistenceService.getCurrentPersistence();
+    }
+
+    /** Charge les discIds d'une collection depuis la persistence */
+    private async getCollectionDiscIds(collectionName: string): Promise<string[]> {
+        return (await this.collectionService.getOrCreateCollection(collectionName)).discIds;
+    }
+
+    /** @return le CueDisc correspondant à un disque, ou undefined si inconnu de la persistence */
+    private async findDiscPersisted(discId: string): Promise<CueDisc | undefined> {
+        try {
+            return discToCueDisc(this.discService.getDisc(discId));
+        } catch (e) {
+            return undefined;
+        }
+    }
+
+    /** Sauvegarde un CueDisc via la persistence (mapping CueDisc -> Disc) */
+    private async saveDisc(disc: CueDisc): Promise<void> {
+        const savedDisc = cueDiscToDisc(disc);
+        this.discService.setDisc(savedDisc.id, savedDisc);
+        await this.discService.save();
+    }
 
     private discsParam: string;
     private discIds: string[];
-    public lastCheckedDisc: Disc;
-    public lastCheckedTrack: Disc.Track;
+    public lastCheckedDisc: CueDisc;
+    public lastCheckedTrack: CueDisc.Track;
+    protected previousAndCurrentTrackAlreadyEloMatched: boolean;
+    protected baseAndCurrentTrackAlreadyEloMatched: boolean;
+    protected baseTrackHash: TrackHash = 'Ng-mSbF-kd8:05';
+
     /** disque ouvert dans la liste des pistes (tooltip) */
-    private discInTracklist: Disc;
+    protected discInTracklist: CueDisc;
 
     /** Toutes les collections indexées par nom de collection */
     private discIdsByCollection: { [key: string]: string[] } = {};
@@ -121,12 +157,13 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
     repeatMode: string;
 
     /** Disques chargés par index */
-    public discs: Disc[];
+    public discs: CueDisc[];
 
     public shuffle = true;
     public history = [];
-    public previousTrack: Disc.Track = null;
-    public currentTrack: Disc.Track = null;
+    public previousTrack: CueDisc.Track = null;
+    public currentTrack: CueDisc.Track = null;
+    public currentTrackSubject = new BehaviorSubject<CueDisc.Track | undefined>(undefined); // TODO éviter undefined
     public trackIsLoading = false;
     loadingDiscIndex: number;
     loadingFileIndex: number;
@@ -134,10 +171,15 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
     private player: YT.Player;
     private isInitYT = false;
 
+
+
     /**
      * Le player YouTube a déjà lu une video après avoir été prêt ?
      */
     private videoPlayingAfterPlayerReady = false;
+
+    /** On souhaite arrêter la vidéo juste après l'avoir chargée ? */
+    private pauseAfterVideoIsLoaded = false;
 
     /** latence si on passe par this.player.getPlayerStat() */
     isPlaying: boolean = undefined;
@@ -164,15 +206,14 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
     private lastCheckedTime: number;
     private nextCheckCurrentTime: number;
     /** prochain appel */
-    private checkCurrentTimeTimeout;
-    private deletedVideoTimeout;
+    private checkCurrentTimeTimeout: number;
+    private deletedVideoTimeout: number;
+    protected dontDisableSkippedTrack = false;
 
     /** @see YT_STATES */
     private lastPlayerStates: number[] = [];
 
-    public connectedToGoogleDrive = false;
-
-    private lastToggledTracklist;
+    private lastToggledTracklist: HTMLElement;
 
     // FIXME : à remettre dans le constructeur
     private cuetubeConf = {
@@ -185,6 +226,79 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
     private locationSubscription: ISubscription;
 
     protected readonly formatHMSS = formatHMSS;
+
+    protected trackFiltersEditMode = false;
+    protected readonly trackFilters: Record<string, TrackFilter> = {
+        '(tout)': new AllTracksFilter(),
+        '😌 Calme': new HashTrackFilter([
+            'Bs5QGN-zhwM:01', // The Sims - 1. The Sims Soundtrack: Building Mode 1
+            'Bs5QGN-zhwM:02', // The Sims - 2. The Sims Soundtrack: Building Mode 2
+            'Bs5QGN-zhwM:03', // The Sims - 3. The Sims Soundtrack: Building Mode 3
+            'Bs5QGN-zhwM:04', // The Sims - 4. The Sims Soundtrack: Building Mode 4
+            'Bs5QGN-zhwM:05', // The Sims - 5. The Sims Soundtrack: Building Mode 5
+            'Bs5QGN-zhwM:06', // The Sims - 6. The Sims Soundtrack: Building Mode 6
+            'Bs5QGN-zhwM:07', // The Sims - 7. The Sims Soundtrack: Buy Mode 1
+            'Bs5QGN-zhwM:08', // The Sims - 8. The Sims Soundtrack: Buy Mode 2
+            'Bs5QGN-zhwM:09', // The Sims - 9. The Sims Soundtrack: Buy Mode 3
+            'Bs5QGN-zhwM:10', // The Sims - 10. The Sims Soundtrack: Buy Mode 4
+            'Bs5QGN-zhwM:11', // The Sims - 11. The Sims Soundtrack: Neighborhood 1
+            'Bs5QGN-zhwM:12', // The Sims - 12. The Sims Soundtrack: Neighborhood 2
+            'Bs5QGN-zhwM:13', // The Sims - 13. The Sims Soundtrack: Neighborhood 3
+            'Bs5QGN-zhwM:14', // The Sims - 14. The Sims Soundtrack: Neighborhood 4
+            'Bs5QGN-zhwM:15', // The Sims - 15. The Sims Soundtrack: Neighborhood 5
+            'Bs5QGN-zhwM:16', // The Sims - 16. The Sims Soundtrack: Neighborhood 6
+            'Bs5QGN-zhwM:17', // The Sims - 17. The Sims Soundtrack: Neighborhood 7
+            'Ng-mSbF-kd8:01', // Loddlenaut (Original Game Soundtrack) - 1. Menu Theme
+            'Ng-mSbF-kd8:02', // Loddlenaut (Original Game Soundtrack) - 2. Entering GUP-14...
+            'Ng-mSbF-kd8:03', // Loddlenaut (Original Game Soundtrack) - 3. A Loddlenaut's Home
+            'Ng-mSbF-kd8:04', // Loddlenaut (Original Game Soundtrack) - 4. Ripple Reef (Polluted)
+            'Ng-mSbF-kd8:05', // Loddlenaut (Original Game Soundtrack) - 5. Ripple Reef (Recovering)
+            'Ng-mSbF-kd8:06', // Loddlenaut (Original Game Soundtrack) - 6. Ripple Reef (Clean)
+            'RRtlWfi6jiM:02', // Age of Empires 2: Age of Kings - 2. Track 1 : Shamburger
+            'RRtlWfi6jiM:04', // Age of Empires 2: Age of Kings - 4. Track 3 : Drizzle (Firelight Smoove Mix)
+            'RRtlWfi6jiM:06', // Age of Empires 2: Age of Kings - 6. Track 5 : T Station
+        ]),
+        '😌 Calme (elo Loddlenaut)': new HashTrackFilter([
+            'Bs5QGN-zhwM:04', // The Sims - 4. The Sims Soundtrack: Building Mode 4
+            'Bs5QGN-zhwM:05', // The Sims - 5. The Sims Soundtrack: Building Mode 5
+            'Bs5QGN-zhwM:08', // The Sims - 8. The Sims Soundtrack: Buy Mode 2
+            'Bs5QGN-zhwM:10', // The Sims - 10. The Sims Soundtrack: Buy Mode 4
+            'Bs5QGN-zhwM:11', // The Sims - 11. The Sims Soundtrack: Neighborhood 1
+            'Bs5QGN-zhwM:13', // The Sims - 13. The Sims Soundtrack: Neighborhood 3
+            'Bs5QGN-zhwM:16', // The Sims - 16. The Sims Soundtrack: Neighborhood 6
+            'Bs5QGN-zhwM:17', // The Sims - 17. The Sims Soundtrack: Neighborhood 7
+            'Dg0IjOzopYU:04', // Minecraft FULL SOUNDTRACK - 4. Haggstrom
+            'Dg0IjOzopYU:14', // Minecraft FULL SOUNDTRACK - 14. Blind Spots
+            'Ng-mSbF-kd8:03', // Loddlenaut (Original Game Soundtrack) - 3. A Loddlenaut's Home
+            'Ng-mSbF-kd8:04', // Loddlenaut (Original Game Soundtrack) - 4. Ripple Reef (Polluted)
+            'Ng-mSbF-kd8:05', // Loddlenaut (Original Game Soundtrack) - 5. Ripple Reef (Recovering)
+            'Ng-mSbF-kd8:06', // Loddlenaut (Original Game Soundtrack) - 6. Ripple Reef (Clean)
+            'RRtlWfi6jiM:04', // Age of Empires 2: Age of Kings - 4. Track 3 : Drizzle (Firelight Smoove Mix)
+            'RRtlWfi6jiM:06', // Age of Empires 2: Age of Kings - 6. Track 5 : T Station
+            'zvHQELG1QHE:02', // Démons et Manants - 2. Flow my tears
+            'zvHQELG1QHE:03', // Démons et Manants - 3. null
+            'zvHQELG1QHE:04', // Démons et Manants - 4. null
+            'zvHQELG1QHE:05', // Démons et Manants - 5. null
+            'zvHQELG1QHE:06', // Démons et Manants - 6. (Say Love If Ever Thou Didst Find) ?
+            'zvHQELG1QHE:07', // Démons et Manants - 7. null
+        ]),
+        // '😌 Calme (MB)': new MusicBrainzTrackFilter(
+        //     CALME_COLLECTION_MBID,
+        //     '😌 Calme',
+        //     this.collectionRepository,
+        //     this.recordingRepository,
+        // ),
+        '🏇 Épique': new TrackTitleContainingFilter([
+            'Main',
+        ]),
+        '😧 Stessant': new TrackTitleContainingFilter([
+            'Operation Monkey',
+        ]),
+    };
+    trackFiltersDisabled = false;
+
+    protected readonly Object = Object;
+    protected readonly stopPropagation = stopPropagation;
 
     private pushStateOnlyNewOnCurrentCollectionNames(): void {
         const isDefaultCollection = this.currentCollectionNames.length === 0;
@@ -206,13 +320,11 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         });
     }
 
-    ngOnInit() {
+    async ngOnInit() {
 
         // FIXME pour debugger
         this.enrichWindow((<any>window));
 
-        this.localPersistence = new LocalStoragePersistence(this.http);
-        this.persistence = this.getPersistence();
         this.discsParam = getParameterByName('discs', document.location.search);
 
         // Paramètres
@@ -222,35 +334,15 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
             this.slider.value = current.time;
         }
 
+        console.log('this.prefs.connectedToGoogleDrive', this.prefs.connectedToGoogleDrive);
+        if (this.prefs.connectedToGoogleDrive) {
+            await this.persistenceService.connectToGoogleDrive();
+        }
+
         /** Temps d'attente avant de déclarer une vidéo supprimée (en secondes) */
         const DELETED_VIDEO_TIMEOUT = 60;
 
-
-        const $window = $(window);
-
-        // Ajustement pour le CSS
-        const $fontSize50List = $('.font-size-50p'); // ajuste la taille du texte pour avoir une police qui prend 50% de l'écran
-        // Run the following when the window is resized, and also trigger it once to begin with.
-        $window.resize(() => {
-            // Get the current height of the div and save it as a variable.
-            const height = $window.height() / 2;
-            // Set the font-size and line-height of the text within the div according to the current height.
-            $fontSize50List.css({
-                'font-size': (height / 2) + 'px',
-                'line-height': height + 'px'
-            });
-        }).trigger('resize');
-
-        // const socket = io.connect();
-        // socket.emit('getVideo', this.text);
-
-        /*fetch("/minecraft.json").then((res) => {
-           return res.blob();
-        })*/
-
-        // Playlist jeux vidéos : collection=Jeux%20Vid%C3%A9os
-
-        this.init(); // TODO : on devrait attendre l'authent Google avant d'initialiser
+        await this.init(); // TODO : on devrait attendre l'authent Google avant d'initialiser
 
         this.debugData = {
             getVideoSnippet: undefined
@@ -263,7 +355,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         this.trackStarted.subscribe(() => {
             console.log('on video started');
             const player = this.player;
-            const track: Disc.Track = this.currentTrack; // loadingTrack vide si manual seeking
+            const track: CueDisc.Track = this.currentTrack; // loadingTrack vide si manual seeking
 
             // On en profite pour renseigner la durée de la vidéo maintenant qu'on la connait
             const file = track.file;
@@ -301,7 +393,12 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
             this.loadingFileIndex = null;
             this.trackIsLoading = false;
 
-            this.trackPlaying.emit();
+            if (this.pauseAfterVideoIsLoaded) {
+                this.pauseAfterVideoIsLoaded = false;
+                player.pauseVideo();
+            } else {
+                this.trackPlaying.emit();
+            }
         });
 
         this.trackPlaying.subscribe(() => {
@@ -311,7 +408,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
             // Pour les vidéos à une seule piste on ne connaissait pas la durée de la vidéo avant
             // const slider = document.getElementById("player-controls-form").trackPosition;
             const slider = this.slider;
-            if (slider && (!slider.max || slider.max === undefined)) {
+            if (slider && (!slider.max)) {
                 console.log('Pour les vidéos à une seule piste on ne connaissait pas la durée de la vidéo avant');
                 slider.max = file.duration;
             }
@@ -335,7 +432,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
 
         this.videoEnded.subscribe(() => {
             console.log('on video ended"');
-            this.next();
+            this.next(true);
         });
 
         this.videoManualSeeked.subscribe(() => {
@@ -372,7 +469,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
             console.error(`La vidéo ${file.videoId} du disque "${file.disc.title}" n'existe plus sur YouTube.`
                 + ` On la désactive et on passe à la suivante...`);
             file.disabledByYouTube = true;
-            this.next();
+            this.next(true);
         });
 
         // FIXME Contournement pour : Perte du history.state suite à plusieurs aller-retour #171
@@ -396,15 +493,26 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
             this.reloadDisc(discId);
         });
 
+        this.currentTrackSubject.subscribe(currentTrack => {
+            if (currentTrack) {
+                this.baseAndCurrentTrackAlreadyEloMatched = this.tracksAlreadyMatchedBased(currentTrack);
+                console.log('this.baseAndCurrentTrackAlreadyEloMatched', this.baseAndCurrentTrackAlreadyEloMatched);
+
+                if (this.previousTrack) {
+                    this.previousAndCurrentTrackAlreadyEloMatched = this.tracksAlreadyMatched(this.previousTrack, currentTrack);
+                }
+            }
+        });
+
     }
 
     protected nonNullTrackTitle(track: Track) {
         return track.title ?? `Track ${track.number}`;
     }
 
-    enrichWindow(window) {
+    enrichWindow(window: Window) {
         const component = this;
-        window.$scope = component;
+        window['$scope'] = component;
 
         // Avant fermeture de la page
         window.onbeforeunload = function () {
@@ -422,7 +530,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
                     event.preventDefault();
                     break;
                 case 'ArrowUp':
-                    component.previous();
+                    component.previous(false);
                     break;
                 case 'ArrowDown':
                     component.next();
@@ -440,7 +548,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
             event.preventDefault();
         };
 
-        window.toggleDiscList = function (discListElement) {
+        window['toggleDiscList'] = function (discListElement: HTMLElement) {
             $(discListElement).toggle();
         };
 
@@ -459,8 +567,9 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         const collectionParam = this.getCollectionParam();
 
         // Collections
-        await this.persistence.init({gapiClient: this.gapiClient});
         await this.loadCollectionNames();
+
+        await this.eloLogService.load();
 
         /** @deprecated TODO à remplacer par discsById */
         this.discs = []; // au cas où personne ne l'initialise
@@ -500,7 +609,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     async loadCollectionNames(): Promise<void> {
-        let collectionNames = await this.persistence.getCollectionNames();
+        let collectionNames = this.collectionService.getCollections().map(collection => collection.name);
         collectionNames = collectionNames
             .filter(collectionName => collectionNames && collectionName.toLowerCase() !== DEFAULT_COLLECTION.toLowerCase());
 
@@ -516,7 +625,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         }
     }
 
-    async loadDiscsFromCollections(requestedCollectionNames: string[]): Promise<Disc[]> {
+    async loadDiscsFromCollections(requestedCollectionNames: string[]): Promise<CueDisc[]> {
 
         const knownCollectionNames = this.collectionNames;
 
@@ -547,14 +656,14 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
                 }
 
                 try {
-                    return this.persistence.getCollectionDiscIds(collectionName);
+                    return this.getCollectionDiscIds(collectionName);
                 } catch (e) {
                     // alert("Impossible d'ouvrir la collection : " + collectionParam + " : " + err);
                     try {
-                        const collection = await this.persistence.newCollection(collectionName);
+                        const collection = await this.collectionService.getOrCreateCollection(collectionName);
                         this.addCollection(collectionName);
                         console.log('Collection "' + collectionName + '" créée');
-                        return collection;
+                        return collection.discIds;
                     } catch (e) {
                         alert('Erreur lors de la création de cette collection');
                         history.back();
@@ -564,7 +673,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
 
         });
 
-        return Promise.all(promises.map(p => p.catch(e => e)))
+        return Promise.all(promises.map(p => p.catch((e: Error) => e)))
             .then(collections => {
                 // Liste des disques pour chaque collection
                 collectionNames.forEach((collectionName, i) => {
@@ -600,27 +709,21 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         }
     }
 
-    stopPropagation(e) {
-        e.stopPropagation(); // pour ne pas appeler document.onclick
-    }
-
     onYouTubeIframeAPIReady() {
 
         console.log('YouTube initialisé');
 
-        // On cache le masque
-        this.$foregroundIcon.html('<span class=\'glyphicon glyphicon-play\'></span>');
-        this.$foreground.hide();
+        hideLoader();
 
         // Si chargement
         const current = this.prefs.getCurrentPlayerState();
         if (current) {
-            const disc: Disc = _.find(this.discs, (discI) => discI && discI.id === current.discId);
+            const disc: CueDisc = _.find(this.discs, (discI) => discI && discI.id === current.discId);
 
             if (!disc) {
                 console.warn(`Disque anciennement joué d'id ${current.discId} non retrouvé. On lance un disque aléatoirement`);
                 this.repeatMode = null;
-                this.next(); // FIXME que faire si aucun disque n'est trouvé ?
+                this.next(true); // FIXME que faire si aucun disque n'est trouvé ?
                 return;
             } else {
                 console.log('Chargement de la précédente lecture...', current);
@@ -629,7 +732,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
                 const track = file ? file.tracks[current.trackIndex] : disc.nextTrack(this.shuffle, undefined);
 
                 // loadTrack sorti de apply pour éviter l'erreur "$apply already in progress"
-                this.loadTrack(track, current.time);
+                this.loadTrack(track, true, current.time);
 
                 return;
             }
@@ -646,7 +749,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
             return;
         }
 
-        this.next();
+        this.next(true);
     }
 
 
@@ -676,9 +779,10 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     /**
-     * @param track {Disc.Track} piste à charger TODO devrait être remplacé par file pour éviter des désynchro
+     * @param track piste à charger TODO devrait être remplacé par file pour éviter des désynchro
+     * @param time temps sur lequel se positionner
      */
-    loadTrack(track: Disc.Track, time?) {
+    loadTrack(track: CueDisc.Track, automatic: boolean, time?: number) {
 
         clearTimeout(this.checkCurrentTimeTimeout); // suppression de tous les timers
 
@@ -715,6 +819,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
 
         this.previousTrack = this.currentTrack;
         this.currentTrack = track;
+        this.currentTrackSubject.next(track);
         this.trackIsLoading = true;
         if (!this.player) {
             const component = this;
@@ -745,6 +850,9 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
                 && getParameterByName('v', player.getVideoUrl()) === track.file.videoId) {
                 this.seekToTrack(track);
             } else {
+                if (!this.isPlaying && automatic) {
+                    this.pauseAfterVideoIsLoaded = true;
+                }
                 // FIXME : graphiquement on ne voit plus les bornes start et end
                 player.loadVideoById({
                     videoId: track.file.videoId,
@@ -763,16 +871,15 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
 
     /**
      * Charge une piste de la vidéo (file) déjà en cours de lecture
-     * @param track {Disc.Track} piste à charger
+     * @param track piste à charger
      */
-    seekToTrack(track) {
-        track = track || this.currentTrack;
+    seekToTrack(track = this.currentTrack) {
         this.trackIsLoading = true;
         const start = getYouTubeStartSeconds(track); // YouTube n'accèpte que des entiers
         this.seekTo(start ? start : 0); // start undefined quand video non multitrack
     }
 
-    seekTo(time) {
+    seekTo(time: number) {
         if (isNaN(time)) {
             return false;
         }
@@ -788,7 +895,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
     /**
      * Prochaine piste (si disponible, sinon aucune action mais aucune erreur)
      */
-    next() {
+    next(automatic = false) {
         const discs = this.discs;
         let track = this.currentTrack;
         let disc = track && track.disc;
@@ -818,7 +925,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         if (this.repeatMode === 'track') {
             console.log('On répète la même piste comme demandé');
         } else if (this.shuffle) {
-            disc = weightedRandom(possibleDiscs, discI => discI.tracks.length);
+            disc = weightedRandom(possibleDiscs, (discI: CueDisc) => discI.tracks.length);
             track = disc.nextTrack(this.shuffle, this.currentTrack); // FIXME : arrêter la lecture si plus aucune piste
         } else {
 
@@ -836,13 +943,16 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
 
         // loadTrack sorti de apply pour éviter l'erreur "$apply already in progress"
         if (track) {
-            this.loadTrack(track);
+            if (!automatic && !this.dontDisableSkippedTrack) {
+                this.currentTrack.enabledByUser = false;
+            }
+            this.loadTrack(track, automatic);
         } else {
             alert('Aucun disque à lire !');
         }
     }
 
-    previous() {
+    previous(automatic: boolean) {
 
         const previousEntry = this.history.length >= 2 && this.history[this.history.length - 2];
         if (!previousEntry) {
@@ -859,15 +969,15 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         const track = file.tracks[previousEntry.trackIndex];
 
         this.history.pop(); // suppression du previous
-        this.loadTrack(track);
+        this.loadTrack(track, automatic);
         this.history.pop(); // suppression du previous (ajouté par loadTrack)
     }
 
-    showOnlyPlaylist(discIndex) {
+    showOnlyPlaylist(discIndex: number) {
         const discs = $('#playlist .disc');
         discs.each(function () {
             const list = $('.disc-list', this);
-            if (this.dataset.index === discIndex) {
+            if (Number(this.dataset.index) === discIndex) {
                 list.show();
             } else {
                 list.hide();
@@ -875,14 +985,14 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         });
     }
 
-    getVideoUrlFromId(id) {
+    getVideoUrlFromId(id: string) {
         return 'https://www.youtube.com/watch?v=' + id;
     }
 
     /** @return Promise https://developers.google.com/youtube/v3/docs/videos#resource */
-    getVideoSnippet(videoId, cb) {
+    getVideoSnippet(videoId: string, cb: (err: Error, videoSnippet?) => any) {
         // TODO comment recréer une Promise par dessus le promise de getVideo .
-        this.persistence.getVideo(videoId, environment.googleApiKey).then(video => {
+        this.youTubeService.getVideo(videoId, environment.googleApiKey).then(video => {
             cb(null, video.snippet);
         }).catch(err => {
             cb(err);
@@ -894,6 +1004,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         if (track && track !== this.currentTrack) {
             console.log(`On est passé à la piste #${track.number} ${track.title}`);
             this.currentTrack = track;
+            this.currentTrackSubject.next(track);
             this.videoStarted.emit();
         }
     }
@@ -928,22 +1039,12 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         }
     }
 
-    showPlayer() {
-        this.$foregroundIcon.html('<span class=\'glyphicon glyphicon-play\'></span>');
-        this.$foreground.hide();
-    }
-
-    hidePlayer() {
-        this.$foregroundIcon.html(`<div id="foreground-overlay-icon" class="center font-size-50p"></div>`);
-        this.$foreground.show();
-    }
-
     play() {
         const player = this.player;
         if (!player) {
             return;
         }
-        this.showPlayer();
+        hideLoader();
         player.playVideo();
         this.isPlaying = true;
     }
@@ -959,15 +1060,15 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
 
     /** https://developers.google.com/youtube/v3/docs/playlistItems/list */
     // TODO : convertir en promise
-    getPlaylistItems(playlistId, cb) {
-        this.persistence.getPlaylistItems(playlistId, environment.googleApiKey).then(data => {
+    getPlaylistItems(playlistId: string, cb: (err: Error, data?: GoogleApiYouTubePlaylistItemResource[]) => any) {
+        this.youTubeService.getPlaylistItems(playlistId, environment.googleApiKey).then(data => {
             cb(null, data);
         }).catch(err => {
             cb(err);
         });
     }
 
-    createDisc(disc: Disc) {
+    createDisc(disc: CueDisc) {
         console.log('Disque créé');
 
         const existingDiscIndex = this.indexOf(disc);
@@ -995,7 +1096,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
 
                 console.log('Ajout du disque dans la collection ' + collectionName);
                 discIds.push(disc.id);
-                this.persistence.saveCollectionDiscIds(collectionName, discIds).then(() => {
+                this.collectionService.saveCollectionDiscIds(collectionName, discIds).then(() => {
                     console.log('Disque ajouté avec succès dans la collection ' + collectionName);
                 }, () => {
                     alert('Erreur lors de l\'ajout du disque dans la collection ' + collectionName);
@@ -1010,7 +1111,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         }
     }
 
-    createNewDiscFromPlaylist(playlistIdOrUrl, url, cb) {
+    createNewDiscFromPlaylist(playlistIdOrUrl: string, url: string, cb: (error: string) => any) {
         const playlistId = getIdOrUrl(playlistIdOrUrl, 'Id ou URL de la playlist YouTube', 'list');
         if (!playlistId) {
             return cb('Aucun id de playlist');
@@ -1021,7 +1122,6 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
                 return cb('Erreur createNewDiscFromPlaylist : ' + err.message);
             }
 
-            playlistItems = playlistItems.items || playlistItems;
             const disc = ytparser.newDiscFromPlaylistItems(playlistItems, prompt('Nom du disque', playlistItems[0].snippet.title));
             disc.src = url;
             this.importDisc(disc, cb);
@@ -1029,7 +1129,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     // TODO : cb => Promise
-    createNewDiscFromVideoId(videoId, srcUrl, cb) {
+    createNewDiscFromVideoId(videoId: string, srcUrl: string, cb) {
         if (!videoId) {
             return cb(new Error(`ID de la vidéo YouTube non reconnue dans l'URL ${srcUrl}`));
         }
@@ -1062,12 +1162,12 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
 
     }
 
-    importDisc(disc, cb) {
+    importDisc(disc: CueDisc, cb) {
         enrichDisc(disc, this);
 
         console.log('Création du disc...', disc);
         // TODO : pouvoir passer le disc en JSON -> problème de circular ref
-        this.persistence.saveDisc(disc.id, disc).then(() => {
+        this.saveDisc(disc).then(() => {
             this.createDisc(disc);
             if (cb) {
                 cb(null, disc);
@@ -1082,19 +1182,18 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
 
     /**
      * Création d'un nouveau disque à partir d'une vidéo ou d'une playlist YouTube
-     * @param {string} url? URL de la vidéo/playlist, si vide alors on demande à l'utilisateur
-     * @param cb? callback
+     * @param url URL de la vidéo/playlist, si vide alors, on demande à l'utilisateur
      */
-    async createNewDiscFromVideoOrPlaylist(url?: string, cb?: { (collection: Collection) }) {
+    async createNewDiscFromVideoOrPlaylist(url?: string) {
 
         url = url || prompt('URL de la vidéo/playlist YouTube');
-        cb = cb || (err => {
+        const cb = (err: string) => {
             console.log('this.$apply(); createNewDiscFromVideoOrPlaylist');
             if (err) {
                 console.error(err);
                 alert(err);
             }
-        });
+        };
         if (!url) {
             return;
         }
@@ -1116,9 +1215,9 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
             const id = playlistId || videoId;
             console.log(`Récupération du disque ${id}...`);
 
-            let disc: Disc;
+            let disc: CueDisc;
             try {
-                disc = await this.persistence.getDisc(id);
+                disc = discToCueDisc(this.discService.getDisc(id));
             } catch (err) {
                 console.error('Erreur lors de la récupération locale :', err);
 
@@ -1126,7 +1225,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
                 console.log(`On recherche si ` + id + ` n'est pas déjà connu de ${cuesRepositoryName}...`);
                 return this.getCueService().getCueFromCueTube(id).then(cue => {
                     if (confirm(`La vidéo/playlist existe déjà dans ${cuesRepositoryName}. Veux-tu l'importer ?\nSi tu annules le disque sera récréé à partir de YouTube.`)) {
-                        const disc = new Disc(cue);
+                        const disc = new CueDisc(cue);
                         if (!disc.src) {
                             disc.src = url;
                         }
@@ -1178,7 +1277,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
 
     /**
      * Création d'une nouvelle collection vide
-     * @param {string} name? nom de la collection, si vide alors on demande à l'utilisateur
+     * @param name nom de la collection, si vide alors on demande à l'utilisateur
      */
     createCollection(name?: string) {
         name = name || prompt('Nom de la collection à créer');
@@ -1189,7 +1288,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
                 return;
             }
             const collection = new Collection(name);
-            this.persistence.saveCollection(collection).then(() => {
+            this.collectionService.setCollections([...this.collectionService.getCollections(), collection]); this.collectionService.save().then(() => {
                 this.addCollection(collection.name);
                 this.activateOnlyCollection(name);
             });
@@ -1229,7 +1328,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
      * 3  YT.PlayerState.BUFFERING
      * 5  YT.PlayerState.CUED
      */
-    onPlayerStateChange(event) {
+    onPlayerStateChange(event: YT.OnStateChangeEvent) {
         // const player = event.target;
         const state = event.data;
 
@@ -1249,7 +1348,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         }
 
         // Fin de la vidéo
-        // on vérifie lastPlayedVideoIndex car cet évènement est souvent appelé deux fois
+        // On vérifie lastPlayedVideoIndex car cet évènement est souvent appelé deux fois
         // Détail des évènements : 2, 0 => next, -1, 0, -1, 3
         // Quand l'utilisateur scroll après la fin de la cue courante => YT.PlayerState.PAUSED
         if (state === YT.PlayerState.ENDED && (!this.trackIsLoading ||
@@ -1292,7 +1391,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         }
     }
 
-    removeDisc(disc: Disc) {
+    removeDisc(disc: CueDisc) {
         const collectionParam = this.getCollectionParam() || DEFAULT_COLLECTION;
         const collectionNames = collectionParam.split(',');
         const promises = [];
@@ -1310,7 +1409,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
                     if (discIdsI) {
                         return discIdsI;
                     } else {
-                        return this.persistence.getCollectionDiscIds(collectionName);
+                        return this.getCollectionDiscIds(collectionName);
                     }
                 })
                 .then(discIdsI => {
@@ -1320,7 +1419,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
                     }
 
                     discIdsI.splice(index, 1);
-                    return this.persistence.saveCollectionDiscIds(collectionName, discIdsI);
+                    return this.collectionService.saveCollectionDiscIds(collectionName, discIdsI);
                 })
                 .then(discIds => {
                     this.discIdsByCollection[collectionName] = discIds;
@@ -1357,23 +1456,23 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         return this.setCurrentCollectionNames(currentCollectionNames);
     }
 
-    activateOnlyDefaultCollection(): Promise<Disc[]> {
+    activateOnlyDefaultCollection(): Promise<CueDisc[]> {
         return this.setCurrentCollectionNames([]);
     }
 
-    activateOnlyCollection(collectionName: string): Promise<Disc[]> {
+    activateOnlyCollection(collectionName: string): Promise<CueDisc[]> {
         return this.setCurrentCollectionNames([collectionName]);
     }
 
-    setCurrentCollectionNames(currentCollectionNames: string[]): Promise<Disc[]> {
-        this.hidePlayer();
+    setCurrentCollectionNames(currentCollectionNames: string[]): Promise<CueDisc[]> {
+        showLoader();
         this.currentCollectionNames = currentCollectionNames;
         return this.loadDiscsFromCurrentCollections();
     }
 
     async removeCollection(collectionName: string): Promise<boolean> {
 
-        await this.persistence.deleteCollection(collectionName);
+        await this.collectionService.deleteCollection(collectionName);
 
         this.collectionNames = this.collectionNames.filter(collectionNameI => collectionNameI !== collectionName);
         console.log(`Collection "${collectionName}" supprimée avec succès`);
@@ -1396,14 +1495,14 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
     async getDiscsIds(collectionName): Promise<string[]> {
 
         // Recherche d'abord dans la mémoire
-        let discIds = await this.discIdsByCollection[collectionName];
+        let discIds = this.discIdsByCollection[collectionName];
         if (discIds) {
             return discIds;
         }
 
         // Recherche dans la persistance
         try {
-            discIds = await this.persistence.getCollectionDiscIds(collectionName);
+            discIds = await this.getCollectionDiscIds(collectionName);
             return this.discIdsByCollection[collectionName] = discIds; // mémoire
         } catch (err) {
             alert('Impossible d\'ouvrir la collection : ' + collectionName + ' : ' + err);
@@ -1411,145 +1510,51 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         }
     }
 
-    // gapiClient.isSignedIn(GOOGLE_AUTH_PARAMS.clientId).then(isSignedIn => this.connectedToGoogleDrive = isSignedIn);
-    connectGoogleDrive() {
-
-        const loginBtn = document.getElementById('login-btn');
-        loginBtn.innerText = 'requestStorageAccess...';
-        // this.hidePlayer();
-
-        if ('requestStorageAccess' in document) {
-            document.requestStorageAccess().catch(err => {
-                alert('requestStorageAccess refusé');
-            }).then(() => {
-                this.connectGoogleDrive2();
-            });
-        }
-    }
-
-    connectGoogleDrive2() {
-        const loginBtn = document.getElementById('login-btn');
-        loginBtn.innerText = 'Connexion...';
-
-        const oldPersistence = this.persistence instanceof GoogleDrivePersistence ? this.localPersistence : this.persistence;
-        const googleDrivePersistence = new GoogleDrivePersistence(this.http);
-        this.googleDrivePersistence = googleDrivePersistence; // debug
-        googleDrivePersistence.init({gapiClient: this.gapiClient}).then(isInit => {
-
-            if (isInit) {
-                notify(`Démarrage de la synchro avec ${googleDrivePersistence.title}...`);
-                loginBtn.innerText = 'Connecté·e';
-                this.connectedToGoogleDrive = true;
-                localStorage.setItem('connectedToGoogleDrive', 'true');
-
-                // synchro avec l'ancienne persistance pour ne rien perdre
-                oldPersistence.sync(googleDrivePersistence).then(syncResult => {
-                    const message = `Synchro terminée avec ${googleDrivePersistence.title}`;
-                    console.log(message);
-                    console.log(syncResult);
-                    notify(message);
-
-                    // On ne change pas de persistence pour accélérer les perfs
-                    // puisse qu'on synchronise à chaque démarrage
-                    // TODO : attention on crée avec this.persistence et pas localStorage
-                    this.persistence = new LocalAndDistantPersistence(oldPersistence, googleDrivePersistence);
-                    localStorage.setItem('persistence', `${this.persistence.title}('${oldPersistence.title}', '${googleDrivePersistence.title}')`);
-
-                    this.init();
-                }).catch(err => {
-                    loginBtn.innerText = 'Connecté·e';
-                    console.error(err);
-                    alert(`Erreur de synchro entre la persistance actuelle et Google Drive. L'appli va être rechargée pour éviter des appels inutiles à Google Drive.`);
-                    location.reload();
-                });
-            } else {
-                loginBtn.innerText = 'Google Drive';
-                // this.showPlayer();
-            }
-        }).catch(err => {
-            loginBtn.innerText = 'Google Drive';
-            // this.showPlayer();
-            alert('Erreur de connexion à Google Drive');
-            console.error(err);
-        });
-    }
-
-    disconnectGoogleDrive() {
-        // TODO
-        this.connectedToGoogleDrive = false;
-        const loginBtn = document.getElementById('login-btn');
-
-        localStorage.removeItem('persistence');
-        this.persistence = this.getPersistence();
-
-        loginBtn.innerText = 'Google Drive';
-    }
-
-    // TODO : remonter dans app
-    getPersistence(): Persistence {
-        const persistence = AppComponent.getPersistence(this.localPersistence, this.http);
-        console.log('getPersistence() => ' + persistence.title);
-        return persistence;
-    }
-
-    loadDiscs(discIdsToLoad: string[]): Promise<Disc[]> {
+    async loadDiscs(discIdsToLoad: string[]): Promise<CueDisc[]> {
 
         console.log('Chargement des disques :', discIdsToLoad);
-        this.hidePlayer();
+        showLoader();
 
         this.discs = [];
         const discLoaders = discIdsToLoad.map(discId => this.loadDisc(discId));
 
-        return Promise.all(discLoaders.map(p => p.catch(e => {
-            console.error('Erreur lors du chargement du disque', e);
-            return undefined;
-        })))
-            .then(loadedAndUndefinedDiscs => {
-                const loadedDiscs = loadedAndUndefinedDiscs.filter(disc => disc);
-                console.log('Disques chargés :', loadedDiscs);
-                this.discs = loadedDiscs;
-                if (!this.isInitYT) {
-                    this.initYT(); // Aucun disque n'est présent ? On charge quand même YouTube pour plus tard
-                } else {
-                    this.showPlayer();
-                }
-                return loadedDiscs;
-            })
-            .catch(e => {
-                console.error('Erreur après le chargement des disques', e);
-                return [];
-            });
+        try {
+            const loadedAndUndefinedDiscs = await Promise.all(discLoaders.map(p => p.catch(e => {
+                console.error('Erreur lors du chargement du disque', e);
+                return undefined;
+            })));
+            const loadedDiscs = loadedAndUndefinedDiscs.filter(disc => disc);
+            console.log('Disques chargés :', loadedDiscs);
+            this.discs = loadedDiscs;
+            if (!this.isInitYT) {
+                this.initYT(); // Aucun disque n'est présent ? On charge quand même YouTube pour plus tard
+            } else {
+                hideLoader();
+            }
+            return loadedDiscs;
+        } catch (e_1) {
+            console.error('Erreur après le chargement des disques', e_1);
+            return [];
+        }
 
     }
 
-    loadDisc(discId: string): Promise<Disc> {
+    async loadDisc(discId: string): Promise<CueDisc> {
 
         console.log(`Chargement du disque ${discId}`);
 
         // Recherche d'abord dans la mémoire
-        let continueConfirm = false; // on désactive totalement la confirmation quand il manque une playlist
-        return new Promise<Disc>(resolve => {
-            return resolve(this.persistence.getDisc(discId));
-        })
-            .catch(resKO => {
-                console.error(`Error lors de la récupération du disque ${discId}:`, resKO || resKO.data);
-                if (continueConfirm) {
-                    continueConfirm = prompt('Veuillez ajouter la cuesheet ' + discId, discId) !== null;
-                }
-                return <Disc>null;
-            })
-            .then(disc => {
-                if (disc) {
-                    enrichDisc(disc, this);
+        const disc = await this.findDiscPersisted(discId);
+        if (disc) {
+            enrichDisc(disc, this);
 
-                    // Reprise des paramètres sauvegardés
-                    this.prefs.restoreDisc(disc);
+            // Reprise des paramètres sauvegardés
+            this.prefs.restoreDisc(disc);
 
-                    // Ajout dans le player
-                    this.addDisc(disc);
-                    return disc;
-                }
-            });
+            // Ajout dans le player
+            this.addDisc(disc);
+            return disc;
+        }
     }
 
     /**
@@ -1557,7 +1562,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
      * @param disc
      * @return {number} l'index dans player.discs où le disque a été inséré (ajout ou remplacement)
      */
-    addDisc(disc: Disc): number {
+    addDisc(disc: CueDisc): number {
         const discIndex = this.indexOf(disc);
         if (discIndex !== -1) {
             this.discs[discIndex] = disc;
@@ -1567,7 +1572,7 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         }
     }
 
-    reloadDisc(discId: string): Promise<Disc> {
+    reloadDisc(discId: string): Promise<CueDisc> {
         const disc = this.getDisc(discId);
         if (disc) {
             return this.loadDisc(disc.id);
@@ -1576,13 +1581,13 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         }
     }
 
-    getDisc(discId: string): Disc {
+    getDisc(discId: string): CueDisc {
         return this.discs.find(disc => disc.id === discId);
     }
 
-    indexOf(disc: Disc): number {
+    indexOf(disc: CueDisc): number {
         return this.discs
-            .map(disc => disc.id)
+            .map((disc: CueDisc) => disc.id)
             .indexOf(disc.id);
     }
 
@@ -1590,8 +1595,8 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         return this.currentCollectionNames.length ? this.currentCollectionNames : [DEFAULT_COLLECTION];
     }
 
-    loadDiscsFromCurrentCollections(): Promise<Disc[]> {
-        this.hidePlayer();
+    loadDiscsFromCurrentCollections(): Promise<CueDisc[]> {
+        showLoader();
         const currentCollectionNames = this.getCurrentCollectionNames();
 
         // On récupère la liste des disques de toutes les collections actives
@@ -1632,7 +1637,8 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         function scheduleNextCheckCurrentTime() {
             // on actualise qu'au prochain changement de seconde
             component.nextCheckCurrentTime = (1 - (component.player.getCurrentTime() % 1)) * 1000;
-            component.checkCurrentTimeTimeout = setTimeout(component.checkCurrentTime.bind(component), component.nextCheckCurrentTime); // boucle
+            component.checkCurrentTimeTimeout =
+                window.setTimeout(component.checkCurrentTime.bind(component), component.nextCheckCurrentTime); // boucle
         }
 
         // changement de secondes ?
@@ -1652,20 +1658,18 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         }
     }
 
-    onTrackEnded(event?) {
-        const scope = event ? event.currentScope : this;
-
-        if (scope.repeatMode === 'track') {
-            scope.seekToTrack();
-        } else if (scope.shuffle) {
-            scope.next();
+    onTrackEnded() {
+        if (this.repeatMode === 'track') {
+            this.seekToTrack();
+        } else if (this.shuffle) {
+            this.next(true);
         } else {
-            scope.checkCurrentTrack();
+            this.checkCurrentTrack();
         }
     }
 
 
-    toggleTracklist(tracklist, disc) {
+    toggleTracklist(tracklist: HTMLElement, disc: CueDisc) {
         const lastToggledTracklist = this.lastToggledTracklist;
         if (lastToggledTracklist !== null && lastToggledTracklist !== tracklist) {
             $(lastToggledTracklist).hide();
@@ -1685,21 +1689,14 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
     /**
      * L'heure actuelle
      * @param offset décalage en secondes
-     * @return {string} exemple "12:48"
+     * @return exemple "12:48"
      */
-    getTime(offset = 0) {
+    getTime(offset = 0): string {
         const d = new Date();
         if (offset) {
             d.setTime(d.getTime() + offset * 1000);
         }
         return d.toTimeString().substring(0, 5);
-    }
-
-    ngAfterViewInit(): void {
-        console.log('ngAfterViewInit');
-        if (this.prefs.isConnectedToGoogleDrive()) {
-            this.connectGoogleDrive();
-        }
     }
 
     ngOnDestroy(): void {
@@ -1718,6 +1715,127 @@ export class PlayerComponent implements OnInit, AfterViewInit, OnDestroy {
         }
         return state;
     }
+
+    protected async applyTrackFilter(filter: TrackFilter) {
+        this.trackFiltersDisabled = true;
+        try {
+            for (const disc of this.discs) {
+                for (const track of disc.tracks) {
+                    track.enabledByUser = filter.accepts(track);
+                }
+            }
+        } catch (e) {
+            this.error(e);
+        } finally {
+            this.trackFiltersDisabled = false;
+        }
+
+        this.checkIfCurrentTrackIsEnabled();
+    }
+
+    protected async toggleCurrentTrackFromFilter(filter: EditableTrackFilter) {
+        filter.toggle(this.currentTrack);
+    }
+
+    protected addCurrentTrackFilter() {
+        const hashes: TrackHash[] = [];
+        for (const disc of this.discs) {
+            for (const track of disc.tracks) {
+                if (track.enabledByUser) {
+                    hashes.push(HashTrackFilter.computeHash(track));
+                }
+            }
+        }
+        const filter = new HashTrackFilter(hashes);
+        this.addTrackFilter(filter);
+    }
+
+    protected async importTrackFilter() {
+        const filterJson = prompt(`Copier le JSON du HashTrackFilter`, await pasteFromClipboard(false));
+        if (!filterJson) {
+            return;
+        }
+
+        const filter = HashTrackFilter.fromJson(filterJson);
+        this.addTrackFilter(filter);
+        await this.applyTrackFilter(filter);
+    }
+
+    protected async exportEditableTrackFilters() {
+        for (const title in this.trackFilters) {
+            const trackFilter = this.trackFilters[title];
+            if (isEditableTrackFilter(trackFilter)) {
+                trackFilter.export(this.discService);
+            }
+        }
+    }
+
+    protected addTrackFilter(filter: TrackFilter) {
+        const filterName = `#${Object.keys(this.trackFilters).length + 1}`;
+        this.trackFilters[filterName] = filter;
+        console.log('Filtre ajouté', filter);
+    }
+
+    private checkIfCurrentTrackIsEnabled() {
+        if (!this.currentTrack.enabledByUser) {
+            this.next(true);
+        }
+    }
+
+    private error(e: Error) {
+        alert(`Erreur : ${e.message}`);
+    }
+
+    private tracksAlreadyMatched(previousTrack: Track, currentTrack: Track): boolean {
+        const previousTrackHash = hashTrack(previousTrack);
+        const currentTrackHash = hashTrack(currentTrack);
+        return this.eloLogService.includes(previousTrackHash, currentTrackHash);
+    }
+
+    private tracksAlreadyMatchedBased(currentTrack: Track): boolean {
+        const currentTrackHash = hashTrack(currentTrack);
+        return this.eloLogService.includes(this.baseTrackHash, currentTrackHash);
+    }
+
+    protected eloMatch(previousTrack: Track, currentTrack: Track) {
+        this.openEloMatch({
+            ad: previousTrack.disc.id,
+            at: String(previousTrack.number),
+            bd: currentTrack.disc.id,
+            bt: String(this.currentTrack.number),
+        });
+    }
+
+    protected openEloMatch(init: { ad: string, at: string, bd: string, bt: string }) {
+        const params = new URLSearchParams(init);
+        window.open(`test/elo-match?${params}`, '_blank');
+    }
+
+    protected setEloMatchBase(currentTrack: Track) {
+        this.baseTrackHash = hashTrack(currentTrack);
+    }
+
+    protected eloMatchBased(currentTrack: Track) {
+        const {discId: ad, trackNumber: at} = splitTrackHash(this.baseTrackHash);
+        this.openEloMatch({
+            ad,
+            at: String(at),
+            bd: currentTrack.disc.id,
+            bt: String(this.currentTrack.number),
+        });
+    }
+
+    protected eloStats(currentTrack: Track) {
+        const params = new URLSearchParams({
+            discId: currentTrack.disc.id,
+            trackNumber: String(this.currentTrack.number),
+        });
+        window.open(`test/track-elo-stats?${params}`, '_blank');
+    }
+
+    protected readonly isEditableTrackFilter = isEditableTrackFilter;
+    protected readonly Track = Track;
+    protected readonly hashTrack = hashTrack;
 }
 
 interface State {
@@ -1725,7 +1843,7 @@ interface State {
 }
 
 // TODO à déplacer dans yt-helper
-function getYouTubeStartSeconds(track, time = track.startSeconds) {
+function getYouTubeStartSeconds(track: Track, time = track.startSeconds) {
     const file = track.file;
     const multiTrack = file.tracks.length > 1;
     let start = multiTrack ? Math.floor(time) : time; // YouTube n'accèpte que des entiers, on met undefined si !multitrack et pas de time
@@ -1739,11 +1857,12 @@ function getYouTubeStartSeconds(track, time = track.startSeconds) {
 }
 
 /**
+ * @param idOrUrl
  * @param promptMessage message à afficher si on doit demander d'entrer une valeur pour idOrUrl
  * @param urlParam nom du paramètre contenant l'id à récupérer dans le cas d'une URL passée en argument
  * @return l'id à partir d'un ID ou d'une URL
  */
-function getIdOrUrl(idOrUrl, promptMessage, urlParam) {
+function getIdOrUrl(idOrUrl: string, promptMessage: string, urlParam: string) {
     idOrUrl = idOrUrl || prompt(promptMessage);
     if (!idOrUrl) {
         return undefined;
@@ -1760,13 +1879,7 @@ function getIdOrUrl(idOrUrl, promptMessage, urlParam) {
     }
 }
 
-function openInNewTab(url) {
-    const win = window.open(url, '_blank');
-    win.focus();
-    return win;
-}
-
-function enrichDisc(disc, player: PlayerComponent) {
+function enrichDisc(disc: CueDisc, player: PlayerComponent) {
 
     disc.player = player;
 
