@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { YoutubeTrackPlayerComponent } from './youtube-track-player.component';
+import {providers as appProviders} from '../../app.module';
 
 describe('YoutubeTrackPlayerComponent', () => {
   let component: YoutubeTrackPlayerComponent;
@@ -8,6 +9,7 @@ describe('YoutubeTrackPlayerComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+            providers: appProviders,
       imports: [YoutubeTrackPlayerComponent]
     })
     .compileComponents();

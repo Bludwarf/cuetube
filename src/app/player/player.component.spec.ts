@@ -1,11 +1,15 @@
+import {provideRouter, RouterOutlet} from '@angular/router';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {provideHttpClient} from '@angular/common/http';
 
 import {PlayerComponent} from './player.component';
 import {AppComponent} from '../app.component';
 import {SliderComponent} from '../slider/slider.component';
-import {RouterTestingModule} from '@angular/router/testing';
 import {PlayerCollectionsComponent} from '../player-collections/player-collections.component';
-import {imports, providers} from '../app.module';
+import {GoogleDriveButtonComponent} from '../google-drive/google-drive-button/google-drive-button.component';
+import {GapiClientService} from '../gapi-client.service';
+import {LocalStoragePrefsService} from '../local-storage-prefs.service';
+import {imports} from '../app.module';
 
 describe('PlayerComponent', () => {
     let component: PlayerComponent;
@@ -19,11 +23,18 @@ describe('PlayerComponent', () => {
                 SliderComponent
       ],
       imports: [
-        RouterTestingModule,
+          RouterOutlet,
+
         PlayerCollectionsComponent,
+        GoogleDriveButtonComponent,
                 ...imports
             ],
-            providers
+            providers: [
+                provideHttpClient(),
+                provideRouter([]),
+                GapiClientService,
+                LocalStoragePrefsService,
+            ]
         })
             .compileComponents();
     }));

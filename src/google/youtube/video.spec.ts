@@ -34,17 +34,17 @@ describe(`YouTubeVideo`, () => {
 
     it(`url`, () => {
         const video = new TestYouTubeVideo(MINECRAFT_ID);
-        expect(video.url).toBe(MINECRAFT_URL);
+        expect(video.url.toString()).toBe(MINECRAFT_URL);
     });
 
     it(`icon`, () => {
         const video = new TestYouTubeVideo(MINECRAFT_ID);
-        expect(video.icon).toBe(`https://img.youtube.com/vi/Dg0IjOzopYU/default.jpg`);
+        expect(video.icon.toString()).toBe(`https://img.youtube.com/vi/Dg0IjOzopYU/default.jpg`);
     });
 
     it(`background`, () => {
         const video = new TestYouTubeVideo(MINECRAFT_ID);
-        expect(video.background).toBe(`https://img.youtube.com/vi/Dg0IjOzopYU/hqdefault.jpg`);
+        expect(video.background.toString()).toBe(`https://img.youtube.com/vi/Dg0IjOzopYU/hqdefault.jpg`);
     });
 
 });

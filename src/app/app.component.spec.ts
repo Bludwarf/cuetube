@@ -1,3 +1,4 @@
+import {RouterOutlet} from '@angular/router';
 import {TestBed, waitForAsync} from '@angular/core/testing';
 import {AppComponent} from './app.component';
 import {PlayerComponent} from './player/player.component';
@@ -5,24 +6,20 @@ import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 import {BrowserModule} from '@angular/platform-browser';
 import {FormsModule} from '@angular/forms';
 import {GapiClientService} from './gapi-client.service';
-import {RouterTestingModule} from '@angular/router/testing';
 import {SliderComponent} from './slider/slider.component';
 import {PlayerCollectionsComponent} from './player-collections/player-collections.component';
 import { MatIconModule } from '@angular/material/icon';
+import {providers as appProviders} from './app.module';
 
 describe('AppComponent', () => {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-    declarations: [
-        AppComponent,
-        PlayerComponent,
-        SliderComponent,
-        PlayerCollectionsComponent
-    ],
-    imports: [BrowserModule,
+    declarations: [AppComponent, PlayerComponent, SliderComponent],
+    imports: [
+        RouterOutlet,BrowserModule,
         FormsModule,
-        RouterTestingModule,
-        MatIconModule],
+
+        MatIconModule, PlayerCollectionsComponent],
     providers: [
         GapiClientService,
         provideHttpClient(withInterceptorsFromDi())

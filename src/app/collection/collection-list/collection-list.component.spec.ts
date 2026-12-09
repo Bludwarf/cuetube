@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { CollectionListComponent } from './collection-list.component';
+import {providers as appProviders} from '../../app.module';
 
 describe('CollectionListComponent', () => {
   let component: CollectionListComponent;
@@ -8,6 +9,7 @@ describe('CollectionListComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+            providers: appProviders,
       imports: [CollectionListComponent]
     })
     .compileComponents();

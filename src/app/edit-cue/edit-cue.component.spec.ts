@@ -1,3 +1,4 @@
+import {RouterOutlet} from '@angular/router';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 
 import {EditCueComponent} from './edit-cue.component';
@@ -5,11 +6,11 @@ import {AppComponent} from '../app.component';
 import {BrowserModule} from '@angular/platform-browser';
 import {provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
 import {FormsModule} from '@angular/forms';
-import {RouterTestingModule} from '@angular/router/testing';
 import {PlayerCollectionsComponent} from '../player-collections/player-collections.component';
 import {EditCueFileComponent} from '../edit-cue-file/edit-cue-file.component';
 import {MatIconModule} from '@angular/material/icon';
 import {PROVIDER_SPIES} from '../../utils/test-utils';
+import {providers as appProviders} from '../app.module';
 
 describe('EditCueComponent', () => {
     let component: EditCueComponent;
@@ -20,13 +21,14 @@ describe('EditCueComponent', () => {
             declarations: [
                 AppComponent,
                 EditCueComponent,
-                EditCueFileComponent,
-                PlayerCollectionsComponent
+                EditCueFileComponent
             ],
-            imports: [BrowserModule,
+            imports: [
+                RouterOutlet,BrowserModule,
                 FormsModule,
-                RouterTestingModule,
-                MatIconModule],
+
+                MatIconModule,
+                PlayerCollectionsComponent],
             providers: [
                 provideHttpClient(withInterceptorsFromDi()),
                 PROVIDER_SPIES.GapiClientService,

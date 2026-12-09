@@ -1700,7 +1700,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
     }
 
     ngOnDestroy(): void {
-        this.locationSubscription.unsubscribe();
+        this.locationSubscription?.unsubscribe();
     }
 
     /**

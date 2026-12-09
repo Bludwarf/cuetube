@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { PageWithJukeboxComponent } from './page-with-jukebox.component';
+import {providers as appProviders} from '../app.module';
 
 describe('PageWithPlayerComponent', () => {
   let component: PageWithJukeboxComponent;
@@ -8,6 +9,7 @@ describe('PageWithPlayerComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
+            providers: appProviders,
       imports: [PageWithJukeboxComponent]
     })
     .compileComponents();
