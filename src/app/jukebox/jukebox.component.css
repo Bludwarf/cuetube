@@ -1,0 +1,34 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+}
+
+.track-controls {
+    display: flex;
+    gap: 0.25em;
+    justify-content: center;
+
+    button {
+        position: relative;
+
+        &.inactive {
+            color: grey;
+        }
+
+        & .glyphicon {
+            margin: 0;
+            vertical-align: ideographic;
+        }
+
+        .badge {
+            position: absolute;
+            --button-height: 32px;
+            --border-width: 1px;
+            top: calc(var(--button-height) - var(--border-width)); /* Ne marche pas avec bottom */
+            right: var(--border-width);
+        }
+
+    }
+
+}

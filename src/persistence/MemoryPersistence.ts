@@ -1,68 +1,47 @@
 import {Persistence, SyncState} from '../persistence';
-import {Disc} from '../disc';
-import { HttpClient } from '@angular/common/http';
-import {Collection} from '../Collection';
+import {Injectable} from '@angular/core';
+import {DiscDto} from '../app/disc/disc';
+import {CollectionDto} from '../app/collection/collection.service';
 
+@Injectable({providedIn: 'root'})
 export class MemoryPersistence extends Persistence {
 
-  public static readonly TITLE = 'Memory';
+    public static readonly TITLE = 'Memory';
 
-  collections: { [index: string]: Collection } = {};
-  discs: { [index: string]: Disc } = {};
-  private syncState = new SyncState();
+    private discsById: Record<string, DiscDto> = {};
+    private collections: CollectionDto[] = [];
 
-  constructor($http: HttpClient) {
-    super($http);
-  }
+    get title(): string {
+        return MemoryPersistence.TITLE;
+    }
 
-  get title(): string {
-    return MemoryPersistence.TITLE;
-  }
+    get connectedToGoogleDrive(): boolean {
+        return false;
+    }
 
-  postCollection(collection: Collection): Promise<Collection> {
-    this.collections[collection.name] = collection;
-    return Promise.resolve(collection);
-  }
+    protected async loadSyncState(): Promise<SyncState> {
+        return new SyncState();
+    }
 
-  protected async _deleteCollection(collectionName: string): Promise<void> {
-    delete this.collections[collectionName];
-  }
+    public async saveSyncState(): Promise<void> {
+        // Rien à faire en mémoire
+    }
 
-  getCollection(collectionName: string): Promise<Collection> {
-    return Promise.resolve(this.collections[collectionName] || new Collection(collectionName));
-  }
+    async getDiscs(): Promise<Record<string, DiscDto>> {
+        return this.discsById;
+    }
 
-  setCollectionNames(collectionsNames: string[]): Promise<string[]> {
-    return Promise.all(collectionsNames.map(collectionName => {
-      const collection = new Collection(collectionName);
-      return this.saveCollection(collection);
-    })).then(res => collectionsNames);
-  }
+    async postDiscs(jsonDiscs: Record<string, DiscDto>): Promise<void> {
+        this.discsById = jsonDiscs;
+        await this.updateSyncState(jsonDiscs);
+    }
 
-  getCollectionNames(): Promise<string[]> {
-    return Promise.resolve(Object.keys(this.collections));
-  }
+    async getCollections(): Promise<CollectionDto[]> {
+        return this.collections;
+    }
 
-  getDiscIds(): Promise<string[]> {
-    return Promise.resolve(Object.keys(this.discs));
-  }
-
-  postDisc(discId: string, disc): Promise<Disc> {
-    this.discs[discId] = disc;
-    return Promise.resolve(disc);
-  }
-
-  getDisc(discId: string): Promise<Disc> {
-    return Promise.resolve(this.discs[discId]);
-  }
-
-  protected loadSyncState(): Promise<SyncState> {
-    return Promise.resolve(this.syncState);
-  }
-
-  public async saveSyncState(): Promise<SyncState> {
-    console.log(`syncState "sauvegardé" : ${JSON.stringify(this.syncState, null, 4)}`);
-    return this.syncState;
-  }
-
+    async postCollections(collections: CollectionDto[]): Promise<void> {
+        this.collections = collections;
+        await this.updateSyncState(undefined, collections);
+    }
 }

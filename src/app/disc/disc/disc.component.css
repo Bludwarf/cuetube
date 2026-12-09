@@ -1,0 +1,80 @@
+
+.disc {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+
+    &.active h2 {
+        color: var(--active-color);
+    }
+
+    .disc-header {
+        text-align: center;
+
+        h2 {
+            margin-top: 0;
+            font-size: 1.5em;
+        }
+
+    }
+
+    .cover {
+        aspect-ratio: 1;
+        border-radius: 1em;
+        border: 0.25em solid black;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: cover;
+        display: flex;
+        flex-direction: column;
+        overflow: auto;
+    }
+
+    .tracklist {
+        flex: 1;
+        overflow: auto;
+        margin-inline: 0.5em;
+        margin-bottom: 0.5em; /* cf border-redius du parent */
+    }
+
+    .disc-buttons-line {
+        display: flex;
+        flex-direction: row;
+        justify-content: right;
+        gap: 0.25em;
+    }
+}
+
+img {
+    height: 90px;
+    aspect-ratio: 1;
+    border-radius: 0.5em;
+    object-fit: cover;
+}
+
+input[type="checkbox"] {
+    height: 2em;
+    aspect-ratio: 1;
+}
+
+.track {
+    cursor: pointer;
+
+    &.active {
+        font-weight: bold;
+        color: var(--active-color);
+    }
+
+    .name {
+        background: black;
+        vertical-align: center;
+        margin-left: 0.5em;
+        padding: 0.5em;
+        box-shadow: 0.1em 0.1em 1em black;
+        border-radius: 0.5em;
+    }
+}
+
+.active-color {
+    color: var(--active-color);
+}

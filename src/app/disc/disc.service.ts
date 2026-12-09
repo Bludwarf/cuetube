@@ -1,0 +1,95 @@
+import {inject, Injectable} from '@angular/core';
+import {Disc, DiscDto, discFromDto, discToDto} from './disc';
+import {NotFoundError} from '../../persistence';
+import {downloadFile} from '../../utils/file-utils';
+import {mapToJson, mapValues} from '../../utils/map-utils';
+import {PersistenceService} from '../persistence/persistence.service';
+import {PersistedService} from '../persistence/persisted-service';
+import {InternetArchiveService} from '../internet-archive/internet-archive.service';
+
+@Injectable({providedIn: 'root'})
+export class DiscService implements PersistedService {
+
+    private discsById: Map<string, Disc>;
+    private persistenceService = inject(PersistenceService);
+    private internetArchiveService = inject(InternetArchiveService);
+
+    // Lancé uniquement au démarrage de l'appli
+    async load(): Promise<void> {
+        const persistence = this.persistenceService.getCurrentPersistence();
+        const discDtosById = await persistence.getDiscs();
+
+        if (this.discsById) {
+            throw new Error(`load avec que déjà load`);
+        }
+        this.discsById = new Map();
+        for (const discId in discDtosById) {
+            const disc = discFromDto(discDtosById[discId]);
+            this.internetArchiveService.initDefaultMappings(disc.id, disc);
+            this.discsById.set(disc.id, disc);
+        }
+    }
+
+    getDisc(id: string, askToCreate = false): Disc {
+        if (!this.discsById.has(id)) {
+            if (askToCreate) {
+                const title = prompt(`Le disque ${id} n'existe pas. Saisis son titre pour le créer.`, id);
+                if (title) {
+                    const disc = new Disc(id, title);
+                    this.discsById.set(id, disc);
+                    return disc;
+                }
+            }
+            throw new NotFoundError(`Disque ${id} introuvable`);
+        }
+        return this.discsById.get(id);
+    }
+
+    getDiscIds(): string[] {
+        return [...this.discsById.keys()];
+    }
+
+    setDisc(discId: string, disc: Disc) {
+        if (!discId) {
+            throw new Error(`discId obligatoire`);
+        }
+        disc.id = discId;
+        this.discsById.set(discId, disc);
+    }
+
+    /** @return l'id du 1er disque dont une piste est mappée à cette vidéo YouTube */
+    getDiscIdByYouTubeVideoId(videoId: string): string | undefined {
+        for (const disc of this.discsById.values()) {
+            for (const track of disc.tracks) {
+                if (track.yt?.video.id === videoId) {
+                    return disc.id;
+                }
+            }
+        }
+        return undefined;
+    }
+
+    async save() {
+        const persistence = this.persistenceService.getCurrentPersistence();
+        const jsonDiscs = mapValues(this.discsById, disc => discToDto(disc));
+        await persistence.postDiscs(jsonDiscs);
+    }
+
+    export() {
+        downloadFile('discs.json', mapToJson(this.discsById, disc => discToDto(disc)));
+    }
+
+    changeDiscId(discId: string, newDiscId: string) {
+        const disc = this.discsById.get(discId);
+        if (!disc) {
+            throw new Error(`Aucun disque à l'ID ${discId}`);
+        }
+        disc.id = newDiscId;
+        this.discsById.set(newDiscId, disc);
+        this.removeDisc(discId);
+    }
+
+    removeDisc(discId: string) {
+        this.discsById.delete(discId);
+    }
+}

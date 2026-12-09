@@ -13,12 +13,14 @@ declare module cuesheet {
         rem: string[];
 
         getCurrentFile(): File;
+
         getCurrentTrack(): Track;
+
         newFile(): CueSheet;
 
         /**
          * Ne pas utiliser si on souhaite ajouter une piste dans un fichier qui n'est pas le fichier courant (getCurrentFile).
-         * Dans ce cas, utiliser plutôt Disc.File.newTrack
+         * Dans ce cas, utiliser plutôt CueDisc.File.newTrack
          */
         newTrack(number?: number, type?: string): CueSheet;
     }

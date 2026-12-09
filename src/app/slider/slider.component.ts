@@ -9,14 +9,15 @@ import {PlayerComponent} from '../player/player.component';
 })
 export class SliderComponent implements OnInit {
 
-  @Input() player: PlayerComponent;
-  value;
-  min;
-  max;
+    @Input() player: PlayerComponent;
+    value: number;
+    min: number;
+    max: number;
 
-  constructor() { }
+    constructor() {
+    }
 
-  ngOnInit() {
-  }
+    ngOnInit() {
+    }
 
 }

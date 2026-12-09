@@ -1,0 +1,133 @@
+<div id="ctrl">
+    <form class="form-horizontal" [formGroup]="formGroup">
+        <h1>{{ formGroup.value.title }}</h1>
+        <div class="form-group">
+            <div class="form-group">
+                <label class="col-sm-2 control-label" for="title">Titre</label>
+                <div class="col-sm-10">
+                    <input id="title" type="text" name="title" class="title form-control" formControlName="title"
+                           placeholder="Titre du disque"/>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-2 control-label" for="performer">performer</label>
+                <div class="col-sm-10">
+                    <input id="performer" type="text" name="performer" class="form-control"
+                           formControlName="performer"
+                           placeholder="Interprète du disque"/>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-2 control-label" for="date">date</label>
+                <div class="col-sm-10">
+                    <input id="date" type="text" name="date" class="date form-control" formControlName="date"
+                           placeholder="Année du parution du disque" size="4"/>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-2 control-label" for="date">Icône</label>
+                <div class="col-sm-10">
+                    <input id="icon" type="text" name="icon" class="form-control" formControlName="icon"
+                           placeholder="Icône du disque"/>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-2 control-label" for="date">Pochette</label>
+                <div class="col-sm-10">
+                    <input id="cover" type="text" name="cover" class="form-control" formControlName="cover"
+                           placeholder="Pochette du disque"/>
+                </div>
+            </div>
+        </div>
+        <button class="save btn btn-primary" type="submit" style="margin-bottom: 1em;" (click)="save()">
+            Sauvegarder
+        </button>
+
+        <button class="btn btn-primary" (click)="importTracksFromMusicBrainz()">
+            Importer depuis MusicBrainz
+        </button>
+
+        <button class="btn btn-primary" (click)="eraseInTitles()">
+            Effacer dans les titres
+        </button>
+
+        <button class="btn btn-primary" (click)="importTrackMappingsFromInternetArchive()">
+            Importer depuis Internet Archive
+        </button>
+
+        <div class="form-inline tracks">
+            @for (trackGroup of formGroup.controls.tracks.controls; track trackGroup; let trackIndex = $index) {
+                <fieldset class="track" [formGroup]="trackGroup" [class.invalid]="trackGroup.invalid">
+                    <mat-icon>audiotrack</mat-icon>
+
+                    {{ trackIndex + 1 }}.
+                    <input type="text" class="form-control title"
+                           placeholder="Titre de la piste"
+                           formControlName="title"/>
+                    <button mat-icon-button color="warn"
+                            title="Supprimer cette piste">
+                        <mat-icon aria-label="Delete">delete</mat-icon>
+                    </button>
+
+                    @let iaTrack = getIATrack(trackIndex);
+                    @let ytTrack = getYTTrack(trackIndex);
+
+                    @if (iaTrack) {
+                        <ng-container [formGroup]="iaTrack">
+                            <input formControlName="folder" placeholder="dossier"/>
+                            <input formControlName="file" placeholder="fichier"/>
+                            <button mat-icon-button color="warn" title="Supprimer ce mapping"
+                                    (click)="deleteIATrack(trackIndex)">
+                                <mat-icon aria-label="Delete">delete</mat-icon>
+                            </button>
+                        </ng-container>
+                    } @else if (ytTrack) {
+                        <ng-container [formGroup]="ytTrack">
+                            <input formControlName="videoId" placeholder="v"/>
+
+                            @let videoId = ytTrack.controls.videoId.value;
+                            @if (videoId) {
+                                <img src="{{YouTubeVideo.getIcon(videoId)}}" alt="Pochette de l'album"/>
+                                <input type="number" formControlName="startSeconds" placeholder="t" size="4"/>
+                            }
+
+                            <button mat-icon-button color="warn" title="Supprimer ce mapping"
+                                    (click)="deleteYTTrack(trackIndex)">
+                                <mat-icon aria-label="Delete">delete</mat-icon>
+                            </button>
+                        </ng-container>
+                    } @else {
+                        Ajouter mapping :
+                        <button class="btn btn-default" (click)="addIATrack(trackIndex)">
+                            Internet Archive
+                        </button>
+                        <button class="btn btn-default" (click)="addYTTrack(trackIndex)">
+                            YouTube
+                        </button>
+                    }
+
+                </fieldset>
+            }
+
+            <!-- TODO : pouvoir insérer une piste après n'importe quelle piste (et pas seulement la dernière -->
+            <button mat-icon-button color="primary" (click)="addTrack()"
+                    title="Ajouter une piste">
+                <mat-icon aria-label="Add">library_add</mat-icon>
+            </button>
+
+        </div>
+
+    </form>
+
+    <form class="form-horizontal">
+        <button class="save btn btn-primary" type="submit" style="margin-top: 1em;" (click)="save()">
+            Sauvegarder
+        </button>
+        <button class="btn btn-primary" type="submit" (click)="export()">
+            Exporter
+        </button>
+        <button class="btn btn-primary" routerLink="..">
+            Retour
+        </button>
+    </form>
+</div>

@@ -1,10 +1,10 @@
 import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
-import {Disc} from '../../disc';
+import {CueDisc} from '../../cue-disc';
 import {yth} from '../../yt-helper';
 import {LocalStoragePrefsService} from '../local-storage-prefs.service';
 import {EditCueComponent} from '../edit-cue/edit-cue.component';
 import $ from 'jquery';
-import Track = Disc.Track;
+import Track = CueDisc.Track;
 
 @Component({
     selector: 'app-edit-cue-file',
@@ -14,9 +14,9 @@ import Track = Disc.Track;
 })
 export class EditCueFileComponent implements OnInit {
 
-    @Input() file: Disc.File;
+    @Input() file: CueDisc.File;
     @Input() parent: EditCueComponent;
-    @Output() fileRemove = new EventEmitter<Disc.File>();
+    @Output() fileRemove = new EventEmitter<CueDisc.File>();
 
     constructor(public prefs: LocalStoragePrefsService) {
     }
@@ -47,7 +47,7 @@ export class EditCueFileComponent implements OnInit {
         this.parent.removedTracks.push(track);
     }
 
-    removeFile(file: Disc.File) {
+    removeFile(file: CueDisc.File) {
         this.fileRemove.emit(file);
     }
 

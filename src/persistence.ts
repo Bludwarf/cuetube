@@ -1,65 +1,33 @@
 import * as _ from 'underscore';
-import {Disc} from './disc';
-import {CuePrinter} from './CuePrinter';
-import {HttpClient} from '@angular/common/http';
-import {Collection} from './Collection';
 import {md5} from './md5';
 import {cloneWithout} from './json-utils';
+import {DiscDto} from './app/disc/disc';
+import {CollectionDto} from './app/collection/collection.service';
 
+// TODO ce serait mieux d'afficher des notifs quand une action longue est terminée, comme supprimer ou ajouter un disque ou une collection
 export abstract class Persistence {
 
-    static DEFAULT_COLLECTION = '_default_';
+    private syncState: SyncState;
 
-    private _syncState: SyncState;
-
-    public getSyncState(): Promise<SyncState> {
-        return Promise.resolve(this._syncState)
-            .then(existingSyncState => {
-                if (!existingSyncState) {
-                    // Chargement de l'état de synchro si pas encore fait
-                    return this.loadSyncState()
-                        .catch(e => {
-                            console.warn('Impossible de charger le syncState : on le reconstruit...', e);
-                            return this.buildSyncState();
-                        })
-                        .then(loadedSyncState => {
-                            // Quelqu'un a peut-être déjà initialisé _syncState ?
-                            if (!this._syncState) {
-                                this._syncState = loadedSyncState;
-                            }
-                            return this._syncState;
-                        });
-                }
-                return existingSyncState;
-            });
+    public async getSyncState(): Promise<SyncState> {
+        if (!this.syncState) {
+            // Chargement de l'état de synchro si pas encore fait
+            try {
+                console.log(`Chargement de l'état de la synchro...`);
+                const loadedSyncState = await this.loadSyncState();
+                console.log(`État de la synchro chargé`, loadedSyncState);
+                this.syncState = loadedSyncState;
+            } catch (e) {
+                console.warn(`Impossible de charger l'état de la synchro : on part d'un état vide...`, e);
+                this.syncState = new SyncState();
+            }
+        }
+        return this.syncState;
     }
 
-    /**
-     * Construit pour la fois 1ère l'état de synchro s'il n'a jamais été calculé
-     * @return {Promise<SyncState>}
-     */
-    private buildSyncState(): Promise<SyncState> {
-        // On doit chercher toutes les collections et tous les disques
-        return Promise.all([
-            this.getAllCollectionsByNames(),
-            this.getAllDiscs()
-        ])
-            .catch(e => {
-                console.error('Erreur lors du buildSyncState', e);
-                throw e;
-            })
-            .then(res => {
-                const [collectionsByNames, discs] = res;
-                const syncState = new SyncState();
-                _.each(collectionsByNames, collection => syncState.collections.push(collection));
-                _.each(discs, disc => syncState.discs.push(disc));
-                return syncState;
-            });
-    }
+    public abstract saveSyncState(syncState: SyncState): Promise<void>;
 
-    public abstract saveSyncState(): Promise<SyncState>;
-
-    protected constructor(public $http: HttpClient) {
+    constructor() {
     }
 
     /**
@@ -71,413 +39,49 @@ export abstract class Persistence {
     /**
      * @return {Promise<boolean>} true si init OK, false sinon
      */
-    public init(_params: any): Promise<boolean> {
-        return Promise.resolve(true);
+    public async init(): Promise<boolean> {
+        return true;
     }
 
-    public abstract getCollectionNames(): Promise<string[]>;
+    abstract get connectedToGoogleDrive(): boolean;
 
-    public abstract getDiscIds(): Promise<string[]>;
-
-    /**
-     *
-     * @param {string[]} collectionsNames
-     * @return {Promise<string[]>} ne doit pas ressortir la collection '_default_'
-     */
-    public abstract setCollectionNames(collectionsNames: string[]): Promise<string[]>;
-
-    /**
-     * @param collectionName
-     * @return la collection portant ce nom ou une nouvelle si la collection n'existe pas encore
-     */
-    public abstract getCollection(collectionName: string): Promise<Collection>;
-
-    public getCollectionByNames(collectionsNames: string[]): Promise<{ [key: string]: Collection }> {
-        return Promise.all(collectionsNames.map(name => this.getCollection(name))).then(results => {
-            // conversion array => map
-            return results.reduce((map, collection) => {
-                if (collection) {
-                    map[collection.name] = collection;
-                } else {
-                    console.error(`getCollectionByNames("${collectionsNames}") : collection inconnue`);
-                }
-                return map;
-            }, {});
-        });
+    async getCollections(): Promise<CollectionDto[]> {
+        console.error(`Pas encore implémenté`);
+        return [];
     }
 
-    public saveCollection(collection: Collection): Promise<Collection> {
-        return this.postCollection(collection).then(savedCollection => {
-            return this.getSyncState().then(syncState => {
-                syncState.collections.push(savedCollection);
-                return savedCollection;
-            }).then(savedCollection2 => {
-                // TODO ajout d'un débrayage en cas de batch save
-                console.log('Sauvegarde de l\'état de la synchro...');
-                return this.saveSyncState().then(() => {
-                    console.log('Sauvegarde de l\'état de la synchro OK');
-                    return savedCollection2;
-                });
-            });
-        });
+    async postCollections(collections: CollectionDto[]): Promise<void> {
+        throw new Error(`non implémenté`);
     }
 
-    protected abstract postCollection(collection: Collection): Promise<Collection>;
-
-    public deleteCollection(collectionName: string): Promise<void> {
-        return this._deleteCollection(collectionName).then(() => {
-            return this.getSyncState().then(syncState => {
-                syncState.collections.removeById(collectionName);
-            }).then(() => {
-                // TODO ajout d'un débrayage en cas de batch save
-                console.log('Sauvegarde de l\'état de la synchro...');
-                return this.saveSyncState().then(() => {
-                    console.log('Sauvegarde de l\'état de la synchro OK');
-                });
-            });
-        });
+    async getDiscs(): Promise<Record<string, DiscDto>> {
+        console.error(`Pas encore implémenté`);
+        return {};
     }
 
-    protected abstract _deleteCollection(collectionName: string): Promise<void>;
-
-    saveCollections(collections: Collection[]): Promise<Collection[]> {
-        return Promise.all(collections.map(collection => this.saveCollection(collection)));
-    }
-
-    public async getCollectionDiscIds(collectionName: string): Promise<string[]> {
-        if (!collectionName) {
-            collectionName = Persistence.DEFAULT_COLLECTION;
-        }
-        let collection: Collection = await this.getCollection(collectionName);
-        if (!collection) {
-            collection = new Collection(collectionName);
-            await this.saveCollection(collection);
-        }
-        return collection.discIds;
+    async postDiscs(jsonDiscs: Record<string, DiscDto>): Promise<void> {
+        throw new Error(`non implémenté`);
     }
 
     /**
-     * @param {string} collectionName
-     * @param {string[]} discIds id des disques présents dans cette collection, annule et remplace les précédents
-     * @return {Promise<string[]>}
+     * Met à jour l'état de synchro avec les DTOs sauvegardés, puis sauvegarde le syncState
      */
-    public saveCollectionDiscIds(collectionName: string, discIds: string[]): Promise<string[]> {
-        if (!collectionName) {
-            collectionName = Persistence.DEFAULT_COLLECTION;
-        }
-        return this.getCollection(collectionName).then(collection => {
-            if (!collection) {
-                collection = new Collection(collectionName);
+    protected async updateSyncState(discs?: Record<string, DiscDto>, collections?: CollectionDto[]): Promise<void> {
+        const syncState = await this.getSyncState();
+        if (discs) {
+            for (const discId in discs) {
+                syncState.discs.push(discs[discId]);
             }
-            return collection;
-        }).then(collection => {
-            collection.discIds = discIds;
-            return this.saveCollection(collection);
-        }).then(collection => collection.discIds);
+        }
+        if (collections) {
+            for (const collectionDto of collections) {
+                syncState.collections.push(collectionDto);
+            }
+        }
+        await this.saveSyncState(syncState);
     }
 
-    public async newCollection(collectionName: string): Promise<Collection> {
-        const collection = new Collection(collectionName);
-        collection.discIds = [];
-        return this.saveCollection(collection);
-    }
-
-    public abstract getDisc(discId: string): Promise<Disc>;
-
-    public getDiscs(discIds: string[]): Promise<Disc[]> {
-        return Promise.all(discIds.map(discId => this.getDisc(discId)));
-    }
-
-    public saveDisc(discId: string, disc: Disc): Promise<Disc> {
-        return this.postDisc(discId, disc).then(savedDisc => {
-            return this.getSyncState().then(syncState => {
-                syncState.discs.push(savedDisc);
-                return savedDisc;
-            }).then(savedDisc2 => {
-                // TODO ajout d'un débrayage en cas de batch save
-                console.log('Sauvegarde de l\'état de la synchro...');
-                return this.saveSyncState().then(() => {
-                    console.log('Sauvegarde de l\'état de la synchro OK');
-                    return savedDisc2;
-                });
-            });
-        });
-    }
-
-    protected abstract postDisc(discId: string, disc: Disc): Promise<Disc>;
-
-    public getVideo(videoId: string, GOOGLE_KEY: string): Promise<GoogleApiYouTubeVideoResource> {
-        return new Promise((resolve, reject) => {
-            // TODO : à mettre dans ytparser plutôt non ?
-            this.$http.get<GoogleApiYouTubePageInfo<GoogleApiYouTubeVideoResource>>('https://www.googleapis.com/youtube/v3/videos', {
-                params: {
-                    key: GOOGLE_KEY,
-                    part: 'snippet,contentDetails', // 'contentDetails', // contentDetails => durée
-                    id: videoId,
-                    maxResults: '1'
-                }
-            }).toPromise()
-                // conversion success(data) -> then(res) {data = res.data}
-                // conversion error(data) -> catch(res) {data = res.data}
-                .then(res => {
-                    // const data = res.data; // AngularJS
-                    const data = res; // Angular5
-                    if (!data.items || data.items.length !== 1) {
-                        return reject(new Error('Items not found for videoId ' + videoId));
-                    }
-                    resolve(data.items[0]);
-                }, resKO => {
-                    reject(resKO.data);
-                });
-        });
-    }
-
-    /**
-     * @param jsonCuesheet {*} un objet JSON contenant la cuesheet à créér
-     */
-    protected createDisc(discId: string, jsonCuesheet: any): Disc {
-        const cue = new cuesheet.CueSheet();
-        _.extend(cue, jsonCuesheet);
-
-        const disc = new Disc(cue);
-        disc.id = discId;
-        return disc;
-    }
-
-    public getPlaylistItems(playlistId: string, GOOGLE_KEY: string): Promise<GoogleApiYouTubePlaylistItemResource[]> {
-        return new Promise((resolve, reject) => {
-            // TODO : à mettre dans ytparser plutôt non ?
-            this.$http.get<GoogleApiYouTubePaginationInfo<GoogleApiYouTubePlaylistItemResource>>(
-                'https://www.googleapis.com/youtube/v3/playlistItems', {
-                    params: {
-                        key: GOOGLE_KEY,
-                        part: 'snippet', // 'contentDetails',
-                        playlistId: playlistId,
-                        maxResults: '50' // TODO : YouTube n'autorise pas plus que 50
-                    }
-                }).toPromise()
-                // conversion success(data) -> then(res) {data = res.data}
-                .then(res => {
-                    // const data: any = res.data; // AngularJS
-                    const data = res; // Angular5
-                    if (data.pageInfo && data.pageInfo.totalResults > data.pageInfo.resultsPerPage) {
-                        return reject(new Error('Too much results (> 50)'));
-                    }
-                    // resolve(data); // AngularJS
-                    resolve(data.items); // Angular5
-                }, res => {
-                    reject(res.data);
-                });
-        });
-    }
-
-    /**
-     * Fusionne la persistence src avec la persistence actuelle. À la fin les deux persistence sont égales.
-     * @param {Persistence} src persistence à intégrer dans la courante
-     * @return {Promise<boolean>} true si la persistence actuelle a été modifiée suite au sync
-     */
-    public async sync(src: Persistence): Promise<SyncResult> {
-
-        console.group('Synchro entre deux persistances en cours');
-        const syncResult = new SyncResult();
-        let thisSyncState: SyncState, srcSyncState: SyncState;
-
-        // Synchro des collections
-        return Promise.all([this.getSyncState(), src.getSyncState()])
-            .then(syncStates => {
-                [thisSyncState, srcSyncState] = syncStates;
-                return syncStates;
-            })
-            .then(() => {
-                const thisCollectionNames = _.keys(thisSyncState.collections.elementsById);
-                const srcCollectionNames = _.keys(srcSyncState.collections.elementsById);
-                return [thisCollectionNames, srcCollectionNames];
-            })
-            .then(results => {
-                const [thisCollectionNames, srcCollectionNames] = results;
-
-                console.log('Début de la synchro des collections...');
-
-                return Promise.all([
-
-                    /** Collections absentes dans this */
-                    Promise.all(srcCollectionNames.filter(name => !thisCollectionNames.includes(name))
-                        .map(srcCollectionName => {
-                            return src.getCollection(srcCollectionName).then(srcCollection => {
-                                syncResult.collections.pulled.push(srcCollection);
-                                return srcCollection;
-                            });
-                        })),
-
-                    /** Collections absentes dans la source */
-                    Promise.all(thisCollectionNames.filter(name => !srcCollectionNames.includes(name))
-                        .map(thisCollectionName => {
-                            return this.getCollection(thisCollectionName).then(thisCollection => {
-                                syncResult.collections.pushed.push(thisCollection);
-                                return thisCollection;
-                            });
-                        })),
-
-                    /** Collections en commun */
-                    Promise.all(thisCollectionNames.filter(name => srcCollectionNames.includes(name))
-                        .map(collectionName => {
-                            const thisChecksum = thisSyncState.collections.elementsById[collectionName].checksum;
-                            const srcChecksum = srcSyncState.collections.elementsById[collectionName].checksum;
-                            if (thisChecksum !== srcChecksum) {
-                                return Promise.all([this.getCollection(collectionName), src.getCollection(collectionName)])
-                                    .then(collections => syncCommonCollection(collections[0], collections[1], syncResult));
-                            } else {
-                                return Promise.resolve(null);
-                            }
-                        }))
-                ]);
-
-            }).then(() => {
-                const thisDiscIds = _.keys(thisSyncState.discs.elementsById);
-                const srcDiscIds = _.keys(srcSyncState.discs.elementsById);
-                return [thisDiscIds, srcDiscIds];
-            }).then(results => {
-
-                const [thisDiscIds, srcDiscIds] = results;
-
-                const discIdsToProcess = {
-                    pull: srcDiscIds.filter(id => !thisDiscIds.includes(id)),
-                    push: thisDiscIds.filter(id => !srcDiscIds.includes(id)),
-                    common: thisDiscIds.filter(id => srcDiscIds.includes(id)),
-                };
-                console.log('Début de la synchro des disques...', discIdsToProcess);
-                return Promise.all([
-
-                    /** Disques absents dans this */
-                    Promise.all(discIdsToProcess.pull
-                        .map(async id => {
-                            const srcDisc = await src.getDisc(id);
-                            syncResult.discs.pulled.push(srcDisc);
-                            return srcDisc;
-                        })),
-
-                    /** Disques absents dans la source */
-                    Promise.all(discIdsToProcess.push
-                        .map(async id => {
-                            const thisDisc = await this.getDisc(id);
-                            syncResult.discs.pushed.push(thisDisc);
-                            return thisDisc;
-                        }))
-                        .catch(e => {
-                            console.error(`Erreur non bloquante lors de la récupération d'un disque local absent dans la source`, e);
-                        }),
-
-                    /** Disques en commun */
-                    Promise.all(discIdsToProcess.common
-                        .map(async id => {
-                            const thisChecksum = thisSyncState.discs.elementsById[id].checksum;
-                            const srcChecksum = srcSyncState.discs.elementsById[id].checksum;
-                            if (thisChecksum !== srcChecksum) {
-
-                                // On prend le plus récent des deux
-                                const thisLastmod = thisSyncState.discs.elementsById[id].lastmod;
-                                const srcLastmod = srcSyncState.discs.elementsById[id].lastmod;
-
-                                if (thisLastmod < srcLastmod) {
-                                    const disc = await src.getDisc(id);
-                                    console.log(`Disque ${disc.id} (${disc.title}) de la source plus récent`);
-                                    pushOnlyOnce(syncResult.discs.common.pulled, disc);
-                                } else if (thisLastmod > srcLastmod) {
-                                    const disc = await this.getDisc(id);
-                                    console.log(`Disque ${disc.id} (${disc.title}) plus récent que la source`);
-                                    pushOnlyOnce(syncResult.discs.common.pushed, disc);
-                                } else {
-                                    const [thisDisc, srcDisc] = await Promise.all([this.getDisc(id), src.getDisc(id)]);
-                                    syncCommonDisc(thisDisc, srcDisc, syncResult);
-                                }
-
-                            } else {
-                                return Promise.resolve(null);
-                            }
-                        }))
-                ]);
-
-            }).then(() => {
-
-                // Sauvegardes dans les deux persistences
-                return Promise.all([
-
-                    // Sauvegardes dans this
-
-                    // Collections créés dans this
-                    Promise.all(syncResult.collections.pulled.map(collection => this.saveCollection(collection))),
-                    // Collections modifiées dans this
-                    Promise.all(syncResult.collections.common.pulled.map(collection => this.saveCollection(collection))),
-                    // Disques créés dans this
-                    Promise.all(syncResult.discs.pulled.map(disc => this.saveDisc(disc.id, disc))),
-                    // Disques modifiés dans this
-                    Promise.all(syncResult.discs.common.pulled.map(disc => this.saveDisc(disc.id, disc))),
-
-                    // Sauvegardes dans src
-
-                    // Collections créés dans src
-                    Promise.all(syncResult.collections.pushed.map(collection => src.saveCollection(collection))),
-                    // Collections modifiées dans src
-                    Promise.all(syncResult.collections.common.pushed.map(collection => src.saveCollection(collection))),
-                    // Disques créés dans src
-                    Promise.all(syncResult.discs.pushed.map(disc => src.saveDisc(disc.id, disc))),
-                    // Disques modifiés dans src
-                    Promise.all(syncResult.discs.common.pushed.map(disc => src.saveDisc(disc.id, disc)))
-
-                ]);
-
-            }).then(() => {
-
-                console.log('Sauvegarde de l\'état de synchro dans les deux persistances...');
-                return Promise.all([
-                    this.saveSyncState(),
-                    src.saveSyncState()
-                ]);
-
-            }).then(() => {
-
-                // TODO : post dans les deux persistences
-                return syncResult;
-
-            });
-    }
-
-    /**
-     * Charge l'état actuel de cette persistence pour faciliter la synchronisation
-     * @throws Error si aucun état actuel
-     */
     protected abstract loadSyncState(): Promise<SyncState>;
-
-    public getAllCollectionsByNames(): Promise<{ [key: string]: Collection }> {
-        return this.getCollectionNames().then(collectionNames => this.getCollectionByNames(collectionNames));
-    }
-
-    public getAllDiscs(): Promise<Disc[]> {
-        return this.getDiscIds().then(discIds => this.getDiscs(discIds));
-    }
-}
-
-
-export class SyncResult {
-    collections = new SyncResultPart<Collection>();
-    discs = new SyncResultPart<Disc>();
-}
-
-export class SyncResultPart<T> {
-    /** existaient que dans src */
-    pulled: T[] = [];
-    /** existaient que dans this */
-    pushed: T[] = [];
-    /** objets en commun avec une autre source peut être modifiés */
-    common: {
-        /** modifiés dans this */
-        pulled: T[];
-        /** modifiés dans src */
-        pushed: T[];
-    } = {
-        pulled: [],
-        pushed: [],
-    };
 }
 
 export class SyncState {
@@ -496,7 +100,6 @@ export class SyncState {
         if (typeof json === 'string') {
             json = JSON.parse(json);
         }
-        // TODO : sale... moche... bouh ! => reprendre cycle.js et voir s'il propose une méthode pour parse
         const syncState = new SyncState();
         syncState.lastmod = new Date(json.lastmod);
         syncState.collections.load(json.collections);
@@ -547,9 +150,13 @@ export abstract class SyncStateElements<T> {
      */
     abstract getId(element: T): string;
 
+    contains(id: string): boolean {
+        return Boolean(this.elementsById[id]);
+    }
+
     abstract getChecksum(element: T): string;
 
-    // noinspection JSUnusedGlobalSymbols : utilisée lorsqu'on appelle SyncStateDiscs.stringify
+    // noinspection JSUnusedGlobalSymbols : utilisée lorsqu'on appelle SyncState.stringify
     toJSON(): any {
         return cloneWithout(this, ['parent']);
     }
@@ -569,7 +176,7 @@ export class SyncStateElement<T> {
 
     public /* readonly */ created = new Date();
     public lastmod = new Date();
-    public checksum;
+    public checksum: string;
 
     constructor(syncedElement: T, public parent: SyncStateElements<T>) {
         if (syncedElement) {
@@ -601,97 +208,185 @@ export class SyncStateElement<T> {
     }
 }
 
-export class SyncStateDiscs extends SyncStateElements<Disc> {
+export class SyncStateDiscs extends SyncStateElements<DiscDto> {
 
     constructor(public parent: SyncState) {
         super(parent);
     }
 
-    getId(disc: Disc): string {
-        return disc.id;
+    getId(discDto: DiscDto): string {
+        return discDto.id;
     }
 
-    getChecksum(disc: Disc): string {
-        return md5(disc.toJSON());
+    getChecksum(discDto: DiscDto): string {
+        return md5(canonicalJson(discDto));
     }
 }
 
-export class SyncStateCollections extends SyncStateElements<Collection> {
+export class SyncStateCollections extends SyncStateElements<CollectionDto> {
 
     constructor(public parent: SyncState) {
         super(parent);
     }
 
-    getId(collection: Collection): string {
-        return collection.name;
+    getId(collectionDto: CollectionDto): string {
+        return collectionDto.name;
     }
 
-    getChecksum(collection: Collection): string {
-        return md5(JSON.stringify(collection));
+    getChecksum(collectionDto: CollectionDto): string {
+        return md5(canonicalJson(collectionDto));
     }
+}
+
+export interface SyncPlan {
+    /** ids à tirer depuis le distant (présents uniquement côté distant, ou modifiés plus récemment côté distant) */
+    toPull: string[];
+    /** ids à pousser vers le distant (présents uniquement côté local, ou modifiés plus récemment côté local) */
+    toPush: string[];
 }
 
 /**
- * Synchro de deux collections qui sont différentes (checksum)
- * @param {Collection} thisCollection
- * @param {Collection} srcCollection
- * @param {SyncResult} syncResult
- * @return {Collection} thisCollection
+ * Calcule quoi tirer du distant et quoi pousser vers le distant, en comparant deux états de synchro.
+ * - id uniquement dans le distant → à tirer ; uniquement dans le local → à pousser
+ * - id des deux côtés avec checksum différent → le lastmod le plus récent gagne (égalité → le distant)
+ * - checksum identique → rien à faire
  */
-function syncCommonCollection(thisCollection: Collection, srcCollection: Collection, syncResult: SyncResult): Collection {
-
-    console.log(`Synchro des collections communes`, thisCollection, srcCollection);
-
-    /** Disques absents dans this */
-    const pulledDiscIds = srcCollection.discIds.filter(discId => !thisCollection.discIds.includes(discId))
-        .map(discId => discId);
-    if (pulledDiscIds.length) {
-        syncResult.collections.common.pulled.push(srcCollection);
+export function planSync<T>(localElements: SyncStateElements<T>, distantElements: SyncStateElements<T>): SyncPlan {
+    const plan: SyncPlan = {toPull: [], toPush: []};
+    const localById = localElements.elementsById;
+    const distantById = distantElements.elementsById;
+    for (const id in distantById) {
+        const distantElement = distantById[id];
+        const localElement = localById[id];
+        if (!localElement) {
+            plan.toPull.push(id);
+        } else if (localElement.checksum !== distantElement.checksum) {
+            if (localElement.lastmod > distantElement.lastmod) {
+                plan.toPush.push(id);
+            } else {
+                plan.toPull.push(id); // distant plus récent, ou même lastmod : on prend le distant
+            }
+        }
     }
-
-    /** Disques absents dans la source */
-    const pushedDiscIds = thisCollection.discIds.filter(discId => !srcCollection.discIds.includes(discId))
-        .map(discId => discId);
-    if (pushedDiscIds.length) {
-        pushOnlyOnce(syncResult.collections.common.pushed, thisCollection);
+    for (const id in localById) {
+        if (!distantById[id]) {
+            plan.toPush.push(id);
+        }
     }
-
-    // Modification des collections
-    if (pulledDiscIds.length || pushedDiscIds.length) {
-        // On ajoute les disques de this à la fin de src
-        pushedDiscIds.map(discId => srcCollection.push(discId));
-        // On reporte la même collection dans this
-        thisCollection.replaceWith(srcCollection);
-    }
-
-    return thisCollection;
+    return plan;
 }
 
 /**
- * Synchro de deux disques qui sont différents (checksum)
- * @param {Disc} thisDisc
- * @param {Disc} srcDisc
- * @param {SyncResult} syncResult
- * @return {Disc} thisDisc
+ * Synchronise les données (disques et collections) entre une persistence locale et une distante.
+ * Un seul appel lent vers la distante : son syncState (syncState.json côté Google Drive).
+ * Les fichiers globaux distants (Disques.json, Collections.json) ne sont téléchargés que s'ils ont été modifiés.
  */
-function syncCommonDisc(thisDisc: Disc, srcDisc: Disc, syncResult: SyncResult): Disc {
-    // Comparaison de la cuesheet pour diff
-    // FIXME utiliser plutôt toJSON car print affiche la date courante !
-    const thisCueData = CuePrinter.print(thisDisc.cuesheet);
-    const srcCueData = CuePrinter.print(srcDisc.cuesheet);
-    if (thisCueData === srcCueData) {
-        console.log(`Disque ${srcDisc.id} (${srcDisc.title}) inchangé`);
-    } else {
-        console.log(`Disque ${srcDisc.id} (${srcDisc.title}) différent. On prend celui de la source...`,
-            thisCueData, srcCueData);
-        pushOnlyOnce(syncResult.discs.common.pulled, srcDisc);
-    }
-
-    return thisDisc;
+export async function sync(local: Persistence, distant: Persistence): Promise<void> {
+    console.group('Synchro entre local et distant...');
+    const localSyncState = await local.getSyncState();
+    const distantSyncState = await distant.getSyncState(); // seul appel lent vers le distant
+    await syncDiscs(local, distant, localSyncState, distantSyncState);
+    await syncCollections(local, distant, localSyncState, distantSyncState);
+    console.log('Synchro terminée');
+    console.groupEnd();
 }
 
-function pushOnlyOnce<T>(array: T[], item: T) {
-    if (!array.includes(item)) {
-        array.push(item);
+/** Supprime du syncState les entrées dont l'id ne correspond plus à aucune donnée (fantômes d'anciens formats) */
+async function purgeSyncStateIds(p: Persistence, elements: SyncStateElements<any>, validIds: Set<string>): Promise<void> {
+    const syncState = await p.getSyncState();
+    let changed = false;
+    for (const id of Object.keys(elements.elementsById)) {
+        if (!validIds.has(id)) {
+            console.log(`Purge de l'entrée fantôme "${id}" du syncState`);
+            elements.removeById(id);
+            changed = true;
+        }
     }
+    if (changed) {
+        await p.saveSyncState(syncState);
+    }
+}
+
+async function syncDiscs(local: Persistence, distant: Persistence, localSyncState: SyncState, distantSyncState: SyncState): Promise<void> {
+    const localDiscs = (await local.getDiscs()) ?? {};
+    // Purge les entrées fantômes du syncState (ex: anciens ids d'avant une refacto) qui ne correspondent plus à aucune donnée
+    await purgeSyncStateIds(local, localSyncState.discs, new Set([...Object.keys(localDiscs), ...Object.keys(distantSyncState.discs.elementsById)]));
+
+    const plan = planSync(localSyncState.discs, distantSyncState.discs);
+    if (!plan.toPull.length && !plan.toPush.length) {
+        console.log(`Disques à jour des deux côtés : Disques.json non téléchargé`);
+        return;
+    }
+    console.log(`Disques à synchroniser : ${plan.toPull.length} à tirer, ${plan.toPush.length} à pousser`, plan);
+
+    // Le fichier global distant n'est téléchargé que si des disques sont à tirer
+    const distantDiscs = plan.toPull.length ? ((await distant.getDiscs()) ?? {}) : {};
+    const merged: Record<string, DiscDto> = {...distantDiscs, ...localDiscs};
+    for (const id of plan.toPull) {
+        if (distantDiscs[id]) {
+            merged[id] = distantDiscs[id];
+        }
+    }
+    for (const id of plan.toPush) {
+        if (localDiscs[id]) {
+            merged[id] = localDiscs[id];
+        }
+    }
+    // On écrit le résultat des deux côtés (chaque post* met à jour le syncState de son côté)
+    await local.postDiscs(merged);
+    await distant.postDiscs(merged);
+}
+
+async function syncCollections(local: Persistence, distant: Persistence, localSyncState: SyncState, distantSyncState: SyncState): Promise<void> {
+    const localCollections = (await local.getCollections()) ?? [];
+    // Purge les entrées fantômes du syncState (ex: anciens ids d'avant une refacto) qui ne correspondent plus à aucune donnée
+    await purgeSyncStateIds(local, localSyncState.collections, new Set([...localCollections.map(c => c.name), ...Object.keys(distantSyncState.collections.elementsById)]));
+
+    const plan = planSync(localSyncState.collections, distantSyncState.collections);
+    if (!plan.toPull.length && !plan.toPush.length) {
+        console.log(`Collections à jour des deux côtés : Collections.json non téléchargé`);
+        return;
+    }
+    console.log(`Collections à synchroniser : ${plan.toPull.length} à tirer, ${plan.toPush.length} à pousser`, plan);
+
+    // Le fichier global distant n'est téléchargé que si des collections sont à tirer
+    const distantCollections = plan.toPull.length ? ((await distant.getCollections()) ?? []) : [];
+    const mergedByName = new Map<string, CollectionDto>();
+    for (const dto of distantCollections) {
+        mergedByName.set(dto.name, dto);
+    }
+    for (const dto of localCollections) {
+        mergedByName.set(dto.name, dto);
+    }
+    for (const name of plan.toPull) {
+        const dto = distantCollections.find(c => c.name === name);
+        if (dto) {
+            mergedByName.set(name, dto);
+        }
+    }
+    for (const name of plan.toPush) {
+        const dto = localCollections.find(c => c.name === name);
+        if (dto) {
+            mergedByName.set(name, dto);
+        }
+    }
+    const merged = [...mergedByName.values()];
+    // On écrit le résultat des deux côtés (chaque post* met à jour le syncState de son côté)
+    await local.postCollections(merged);
+    await distant.postCollections(merged);
+}
+
+/** JSON canonique (clés triées récursivement) pour des checksums stables quel que soit l'ordre des clés */
+export function canonicalJson(value: any): string {
+    if (Array.isArray(value)) {
+        return '[' + value.map(canonicalJson).join(',') + ']';
+    }
+    if (value && typeof value === 'object') {
+        const keys = Object.keys(value).sort();
+        return '{' + keys.map(k => JSON.stringify(k) + ':' + canonicalJson(value[k])).join(',') + '}';
+    }
+    return JSON.stringify(value);
+}
+
+export class NotFoundError extends Error {
 }

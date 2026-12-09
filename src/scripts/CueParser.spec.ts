@@ -1,4 +1,4 @@
-import {Disc} from '../disc';
+import {CueDisc} from '../cue-disc';
 import {readFile} from '../TestUtils';
 
 describe('CueParser', () => {
@@ -34,8 +34,8 @@ describe('CueParser', () => {
         expect(lastCueTrack.rem[0]).toBe('MUSICBRAINZ_TRACK_ID c6eeaa80-b0f7-387a-99c7-c4f95d1df190');
         expect(lastCueTrack.rem[1]).toBe('MUSICBRAINZ_ARTIST_ID 985c709c-7771-4de3-9024-7bda29ebe3f9');
 
-        // le résultat est compatible avec Disc.js
-        const disc = new Disc(cue);
+        // le résultat est compatible avec CueDisc.js
+        const disc = new CueDisc(cue);
 
         expect(disc).not.toBeNull();
 

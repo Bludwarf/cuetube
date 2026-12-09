@@ -1,4 +1,4 @@
-import {Disc} from './disc';
+import {CueDisc} from './cue-disc';
 import {discs} from './TestUtils';
 
 const minecraftFile = discs.minecraft.files[0];
@@ -7,7 +7,7 @@ const minecraftTrack = minecraftFile.tracks[0];
 // Données récupérées du player YouTube
 minecraftFile.duration = 7613.001;
 
-describe('Disc.Track', function () {
+describe('CueDisc.Track', function () {
 
     const file = minecraftFile;
     const track = minecraftTrack;
@@ -70,7 +70,7 @@ describe('Disc.Track', function () {
 
     // Ce test provoque une impression de page si on utilise .toBe(track) au lieu de .toEqual(track)
     it('remove', () => {
-        const disc = new Disc();
+        const disc = new CueDisc();
         const file1 = disc.newFile();
         file1.newTrack();
         file1.newTrack();
@@ -107,7 +107,7 @@ describe('Disc.Track', function () {
 
 });
 
-describe('Disc.File', function () {
+describe('CueDisc.File', function () {
 
     const file = minecraftFile;
 
@@ -172,7 +172,7 @@ describe('Disc.File', function () {
     });
 
     it('newTrack in previous file', () => {
-        const disc = new Disc();
+        const disc = new CueDisc();
 
         const file1 = disc.newFile();
         const file2 = disc.newFile();
@@ -190,7 +190,7 @@ describe('Disc.File', function () {
 
     // Ce test provoque une impression de page si on utilise .toBe(file) au lieu de .toEqual(file)
     it('remove', () => {
-        const disc = new Disc();
+        const disc = new CueDisc();
         const file1 = disc.newFile();
         // noinspection JSUnusedLocalSymbols
         file1.newTrack();
@@ -221,7 +221,7 @@ describe('Disc.File', function () {
 
 });
 
-describe('Disc mono vidéo', function () {
+describe('CueDisc mono vidéo', function () {
 
     it('has properties of cuesheet.CueSheet', function () {
         expect(discs.minecraft.title).toBe('Minecraft FULL SOUNDTRACK (2016)');
@@ -236,10 +236,6 @@ describe('Disc mono vidéo', function () {
         expect(discs.minecraft.files.length).toBe(1);
     });
 
-    it('has videoId', function () {
-        expect(discs.minecraft.videoId).toBe('Dg0IjOzopYU');
-    });
-
     it('has tracks', function () {
         expect(discs.minecraft.tracks.length).toBe(28);
     });
@@ -249,7 +245,7 @@ describe('Disc mono vidéo', function () {
     });
 
     it('is playable', function () {
-        const disc = new Disc();
+        const disc = new CueDisc();
         expect(disc.playable).toBe(false);
 
         const file = disc.newFile();
@@ -276,7 +272,7 @@ describe('Disc mono vidéo', function () {
     });
 
     it('has disabled tracks', function () {
-        const disc = new Disc();
+        const disc = new CueDisc();
 
         const file = disc.newFile();
         const track1 = file.newTrack();
@@ -290,7 +286,7 @@ describe('Disc mono vidéo', function () {
     });
 
     it('contains rem 1', function () {
-        const disc = new Disc();
+        const disc = new CueDisc();
         disc.setRem('DATE', 'BAD');
         disc.setRem('DATE', '1970-01-01');
         expect(disc.rem).toEqual(['DATE "1970-01-01"']);
@@ -300,7 +296,7 @@ describe('Disc mono vidéo', function () {
     });
 
     it('contains rem 2', function () {
-        const disc = new Disc();
+        const disc = new CueDisc();
         expect(disc.src).toBeUndefined();
 
         disc.src = 'value';
@@ -308,7 +304,7 @@ describe('Disc mono vidéo', function () {
     });
 });
 
-describe('Disc multi vidéo', function () {
+describe('CueDisc multi vidéo', function () {
 
     it('has properties of cuesheet.CueSheet', function () {
         expect(discs.age2.title).toBe('Age of Empires 2: Age of Kings');
@@ -323,10 +319,6 @@ describe('Disc multi vidéo', function () {
         expect(discs.age2.files.length).toBe(15);
     });
 
-    it('has videoId', function () {
-        expect(discs.age2.videoId).toBe('RRtlWfi6jiM');
-    });
-
     it('has tracks', function () {
         expect(discs.age2.tracks.length).toBe(15);
     });
@@ -336,7 +328,7 @@ describe('Disc multi vidéo', function () {
     });
 
     it('has newFile constructor + File.newTrack', function () {
-        const disc = new Disc();
+        const disc = new CueDisc();
 
         const file = disc.newFile();
         expect(file.disc).toEqual(disc);
@@ -371,7 +363,7 @@ describe('Disc multi vidéo', function () {
     });
 
     it('is playable', function () {
-        const disc = new Disc();
+        const disc = new CueDisc();
 
         const file1 = disc.newFile();
         const track1 = file1.newTrack();

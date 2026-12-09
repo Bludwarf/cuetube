@@ -1,77 +1,99 @@
-import {Persistence, SyncState} from '../persistence';
-import {Disc} from '../disc';
-import {Collection} from '../Collection';
+import {Persistence, SyncState, sync} from '../persistence';
+import {DiscDto} from '../app/disc/disc';
+import {CollectionDto} from '../app/collection/collection.service';
 
 /**
  * Persistance pour augmenter largement les perfs d'une persistance distante avec une persistance locale.
  * Tout est lu localement.
  * Tout est écrit localement d'abord puis à distance en parallèle.
  */
-export class LocalAndDistantPersistence<L extends Persistence, D extends Persistence> extends Persistence {
+export class LocalAndDistantPersistence<L extends Persistence,
+    D extends Persistence> extends Persistence {
 
-  public static readonly TITLE = 'LocalAndDistant';
+    constructor(public readonly local: L, public readonly distant: D) {
+        super();
+    }
 
-  constructor(public local: L, public distant: D) {
-    super(local.$http);
-  }
+    get title(): string {
+        return `${LocalAndDistantPersistence.TITLE}('${this.local.title}', '${this.distant.title}')`;
+    }
 
-  get title(): string {
-    return LocalAndDistantPersistence.TITLE;
-  }
+    get connectedToGoogleDrive(): boolean {
+        return this.local.connectedToGoogleDrive || this.distant.connectedToGoogleDrive;
+    }
 
-  getCollection(collectionName: string): Promise<Collection> {
-    return this.local.getCollection(collectionName);
-  }
+    public static readonly TITLE = 'LocalAndDistant';
 
-  getCollectionNames(): Promise<string[]> {
-    return this.local.getCollectionNames();
-  }
+    static persistenceNames(persistenceName: string): { localName: string, distantName: string } {
+        const m = /LocalAndDistant\((.+)\)/.exec(persistenceName);
+        if (m) {
+            const params = m[1].trim().split(/\s*,\s*/);
+            return {
+                localName: params[0].slice(1, -1),
+                distantName: params[1].slice(1, -1),
+            };
+        } else {
+            throw new Error(`Nom de persistence invalide : ${persistenceName}`);
+        }
+    }
 
-  getDiscIds(): Promise<string[]> {
-    return this.local.getDiscIds();
-  }
+    async init(): Promise<boolean> {
+        const distantWasInit = await this.distant.init();
+        const localWasInit = await this.local.init();
+        await this.setLocalFromDistant();
+        return distantWasInit && localWasInit;
+    }
 
-  getDisc(discId: string): Promise<Disc> {
-    return this.local.getDisc(discId);
-  }
+    /**
+     * Synchronise le local avec le distant.
+     * Un seul appel lent vers le distant : son syncState.json ;
+     * Disques.json / Collections.json ne sont téléchargés que s'ils ont été modifiés.
+     */
+    private async setLocalFromDistant(): Promise<void> {
+        console.group(`Initialisation locale depuis le distant...`);
+        await sync(this.local, this.distant);
+        const syncState = await this.local.getSyncState();
+        await this.local.saveSyncState(syncState);
+        console.log(`Initialisation locale depuis le distant terminée`);
+        console.groupEnd();
+    }
 
-  public saveCollection(collection: Collection): Promise<Collection> {
-    return this.distant.saveCollection(collection)
-      .then(savedCollection => this.local.saveCollection(collection));
-  }
+    getDiscs(): Promise<Record<string, DiscDto>> {
+        return this.local.getDiscs();
+    }
 
-  postCollection(collection: Collection): Promise<Collection> {
-    throw new Error('IllegalUsage');
-  }
+    async postDiscs(jsonDiscs: Record<string, DiscDto>): Promise<void> {
+        await this.distant.postDiscs(jsonDiscs);
+        await this.local.postDiscs(jsonDiscs);
+    }
 
-  deleteCollection(collectionName: string): Promise<void> {
-    return this.distant.deleteCollection(collectionName)
-      .then(() => this.local.deleteCollection(collectionName));
-  }
+    async getCollections(): Promise<CollectionDto[]> {
+        const localCollections = await this.local.getCollections();
+        if (localCollections && localCollections.length) {
+            return localCollections;
+        }
+        // Lu d'abord en local ; si absent, on récupère du distant et on sauvegarde en local
+        const distantCollections = await this.distant.getCollections();
+        if (distantCollections && distantCollections.length) {
+            await this.local.postCollections(distantCollections);
+        }
+        return distantCollections ?? [];
+    }
 
-  protected _deleteCollection(collectionName: string): Promise<void> {
-    throw new Error('IllegalUsage');
-  }
+    async postCollections(collections: CollectionDto[]): Promise<void> {
+        await this.distant.postCollections(collections);
+        await this.local.postCollections(collections);
+    }
 
-  public saveDisc(discId: string, disc): Promise<Disc> {
-    return this.distant.saveDisc(discId, disc)
-      .then(savedDisc => this.local.saveDisc(discId, disc));
-  }
+    getSyncState(): Promise<SyncState> {
+        return this.local.getSyncState();
+    }
 
-  postDisc(discId: string, disc): Promise<Disc> {
-    throw new Error('IllegalUsage');
-  }
+    saveSyncState(syncState: SyncState): Promise<void> {
+        return this.local.saveSyncState(syncState);
+    }
 
-  setCollectionNames(collectionsNames: string[]): Promise<string[]> {
-    return this.distant.setCollectionNames(collectionsNames)
-      .then(setNames => this.local.setCollectionNames(collectionsNames));
-  }
-
-  protected loadSyncState(): Promise<SyncState> {
-    throw new Error('IllegalUsage');
-  }
-
-  public saveSyncState(): Promise<SyncState> {
-    return this.distant.saveSyncState();
-  }
+    protected loadSyncState(): Promise<SyncState> {
+        throw new Error(`Cette persistence ne possède pas d'état de synchro propre`);
+    }
 }

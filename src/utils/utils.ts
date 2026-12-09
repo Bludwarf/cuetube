@@ -1,7 +1,7 @@
 // TODO : clean
 import _ from 'underscore';
 
-export function getParameterByName(name, url) {
+export function getParameterByName(name, url): string | null {
     if (!url) {
         url = window.location.href;
     }
@@ -105,6 +105,8 @@ export function notify(message, options?) {
     // il n'y a pas besoin de l'ennuyer à nouveau.
 
     // TODO : notification.onclick = ...
+
+    console.log(`[Notification]`, message);
 }
 
 /**
@@ -155,4 +157,43 @@ export function pad2(i: number): string {
         return '00';
     }
     return (i < 10 ? '0' : '') + i;
+}
+
+export function stopPropagation(e: Event): void {
+    e.stopPropagation(); // pour ne pas appeler document.onclick
+}
+
+export function remove<I>(item: I, array: I[]): I[] {
+    const indexOf = array.indexOf(item);
+    if (indexOf !== -1) {
+        return [];
+    }
+    return array.splice(indexOf, 1);
+}
+
+export async function copyToClipboard(text: string): Promise<void> {
+    try {
+        await navigator.clipboard.writeText(text);
+        alert('Copié !');
+    } catch (err) {
+        const message = 'Échec de la copie';
+        console.error(message, err);
+        alert(message + ' : ' + text);
+    }
+}
+
+export async function pasteFromClipboard(showError: boolean): Promise<string> {
+    try {
+        return await navigator.clipboard.readText();
+    } catch (err) {
+        const message = 'Échec du collage depuis le presse-papier';
+        console.error(message, err);
+        alert(message);
+    }
+}
+
+export function openInNewTab(url: string | URL) {
+    const win = window.open(url, '_blank');
+    win.focus();
+    return win;
 }

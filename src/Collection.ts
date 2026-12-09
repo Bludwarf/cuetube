@@ -1,4 +1,4 @@
-import {Disc} from './disc';
+import {CueDisc} from './cue-disc';
 
 export class Collection {
     public discIds: string[] = [];
@@ -9,11 +9,11 @@ export class Collection {
 
     /**
      * Ajoute le ou les disques à cette collection
-     * @param {Disc} discsOrIds disc ou ids
+     * @param {CueDisc} discsOrIds disc ou ids
      */
-    push(... discsOrIds: (Disc|string)[]) {
+    push(...discsOrIds: (CueDisc | string)[]) {
         return discsOrIds.filter(discsOrId => !!discsOrId).map(discsOrId => {
-            if (discsOrId instanceof Disc) {
+            if (discsOrId instanceof CueDisc) {
                 return this.pushDiscs(discsOrId)[0];
             } else {
                 return this.pushDiscIds(discsOrId)[0];
@@ -23,10 +23,10 @@ export class Collection {
 
     /**
      * Ajoute le ou les disques à cette collection
-     * @param {Disc} discs
+     * @param {CueDisc} discs
      * @return ids des disques ajoutés
      */
-    pushDiscs(... discs: Disc[]): string[] {
+    pushDiscs(...discs: CueDisc[]): string[] {
         return discs.map(disc => {
             this.discIds.push(disc.id);
             return disc.id;
@@ -38,7 +38,7 @@ export class Collection {
      * @param {string[]} discIds
      * @return ids ajoutés
      */
-    pushDiscIds(... discIds: string[]): string[] {
+    pushDiscIds(...discIds: string[]): string[] {
         return discIds.map(discId => {
             this.discIds.push(discId);
             return discId;
