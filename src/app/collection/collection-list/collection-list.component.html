@@ -1,0 +1,20 @@
+@if (collectionNames) {
+    <ol>
+        @for (collectionName of collectionNames; track collectionName) {
+            <li>
+                <a [routerLink]="['.', collectionName]">
+                    {{ collectionName }}
+                </a>
+                <a class="small" (click)="changeCollectionName(collectionName)" style="margin-bottom: 1em;">
+                    (renommer)
+                </a>
+                <a class="small" (click)="removeCollection(collectionName)" style="margin-bottom: 1em;">
+                    (supprimer)
+                </a>
+            </li>
+        }
+    </ol>
+    <button class="save btn btn-primary" type="submit" (click)="save()" style="margin-bottom: 1em;">
+        Sauvegarder
+    </button>
+}

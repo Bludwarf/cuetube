@@ -3,6 +3,10 @@ import {NgModule} from '@angular/core';
 import {TestComponent} from './test.component';
 import {TEST_PATHS_MAP} from './test-paths';
 import {CollectionsMenuComponent} from './collections-menu/collections-menu.component';
+import {EloMatchComponent} from './elo-match/elo-match.component';
+import {TrackEloStatsComponent} from './track-elo-stats/track-elo-stats.component';
+import {TRACK, trackResolver} from '../track/track.resolver';
+import {AB_TRACKS, abTracksResolver} from './resolvers';
 
 const routes: Routes = [
     {
@@ -12,6 +16,22 @@ const routes: Routes = [
     {
         path: TEST_PATHS_MAP['collections-menu'],
         component: CollectionsMenuComponent,
+    },
+    {
+        path: TEST_PATHS_MAP['elo-match'],
+        component: EloMatchComponent,
+        resolve: {
+            [AB_TRACKS]: abTracksResolver,
+        },
+        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+    },
+    {
+        path: TEST_PATHS_MAP['track-elo-stats'],
+        component: TrackEloStatsComponent,
+        resolve: {
+            [TRACK]: trackResolver,
+        },
+        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
     },
 ];
 
