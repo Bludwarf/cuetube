@@ -16,11 +16,11 @@ describe('PlayerComponent', () => {
       declarations: [
         AppComponent,
         PlayerComponent,
-        SliderComponent,
-        PlayerCollectionsComponent
+        SliderComponent
       ],
       imports: [
         RouterTestingModule,
+        PlayerCollectionsComponent,
         ...imports
       ],
       providers
