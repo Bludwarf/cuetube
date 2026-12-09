@@ -20,25 +20,66 @@
                 <div id="remain-div">
 
                     <div id="header">
-                        <h1>{{ currentCollectionNames.length ? currentCollectionNames.join(' + ') : '&nbsp;' }}</h1>
-                        <div class="buttons">
-                            <!--<button (click)="createNewDiscFromVideo()">Ajouter une vidéo multipiste</button>
-                            <button (click)="createNewDiscFromPlaylist()">Ajouter une playlist</button></a>-->
-                            <button id="createNewDisc" class="btn btn-default"
-                                    (click)="createNewDiscFromVideoOrPlaylist()">Ajouter une vidéo/playlist
-                            </button>
-                            <!--<div class="g-signin2" data-theme="dark" style="display: inline-block; vertical-align: middle" data-onsuccess="onSignIn">></div>-->
-                            <!--<button id="signin2-button" class="btn btn-default">Connexion</button>-->
-                            @if (!connectedToGoogleDrive) {
-                                <button id="login-btn" class="btn btn-default" (click)="connectGoogleDrive()">Google
-                                    Drive
+                        <div class="header-line">
+                            <h1>{{ currentCollectionNames.length ? currentCollectionNames.join(' + ') : '&nbsp;' }}</h1>
+                            <div class="buttons">
+                                <!--<button (click)="createNewDiscFromVideo()">Ajouter une vidéo multipiste</button>
+                                <button (click)="createNewDiscFromPlaylist()">Ajouter une playlist</button></a>-->
+                                <button id="createNewDisc" class="btn btn-default"
+                                        (click)="createNewDiscFromVideoOrPlaylist()">Ajouter une vidéo/playlist
                                 </button>
-                            }
-                            @if (connectedToGoogleDrive) {
-                                <button id="logout-btn" class="btn btn-default" (click)="disconnectGoogleDrive()">
-                                    Déconnexion
+                                <app-google-drive-button></app-google-drive-button>
+                            </div>
+                        </div>
+                        <div class="header-line">
+                            <div class="buttons">
+                                @let trackFiltersEditModeDescription = this.trackFiltersEditMode ? "modifier : cliquer sur un filtre ajoute ou supprime la piste courante au filtre" : "appliquer : cliquer sur un filtre l'applique aux pistes chargées";
+                                <button class="btn btn-default"
+                                        (click)="this.trackFiltersEditMode = !this.trackFiltersEditMode"
+                                        [class.btn-danger]="this.trackFiltersEditMode"
+                                        title="Mode des boutons de filtre = {{trackFiltersEditModeDescription}}">
+                                    ✎
                                 </button>
-                            }
+                                @for (filterTitle of Object.keys(trackFilters); track filterTitle) {
+                                    @let trackFilter = trackFilters[filterTitle];
+                                    @let isEditable = isEditableTrackFilter(trackFilter);
+                                    @if (!(this.trackFiltersEditMode && !isEditable)) {
+                                        <button
+                                            (click)="this.trackFiltersEditMode && isEditable ? toggleCurrentTrackFromFilter(trackFilter) : applyTrackFilter(trackFilter)"
+                                            [disabled]="trackFiltersDisabled" class="btn btn-default"
+                                            [class.active]="this.currentTrack && trackFilter.accepts(this.currentTrack)"
+                                        >
+                                            {{ filterTitle }}
+                                        </button>
+                                    }
+                                }
+                                <button (click)="addCurrentTrackFilter()" class="btn btn-default">Ajouter filtre
+                                    actuel
+                                </button>
+                                <button (click)="importTrackFilter()" class="btn btn-default">Importer</button>
+                                <button (click)="exportEditableTrackFilters()" class="btn btn-default">Exporter</button>
+                                @if (this.currentTrack) {
+                                    @if (this.previousTrack && this.previousTrack != this.currentTrack) {
+                                        <button (click)="eloMatch(this.previousTrack, this.currentTrack)" class="btn"
+                                                [class.btn-default]="!this.previousAndCurrentTrackAlreadyEloMatched">
+                                            elo-match
+                                        </button>
+                                    }
+                                    @let currentTrackHash = hashTrack(this.currentTrack);
+                                    @if (currentTrackHash != baseTrackHash) {
+                                        <button (click)="setEloMatchBase(this.currentTrack)" class="btn">
+                                            Baser
+                                        </button>
+                                        <button (click)="eloMatchBased(this.currentTrack)" class="btn"
+                                                [class.btn-default]="!this.baseAndCurrentTrackAlreadyEloMatched">
+                                            elo-match-based
+                                        </button>
+                                    }
+                                    <button (click)="eloStats(this.currentTrack)" class="btn btn-default">
+                                        elo-stats
+                                    </button>
+                                }
+                            </div>
                         </div>
                     </div>
 
