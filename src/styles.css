@@ -8,6 +8,10 @@
 @import './styles/CueTube-icons.css';
 @import "@angular/material/prebuilt-themes/indigo-pink.css";
 
+:root {
+    --active-color: #DB992C;
+}
+
 a {
     cursor: pointer;
 }
@@ -32,6 +36,10 @@ a {
   position: absolute;
   right: 4px;
   vertical-align: middle;
+}
+
+body {
+    padding-inline: 0.5em; /* surcharge de bootstrap */
 }
 
 .ng-invalid {
