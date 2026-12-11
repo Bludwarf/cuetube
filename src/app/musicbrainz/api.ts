@@ -143,3 +143,7 @@ export type MBID = UUID;
 export function getReleaseId(releaseIdOrUrl: string): MBID | undefined {
     return getUUID(releaseIdOrUrl);
 }
+
+export function getReleaseLink(releaseId: MBID): URL {
+    return new URL(`https://beta.musicbrainz.org/release/${releaseId}`);
+}

@@ -3,6 +3,17 @@
         <h1>{{ formGroup.value.title }}</h1>
         <div class="form-group">
             <div class="form-group">
+                <label class="col-sm-2 control-label" for="id">ID</label>
+                <div class="col-sm-4">
+                    <input id="id" type="text" name="id" class="form-control" formControlName="id"
+                           placeholder="ID du disque dans ton CueTube"/>
+                </div>
+                <button class="btn btn-default" (click)="copyId()">📋</button>
+            </div>
+            <button class="btn btn-primary all-width" (click)="importFromMusicBrainz()">
+                Importer depuis MusicBrainz
+            </button>
+            <div class="form-group">
                 <label class="col-sm-2 control-label" for="title">Titre</label>
                 <div class="col-sm-10">
                     <input id="title" type="text" name="title" class="title form-control" formControlName="title"
@@ -40,19 +51,18 @@
             </div>
             <div class="form-group">
                 <label class="col-sm-2 control-label" for="date">ID MusicBrainz</label>
-                <div class="col-sm-10">
+                <div class="col-sm-4">
                     <input id="cover" type="text" name="cover" class="form-control" formControlName="releaseId"
                            placeholder="ID de la parution MusicBrainz"/>
                 </div>
+                @if (formGroup.controls.releaseId.value) {
+                    <button class="btn btn-default" (click)="openMusicBrainzRelease()">➹</button>
+                }
             </div>
         </div>
 
-        <button class="save btn btn-primary" type="submit" style="margin-bottom: 1em;" (click)="save()">
+        <button class="save btn btn-primary" type="submit" (click)="save()">
             Sauvegarder
-        </button>
-
-        <button class="btn btn-primary" (click)="importTracksFromMusicBrainz()">
-            Importer depuis MusicBrainz
         </button>
 
         <button class="btn btn-primary" (click)="eraseInTitles()">

@@ -75,6 +75,13 @@ const appRoutes: Routes = [
                                 path: 'discs',
                                 children: [
                                     {
+                                        path: 'create',
+                                        data: {
+                                            backRouterLink: '..',
+                                        },
+                                        component: DiscEditorComponent,
+                                    },
+                                    {
                                         path: ':id',
                                         resolve: {
                                             [DISC]: discResolver,
@@ -99,6 +106,13 @@ const appRoutes: Routes = [
                     {
                         path: '',
                         component: DiscListComponent,
+                    },
+                    {
+                        path: 'create',
+                        data: {
+                            backRouterLink: '..',
+                        },
+                        component: DiscEditorComponent,
                     },
                     {
                         path: ':id',
