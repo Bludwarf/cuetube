@@ -18,6 +18,7 @@ import {ReleaseRepository} from '../../musicbrainz/release-repository';
 import {ITrack} from 'musicbrainz-api';
 import {InternetArchiveService} from '../../internet-archive/internet-archive.service';
 import {File, isDerivativeFile, isOriginalFile} from '../../internet-archive/metadata';
+import {getReleaseId, MBID} from '../../musicbrainz/api';
 
 interface TrackControls {
     title: FormControl<string | null>;
@@ -39,6 +40,7 @@ interface DiscControl {
     date: FormControl<string | null>;
     icon: FormControl<string | null>;
     cover: FormControl<string | null>;
+    releaseId: FormControl<MBID | null>;
     tracks: FormArray<FormGroup<TrackControls>>;
     iaTracks: FormRecord<FormGroup<IATrackControls>>;
     ytTracks: FormRecord<FormGroup<YTTrackControls>>;
@@ -80,6 +82,7 @@ export class DiscEditorComponent implements OnInit {
             date: new FormControl<string | null>(disc.date ?? null),
             icon: new FormControl<string | null>(disc.icon?.toString() ?? null),
             cover: new FormControl<string | null>(disc.cover?.toString() ?? null),
+            releaseId: new FormControl<MBID | null>(disc.releaseId ?? null),
             tracks: new FormArray<FormGroup<TrackControls>>(disc.tracks.map(track => {
                 return this.newTrackControl(track);
             })),
@@ -173,6 +176,7 @@ export class DiscEditorComponent implements OnInit {
         disc.date = value.date;
         disc.icon = value.icon ? new URL(value.icon) : undefined;
         disc.cover = value.cover ? new URL(value.cover) : undefined;
+        disc.releaseId = value.releaseId;
 
         value.tracks.forEach((trackValue, trackIndex) => {
             const track = disc.newTrack(trackValue.title);
@@ -198,12 +202,15 @@ export class DiscEditorComponent implements OnInit {
     }
 
     protected async importTracksFromMusicBrainz() {
-        const releaseId = prompt(`ID de release MusicBrainz`, '5e396e48-5bc1-4d28-ab34-ee77dc534fed');
+        const releaseIdOrUrl = prompt(`ID ou URL de release MusicBrainz`, '5e396e48-5bc1-4d28-ab34-ee77dc534fed');
+        const releaseId = getReleaseId(releaseIdOrUrl);
         if (!releaseId) {
             return;
         }
 
-        const iTracks = await this.releaseRepository.getTracks(releaseId);
+        this.formGroup.controls.releaseId.setValue(releaseId);
+
+        const iTracks = await this.tryToGetTracks(releaseId);
         if (iTracks.length === 0) {
             return;
         }
@@ -215,6 +222,14 @@ export class DiscEditorComponent implements OnInit {
         for (const iTrack of iTracks) {
             const trackControl = this.newTrackControlFromMusicBrainz(iTrack);
             this.addTrack(trackControl);
+        }
+    }
+
+    private async tryToGetTracks(releaseId: MBID) {
+        try {
+            return await this.releaseRepository.getTracks(releaseId);
+        } catch (e) {
+            alert(`Erreur d'accès à MusicBrainz (tu peux réessayer plusieurs fois) : ${e.message}`);
         }
     }
 

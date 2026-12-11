@@ -1,6 +1,7 @@
 import {IMusicBrainzConfig, MusicBrainzApi} from 'musicbrainz-api';
 import {environment} from '../../environments/environment-with-dot-env';
 import {OAuth2Client, OAuth2Fetch} from '@badgateway/oauth2-client';
+import {getUUID, UUID} from '../../utils/uuid-utils';
 
 const config = {
     appName: 'cuetube',
@@ -132,4 +133,13 @@ export async function getAuthenticatedMbApi(): Promise<MusicBrainzApi> {
         accessToken: oAuth2Token.accessToken,
     });
     return authenticatedMbApi;
+}
+
+export type MBID = UUID;
+
+/**
+ * @example `https://beta.musicbrainz.org/release/a9102496-59fa-39a1-9fbc-bcc1332211e3`
+ */
+export function getReleaseId(releaseIdOrUrl: string): MBID | undefined {
+    return getUUID(releaseIdOrUrl);
 }

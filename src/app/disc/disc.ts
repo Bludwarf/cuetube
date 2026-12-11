@@ -1,4 +1,5 @@
 import {Track, TrackDto, trackFromDto, trackToDto} from '../track/track';
+import {MBID} from '../musicbrainz/api';
 
 /**
  * Différence avec la classe Disc créée en 2017 : on modélise un disque indépendamment de YouTube
@@ -12,6 +13,8 @@ export class Disc {
     public icon?: URL;
     /** Pochette (grande taille) */
     public cover?: URL;
+    /** ID de la parution MusicBrainz */
+    public releaseId?: MBID;
 
     constructor(
         public id: string,
@@ -35,14 +38,27 @@ export class Disc {
         if (discImage) {
             return discImage;
         }
+
+        if (disc.releaseId) {
+            const baseUrl = `https://coverartarchive.org/release/${disc.releaseId}/front`;
+            switch (field) {
+                case 'cover':
+                    return new URL(baseUrl);
+                case 'icon':
+                    return new URL(`${baseUrl}-250`);
+            }
+        }
+
         const firstYouTubeTrack = disc.tracks.find(track => track.yt)?.yt;
         const trackImage = firstYouTubeTrack?.[field];
         if (trackImage) {
             return trackImage;
         }
+
         if (otherField) {
             return Disc.getImage(disc, otherField);
         }
+
         return undefined; // TODO renvoyer une image par défaut
     }
 
@@ -79,6 +95,7 @@ export interface DiscDto {
     date?: string | null;
     icon?: string | null;
     cover?: string | null;
+    releaseId?: MBID;
 }
 
 export function discToDto(disc: Disc): DiscDto {
@@ -90,6 +107,7 @@ export function discToDto(disc: Disc): DiscDto {
         date: disc.date,
         icon: disc.icon?.toString(),
         cover: disc.cover?.toString(),
+        releaseId: disc.releaseId,
     });
 }
 
@@ -102,6 +120,9 @@ export function discFromDto(dto: DiscDto): Disc {
     }
     if (dto.cover) {
         disc.cover = new URL(dto.cover);
+    }
+    if (dto.releaseId) {
+        disc.releaseId = dto.releaseId;
     }
     dto.tracks.forEach((trackDto, index) => {
         disc.tracks.push(trackFromDto(disc, index + 1, trackDto));
