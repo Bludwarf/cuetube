@@ -49,12 +49,12 @@ export class DiscService implements PersistedService {
         return [...this.discsById.keys()];
     }
 
-    setDisc(discId: string, disc: Disc) {
-        if (!discId) {
-            throw new Error(`discId obligatoire`);
+    setDisc(disc: Disc, checkIfAlreadyExists = false) {
+        if (checkIfAlreadyExists && this.discsById.has(disc.id)) {
+            alert(`Le disque ${disc.id} existe déjà.`);
+            return;
         }
-        disc.id = discId;
-        this.discsById.set(discId, disc);
+        this.discsById.set(disc.id, disc);
     }
 
     /** @return l'id du 1er disque dont une piste est mappée à cette vidéo YouTube */

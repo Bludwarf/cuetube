@@ -1,4 +1,4 @@
-import {Component, inject, OnInit} from '@angular/core';
+import {Component, inject, OnInit, Signal} from '@angular/core';
 import {FormArray, FormControl, FormGroup, FormRecord, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
 import {hideLoader} from '../../app.component';
 import {MatIcon} from '@angular/material/icon';
@@ -7,8 +7,7 @@ import {Title} from '@angular/platform-browser';
 import {AlbumVideoTrack, SingleVideoTrack, YouTubeTrack} from '../../../google/youtube/track';
 import {YouTubeVideo} from '../../../google/youtube/video';
 import {DiscService} from '../disc.service';
-import {injectActivatedRouteParam} from '../../../utils/angular-utils';
-import {notify} from '../../../utils/utils';
+import {copyToClipboard, notify, openInNewTab} from '../../../utils/utils';
 import {injectDisc} from '../disc.resolver';
 import {RouterLink} from '@angular/router';
 import {InternetArchiveTrack} from '../../internet-archive/track';
@@ -18,7 +17,8 @@ import {ReleaseRepository} from '../../musicbrainz/release-repository';
 import {ITrack} from 'musicbrainz-api';
 import {InternetArchiveService} from '../../internet-archive/internet-archive.service';
 import {File, isDerivativeFile, isOriginalFile} from '../../internet-archive/metadata';
-import {getReleaseId, MBID} from '../../musicbrainz/api';
+import {getReleaseId, getReleaseLink, MBID} from '../../musicbrainz/api';
+import {Router} from '../../../utils/angular-utils';
 
 interface TrackControls {
     title: FormControl<string | null>;
@@ -35,6 +35,7 @@ interface YTTrackControls {
 }
 
 interface DiscControl {
+    id: FormControl<string>;
     title: FormControl<string>;
     performer: FormControl<string | null>;
     date: FormControl<string | null>;
@@ -60,11 +61,11 @@ interface DiscControl {
     styleUrl: './disc-editor.component.css',
 })
 export class DiscEditorComponent implements OnInit {
-    protected disc = injectDisc();
-    private discId = injectActivatedRouteParam('id');
+    protected disc: Signal<Disc | undefined> = injectDisc();
     private discService = inject(DiscService);
     private readonly releaseRepository = inject(ReleaseRepository);
     private readonly internetArchiveService = inject(InternetArchiveService);
+    private readonly router = new Router();
 
     protected formGroup: FormGroup<DiscControl>;
 
@@ -75,27 +76,35 @@ export class DiscEditorComponent implements OnInit {
     ngOnInit() {
         const disc = this.disc();
 
-        this.title.setTitle(disc.title);
+        if (disc) {
+            this.title.setTitle(disc.title);
+        }
         this.formGroup = new FormGroup({
-            title: new FormControl<string>(disc.title, Validators.required),
-            performer: new FormControl<string | null>(disc.performer ?? null),
-            date: new FormControl<string | null>(disc.date ?? null),
-            icon: new FormControl<string | null>(disc.icon?.toString() ?? null),
-            cover: new FormControl<string | null>(disc.cover?.toString() ?? null),
-            releaseId: new FormControl<MBID | null>(disc.releaseId ?? null),
-            tracks: new FormArray<FormGroup<TrackControls>>(disc.tracks.map(track => {
+            id: new FormControl<string>({
+                value: disc?.id,
+                disabled: true,
+            }),
+            title: new FormControl<string>(disc?.title, Validators.required),
+            performer: new FormControl<string | null>(disc?.performer ?? null),
+            date: new FormControl<string | null>(disc?.date ?? null),
+            icon: new FormControl<string | null>(disc?.icon?.toString() ?? null),
+            cover: new FormControl<string | null>(disc?.cover?.toString() ?? null),
+            releaseId: new FormControl<MBID | null>(disc?.releaseId ?? null),
+            tracks: new FormArray<FormGroup<TrackControls>>((disc?.tracks ?? []).map(track => {
                 return this.newTrackControl(track);
             })),
             iaTracks: new FormRecord<FormGroup<IATrackControls>>({}),
             ytTracks: new FormRecord<FormGroup<YTTrackControls>>({}),
         });
 
-        for (const track of disc.tracks) {
-            if (track.yt) {
-                this.addYTTrack(track.index, track.yt);
-            }
-            if (track.ia) {
-                this.addIATrack(track.index, track.ia);
+        if (disc) {
+            for (const track of disc.tracks) {
+                if (track.yt) {
+                    this.addYTTrack(track.index, track.yt);
+                }
+                if (track.ia) {
+                    this.addIATrack(track.index, track.ia);
+                }
             }
         }
 
@@ -121,10 +130,15 @@ export class DiscEditorComponent implements OnInit {
         }
 
         const disc = this.toDisc();
-        this.discService.setDisc(this.discId(), disc);
+        this.discService.setDisc(disc);
 
         await this.discService.save();
         notify('Disque sauvegardé');
+
+        const newDisc = !this.disc();
+        if (newDisc) {
+            await this.router.navigate(['..', disc.id, 'edit']);
+        }
     }
 
     protected export() {
@@ -171,7 +185,7 @@ export class DiscEditorComponent implements OnInit {
 
     private toDisc() {
         const value = this.formGroup.value;
-        const disc = new Disc(this.discId(), value.title);
+        const disc = new Disc(this.disc()?.id ?? Disc.suggestId(value.title), value.title);
         disc.performer = value.performer;
         disc.date = value.date;
         disc.icon = value.icon ? new URL(value.icon) : undefined;
@@ -201,14 +215,26 @@ export class DiscEditorComponent implements OnInit {
         return disc;
     }
 
-    protected async importTracksFromMusicBrainz() {
-        const releaseIdOrUrl = prompt(`ID ou URL de release MusicBrainz`, '5e396e48-5bc1-4d28-ab34-ee77dc534fed');
+    protected async importFromMusicBrainz() {
+        const controls = this.formGroup.controls;
+
+        const releaseIdOrUrl = prompt(`ID ou URL de release MusicBrainz`, controls.releaseId.value);
         const releaseId = getReleaseId(releaseIdOrUrl);
         if (!releaseId) {
             return;
         }
 
-        this.formGroup.controls.releaseId.setValue(releaseId);
+        controls.releaseId.setValue(releaseId);
+
+        const release = await this.tryToGetRelease(releaseId);
+        controls.title.setValue(release.title);
+        const artistName = release['artist-credit']?.[0]?.name;
+        if (artistName) {
+            controls.performer.setValue(artistName);
+        }
+        if (release.date?.length >= 4) {
+            controls.date.setValue(release.date.substring(0, 4));
+        }
 
         const iTracks = await this.tryToGetTracks(releaseId);
         if (iTracks.length === 0) {
@@ -225,11 +251,21 @@ export class DiscEditorComponent implements OnInit {
         }
     }
 
+    private async tryToGetRelease(releaseId: MBID) {
+        try {
+            return await this.releaseRepository.get(releaseId);
+        } catch (e) {
+            alert(`Erreur d'accès à MusicBrainz (tu peux réessayer plusieurs fois) : ${e.message}`);
+            throw e;
+        }
+    }
+
     private async tryToGetTracks(releaseId: MBID) {
         try {
             return await this.releaseRepository.getTracks(releaseId);
         } catch (e) {
             alert(`Erreur d'accès à MusicBrainz (tu peux réessayer plusieurs fois) : ${e.message}`);
+            throw e;
         }
     }
 
@@ -292,5 +328,18 @@ export class DiscEditorComponent implements OnInit {
 
     private isMP3(file: File) {
         return file.name.toLowerCase().endsWith('.mp3');
+    }
+
+    protected async copyId() {
+        await copyToClipboard(this.formGroup.controls.id.value);
+    }
+
+    protected openMusicBrainzRelease() {
+        const mbid = this.formGroup.controls.releaseId.value;
+        if (!mbid) {
+            return;
+        }
+
+        openInNewTab(getReleaseLink(mbid));
     }
 }

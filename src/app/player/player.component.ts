@@ -123,7 +123,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
     /** Sauvegarde un CueDisc via la persistence (mapping CueDisc -> Disc) */
     private async saveDisc(disc: CueDisc): Promise<void> {
         const savedDisc = cueDiscToDisc(disc);
-        this.discService.setDisc(savedDisc.id, savedDisc);
+        this.discService.setDisc(savedDisc);
         await this.discService.save();
     }
 

@@ -4,6 +4,7 @@ import {hideLoader} from '../../app.component';
 import {RouterLink} from '@angular/router';
 import {Disc, discToDto} from '../disc';
 import {downloadFile} from '../../../utils/file-utils';
+import {Router} from '../../../utils/angular-utils';
 
 @Component({
     selector: 'app-list',
@@ -15,6 +16,7 @@ import {downloadFile} from '../../../utils/file-utils';
 })
 export class DiscListComponent implements OnInit {
     private discService = inject(DiscService);
+    private router = new Router();
     protected discsIds: string[];
 
     async ngOnInit() {
@@ -48,5 +50,12 @@ export class DiscListComponent implements OnInit {
     protected export() {
         const discsDto = this.discsIds.map(discId => discToDto(this.discService.getDisc(discId)));
         downloadFile('discs-dto.json', JSON.stringify(discsDto));
+    }
+
+    protected async createDisc() {
+        const title = prompt(`Titre du disque`);
+        if (title) {
+            await this.router.navigate(['.', 'create']);
+        }
     }
 }

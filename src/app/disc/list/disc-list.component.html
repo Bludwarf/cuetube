@@ -1,3 +1,7 @@
+<button class="btn btn-primary" [routerLink]="['.', 'create']" style="margin-bottom: 1em;">
+    Créer un disque
+</button>
+
 @if (discsIds) {
     <ol>
         @for (discId of discsIds; track discId) {
@@ -17,7 +21,11 @@
     <button class="save btn btn-primary" type="submit" (click)="save()" style="margin-bottom: 1em;">
         Sauvegarder
     </button>
-    <button class="save btn btn-primary" type="submit" (click)="export()" style="margin-bottom: 1em;">
+    <button class="btn btn-primary" (click)="export()" style="margin-bottom: 1em;">
         Exporter
     </button>
 }
+
+<button class="btn btn-primary" [routerLink]="['.', 'create']" style="margin-bottom: 1em;">
+    Créer un disque
+</button>
