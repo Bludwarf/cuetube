@@ -1,5 +1,13 @@
 import {afterNextRender, computed, ElementRef, inject, Injector, Signal} from '@angular/core';
-import {ActivatedRoute, ActivatedRouteSnapshot, Event, NavigationEnd, NavigationStart, Router} from '@angular/router';
+import {
+    ActivatedRoute,
+    ActivatedRouteSnapshot,
+    Event,
+    NavigationEnd,
+    NavigationExtras,
+    NavigationStart,
+    Router as AngularRouter
+} from '@angular/router';
 import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
 import {AbstractControl, FormArray, ValidationErrors, ValidatorFn} from '@angular/forms';
 import {filter} from 'rxjs/internal/operators';
@@ -44,7 +52,7 @@ export function uniqueValidator(): ValidatorFn {
  */
 export function withInMemoryScrolling<T extends HTMLElement>(getScrollContainer: () => ElementRef<T>) {
     const injector = inject(Injector);
-    const router = injector.get(Router);
+    const router = injector.get(AngularRouter);
     const scrollPositions = new Map<string, number>();
     const on = <E extends Event>
     (predicate: (value: Event, index: number) => value is E, cb: (nativeElement: T) => any) => {
@@ -74,4 +82,24 @@ export function withInMemoryScrolling<T extends HTMLElement>(getScrollContainer:
             scrollContainer.scrollTop = scrollPositions.get(router.url) ?? 0;
         }, {injector});
     });
+}
+
+/**
+ * Router Angular avec le même comportement par défaut que routerLink pour les liens relatifs (qui ne commencent pas par `/`)
+ */
+export class Router {
+    private readonly angularRouter = inject(AngularRouter);
+    private readonly activatedRoute = inject(ActivatedRoute);
+
+    async navigate(commands: readonly any[], extras?: NavigationExtras): Promise<boolean> {
+        const firstCar = commands?.[0]?.toString()?.[0];
+        if (firstCar !== '/') {
+            return this.angularRouter.navigate(commands, {
+                ...extras,
+                relativeTo: this.activatedRoute,
+            });
+        } else {
+            return this.angularRouter.navigate(commands, extras);
+        }
+    }
 }

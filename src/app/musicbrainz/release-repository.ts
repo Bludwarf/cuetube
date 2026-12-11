@@ -12,6 +12,7 @@ export class ReleaseRepository extends Repository<string, IRelease> {
 
     protected search(mbid: string): Promise<IRelease | undefined> {
         return mbApi.lookup('release', mbid, [
+            'artist-credits',
             'recordings',
         ]);
     }
@@ -27,7 +28,6 @@ export class ReleaseRepository extends Repository<string, IRelease> {
     async getTracks(releaseId: string): Promise<ITrack[]> {
         // TODO on se base sur le numéros de piste, pour l'instant, mais c'est fragile
         const release = await this.get(releaseId);
-        console.debug('release', release);
         const mediaListWithTracks = release.media
             .filter(media => media.tracks?.length);
         return mediaListWithTracks.flatMap(track => {
