@@ -213,6 +213,17 @@ export class DiscEditorComponent implements OnInit {
         });
 
         return disc;
+
+    }
+
+    protected async searchInMusicBrainz() {
+        const title = this.formGroup.controls.title.value;
+        const params = new URLSearchParams({
+            query: title,
+            type: 'release_group',
+            method: 'indexed',
+        });
+        openInNewTab(`https://musicbrainz.org/search?${params}`);
     }
 
     protected async importFromMusicBrainz() {

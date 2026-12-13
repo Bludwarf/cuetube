@@ -10,9 +10,16 @@
                 </div>
                 <button class="btn btn-default" (click)="copyId()">📋</button>
             </div>
-            <button class="btn btn-primary all-width" (click)="importFromMusicBrainz()">
-                Importer depuis MusicBrainz
-            </button>
+            <div style="margin-bottom: 1em;">
+                @if (formGroup.controls.title.value) {
+                    <button class="btn btn-primary" (click)="searchInMusicBrainz()">
+                        Rechercher sur MusicBrainz
+                    </button>
+                }
+                <button class="btn btn-primary" (click)="importFromMusicBrainz()">
+                    Importer depuis MusicBrainz
+                </button>
+            </div>
             <div class="form-group">
                 <label class="col-sm-2 control-label" for="title">Titre</label>
                 <div class="col-sm-10">
