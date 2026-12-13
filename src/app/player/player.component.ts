@@ -33,6 +33,7 @@ import {hideLoader, showLoader} from '../app.component';
 import {hashTrack, splitTrackHash, TrackHash} from '../test/elo/types';
 import {EloLogService} from '../test/elo/elo-log.service';
 import Track = CueDisc.Track;
+import {getIdOrUrl} from '../../yt-helper';
 
 const YT_STATES = [
     'ENDED',
@@ -1061,7 +1062,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
     /** https://developers.google.com/youtube/v3/docs/playlistItems/list */
     // TODO : convertir en promise
     getPlaylistItems(playlistId: string, cb: (err: Error, data?: GoogleApiYouTubePlaylistItemResource[]) => any) {
-        this.youTubeService.getPlaylistItems(playlistId, environment.googleApiKey).then(data => {
+        this.youTubeService.getPlaylistItems(playlistId).then(data => {
             cb(null, data);
         }).catch(err => {
             cb(err);
@@ -1854,29 +1855,6 @@ function getYouTubeStartSeconds(track: Track, time = track.startSeconds) {
     }
 
     return start;
-}
-
-/**
- * @param idOrUrl
- * @param promptMessage message à afficher si on doit demander d'entrer une valeur pour idOrUrl
- * @param urlParam nom du paramètre contenant l'id à récupérer dans le cas d'une URL passée en argument
- * @return l'id à partir d'un ID ou d'une URL
- */
-function getIdOrUrl(idOrUrl: string, promptMessage: string, urlParam: string) {
-    idOrUrl = idOrUrl || prompt(promptMessage);
-    if (!idOrUrl) {
-        return undefined;
-    } else if (idOrUrl.match(/:\/\//)) { // URL ?
-        const url = new URL(idOrUrl);
-        if (url.hostname === 'youtu.be') {
-            // Exemple : https://youtu.be/PcXlmQ-52n4?si=IMngg3XUroRED9Ha
-            return url.pathname.substring(1);
-        } else {
-            return url.searchParams[urlParam];
-        }
-    } else {
-        return idOrUrl;
-    }
 }
 
 function enrichDisc(disc: CueDisc, player: PlayerComponent) {

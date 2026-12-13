@@ -1,6 +1,8 @@
 import {Track, TrackDto, trackFromDto, trackToDto} from '../track/track';
 import {MBID} from '../musicbrainz/api';
 
+export type ImageField = keyof Disc & ('icon' | 'cover' | 'originalCover');
+
 /**
  * Différence avec la classe Disc créée en 2017 : on modélise un disque indépendamment de YouTube
  */
@@ -9,10 +11,16 @@ export class Disc {
     readonly tracks: Track[] = [];
     public performer?: string | null;
     public date?: string | null;
-    /** Icône (petite taille) */
+
+    /** Icône (petite taille, dans une liste) */
     public icon?: URL;
-    /** Pochette (grande taille) */
+
+    /** Pochette (grande taille, pour affichage d'un élément principal unique) */
     public cover?: URL;
+
+    /** Pochette originale (taille maximum, utilisé pour visualisation externe) */
+    public originalCover?: URL;
+
     /** ID de la parution MusicBrainz */
     public releaseId?: MBID;
 
@@ -32,21 +40,16 @@ export class Disc {
 
     /**
      * Image du disque : le champ demandé, ou à défaut celui de la 1ère piste YouTube mappée, ou à défaut l'autre champ
+     * @see https://musicbrainz.org/doc/Cover_Art_Archive/API
      */
-    static getImage(disc: Disc, field: 'icon' | 'cover', otherField?: 'icon' | 'cover'): URL | undefined {
+    static getImage(disc: Disc, field: ImageField, otherField?: ImageField): URL | undefined {
         const discImage = disc[field];
         if (discImage) {
             return discImage;
         }
 
         if (disc.releaseId) {
-            const baseUrl = `https://coverartarchive.org/release/${disc.releaseId}/front`;
-            switch (field) {
-                case 'cover':
-                    return new URL(baseUrl);
-                case 'icon':
-                    return new URL(`${baseUrl}-250`);
-            }
+            return this.getCoverArtArchiveImage(field, disc.releaseId);
         }
 
         const firstYouTubeTrack = disc.tracks.find(track => track.yt)?.yt;
@@ -60,6 +63,18 @@ export class Disc {
         }
 
         return undefined; // TODO renvoyer une image par défaut
+    }
+
+    static getCoverArtArchiveImage(field: ImageField, releaseId: MBID): URL {
+        const baseUrl = `https://coverartarchive.org/release/${releaseId}/front`;
+        switch (field) {
+            case 'originalCover':
+                return new URL(baseUrl);
+            case 'cover':
+                return new URL(`${baseUrl}-1200`);
+            case 'icon':
+                return new URL(`${baseUrl}-250`);
+        }
     }
 
     /** true si toutes les pistes sont mappées à une source externe (Internet Archive, YouTube, ...) */
@@ -95,6 +110,7 @@ export interface DiscDto {
     date?: string | null;
     icon?: string | null;
     cover?: string | null;
+    originalCover?: string | null;
     releaseId?: MBID;
 }
 
@@ -107,6 +123,7 @@ export function discToDto(disc: Disc): DiscDto {
         date: disc.date,
         icon: disc.icon?.toString(),
         cover: disc.cover?.toString(),
+        originalCover: disc.originalCover?.toString(),
         releaseId: disc.releaseId,
     });
 }
@@ -120,6 +137,9 @@ export function discFromDto(dto: DiscDto): Disc {
     }
     if (dto.cover) {
         disc.cover = new URL(dto.cover);
+    }
+    if (dto.originalCover) {
+        disc.originalCover = new URL(dto.originalCover);
     }
     if (dto.releaseId) {
         disc.releaseId = dto.releaseId;

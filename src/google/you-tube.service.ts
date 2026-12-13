@@ -1,6 +1,12 @@
 import {Injectable} from '@angular/core';
 import {GoogleApiYouTubeVideoResource} from '../GoogleApiYouTubePatch';
 import {HttpClient} from '@angular/common/http';
+import {getParameterByName} from '../utils/utils';
+import {getIdOrUrl} from '../yt-helper';
+import {ytparser} from '../yt-parser';
+import {environment} from '../environments/environment-with-dot-env';
+import {cueDiscToDisc} from '../app/disc/cue-disc.mapper';
+import {Disc} from '../app/disc/disc';
 
 @Injectable({providedIn: 'root'})
 export class YouTubeService {
@@ -37,13 +43,13 @@ export class YouTubeService {
         });
     }
 
-    public getPlaylistItems(playlistId: string, GOOGLE_KEY: string): Promise<GoogleApiYouTubePlaylistItemResource[]> {
+    public getPlaylistItems(playlistId: string): Promise<GoogleApiYouTubePlaylistItemResource[]> {
         return new Promise((resolve, reject) => {
             // TODO : à mettre dans ytparser plutôt non ?
             this.$http.get<GoogleApiYouTubePaginationInfo<GoogleApiYouTubePlaylistItemResource>>(
                 'https://www.googleapis.com/youtube/v3/playlistItems', {
                     params: {
-                        key: GOOGLE_KEY,
+                        key: environment.googleApiKey,
                         part: 'snippet', // 'contentDetails',
                         playlistId: playlistId,
                         maxResults: '50' // TODO : YouTube n'autorise pas plus que 50
@@ -107,6 +113,47 @@ export class YouTubeService {
         });
 
         return this.loadPromise;
+    }
+
+    /**
+     * Création d'un nouveau disque à partir d'une vidéo ou d'une playlist YouTube
+     * @param url URL de la vidéo/playlist, si vide alors, on demande à l'utilisateur
+     */
+    async createNewDiscFromVideoOrPlaylist(url?: string): Promise<Disc> {
+
+        url = url || prompt('URL de la vidéo/playlist YouTube');
+        const cb = (err: string) => {
+            console.log('this.$apply(); createNewDiscFromVideoOrPlaylist');
+            if (err) {
+                console.error(err);
+                alert(err);
+            }
+        };
+        if (!url) {
+            return;
+        }
+        const playlistId = getParameterByName('list', url);
+        // const videoId = getVideoIdFromUrl(url);
+
+        // Si la cue n'est pas connue de CueTube/cues
+        if (playlistId) {
+            return this.createNewDiscFromPlaylist(playlistId, url, cb);
+        } else {
+            throw new Error(`Non implémenté`);
+        }
+    }
+
+    private async createNewDiscFromPlaylist(playlistIdOrUrl: string, url: string, cb: (error: string) => any) {
+        const playlistId = getIdOrUrl(playlistIdOrUrl, 'Id ou URL de la playlist YouTube', 'list');
+        if (!playlistId) {
+            return cb('Aucun id de playlist');
+        }
+
+        const playlistItems = await this.getPlaylistItems(playlistId);
+        const cueDisc = ytparser.newDiscFromPlaylistItems(playlistItems, playlistItems[0].snippet.title);
+        cueDisc.src = url;
+
+        return cueDiscToDisc(cueDisc);
     }
 
 }

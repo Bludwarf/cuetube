@@ -46,14 +46,22 @@
                 <label class="col-sm-2 control-label" for="date">Icône</label>
                 <div class="col-sm-10">
                     <input id="icon" type="text" name="icon" class="form-control" formControlName="icon"
-                           placeholder="Icône du disque"/>
+                           [placeholder]="getImagePlaceholder('icon')"/>
                 </div>
             </div>
             <div class="form-group">
                 <label class="col-sm-2 control-label" for="date">Pochette</label>
                 <div class="col-sm-10">
                     <input id="cover" type="text" name="cover" class="form-control" formControlName="cover"
-                           placeholder="Pochette du disque"/>
+                           [placeholder]="getImagePlaceholder('cover')"/>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="col-sm-2 control-label" for="date">Pochette originale</label>
+                <div class="col-sm-10">
+                    <input id="originalCover" type="text" name="originalCover" class="form-control"
+                           formControlName="originalCover"
+                           [placeholder]="getImagePlaceholder('originalCover')"/>
                 </div>
             </div>
             <div class="form-group">
@@ -76,8 +84,24 @@
             Effacer dans les titres
         </button>
 
+        @if (formGroup.controls.title.value) {
+            <button class="btn btn-primary" (click)="searchInInternetArchive()">
+                Chercher sur Internet Archive
+            </button>
+        }
+
         <button class="btn btn-primary" (click)="importTrackMappingsFromInternetArchive()">
             Importer depuis Internet Archive
+        </button>
+
+        @if (formGroup.controls.title.value) {
+            <button class="btn btn-primary" (click)="searchInYouTubeMusic()">
+                Chercher sur YouTube Music
+            </button>
+        }
+
+        <button class="btn btn-primary" (click)="importTrackMappingsFromYouTubePlaylist()">
+            Importer depuis une playlist YouTube
         </button>
 
         <div class="form-inline tracks">

@@ -9,6 +9,7 @@ import {GoogleApiYouTubePaginationInfo, GoogleApiYouTubePlaylistItemResource, Go
 /* require moment.js */
 export class ytparser {
 
+    // TODO migration Disc2026 => on devrait renvoyer des YouTubeTrack
     static newDiscFromPlaylistItems(playlistItems: GoogleApiYouTubePlaylistItemResource[], title: string) {
         // playlistItems = playlistItems.items || playlistItems;
         if (!playlistItems || !playlistItems.length) {

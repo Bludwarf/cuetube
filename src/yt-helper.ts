@@ -101,3 +101,41 @@ export const YT_STATES = [
     null,
     'CUED',
 ];
+
+
+export function getVideoIdFromUrl(urlString: string): string | undefined {
+    if (urlString.match(/:\/\//)) { // URL ?
+        const url = new URL(urlString);
+        if (url.hostname === 'youtu.be') {
+            // Exemple : https://youtu.be/PcXlmQ-52n4?si=IMngg3XUroRED9Ha
+            return url.pathname.substring(1);
+        } else {
+            return url.searchParams.get('v');
+        }
+    } else {
+        return undefined;
+    }
+}
+
+/**
+ * @param idOrUrl
+ * @param promptMessage message à afficher si on doit demander d'entrer une valeur pour idOrUrl
+ * @param urlParam nom du paramètre contenant l'id à récupérer dans le cas d'une URL passée en argument
+ * @return l'id à partir d'un ID ou d'une URL
+ */
+export function getIdOrUrl(idOrUrl: string, promptMessage: string, urlParam: string) {
+    idOrUrl = idOrUrl || prompt(promptMessage);
+    if (!idOrUrl) {
+        return undefined;
+    } else if (idOrUrl.match(/:\/\//)) { // URL ?
+        const url = new URL(idOrUrl);
+        if (url.hostname === 'youtu.be') {
+            // Exemple : https://youtu.be/PcXlmQ-52n4?si=IMngg3XUroRED9Ha
+            return url.pathname.substring(1);
+        } else {
+            return url.searchParams[urlParam];
+        }
+    } else {
+        return idOrUrl;
+    }
+}

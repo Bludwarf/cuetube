@@ -12,13 +12,14 @@ import {injectDisc} from '../disc.resolver';
 import {RouterLink} from '@angular/router';
 import {InternetArchiveTrack} from '../../internet-archive/track';
 import {Track} from '../../track/track';
-import {Disc} from '../disc';
+import {Disc, ImageField} from '../disc';
 import {ReleaseRepository} from '../../musicbrainz/release-repository';
 import {ITrack} from 'musicbrainz-api';
 import {InternetArchiveService} from '../../internet-archive/internet-archive.service';
 import {File, isDerivativeFile, isOriginalFile} from '../../internet-archive/metadata';
 import {getReleaseId, getReleaseLink, MBID} from '../../musicbrainz/api';
 import {Router} from '../../../utils/angular-utils';
+import {YouTubeService} from '../../../google/you-tube.service';
 
 interface TrackControls {
     title: FormControl<string | null>;
@@ -41,6 +42,7 @@ interface DiscControl {
     date: FormControl<string | null>;
     icon: FormControl<string | null>;
     cover: FormControl<string | null>;
+    originalCover: FormControl<string | null>;
     releaseId: FormControl<MBID | null>;
     tracks: FormArray<FormGroup<TrackControls>>;
     iaTracks: FormRecord<FormGroup<IATrackControls>>;
@@ -65,6 +67,7 @@ export class DiscEditorComponent implements OnInit {
     private discService = inject(DiscService);
     private readonly releaseRepository = inject(ReleaseRepository);
     private readonly internetArchiveService = inject(InternetArchiveService);
+    private readonly youTubeService = inject(YouTubeService);
     private readonly router = new Router();
 
     protected formGroup: FormGroup<DiscControl>;
@@ -89,6 +92,7 @@ export class DiscEditorComponent implements OnInit {
             date: new FormControl<string | null>(disc?.date ?? null),
             icon: new FormControl<string | null>(disc?.icon?.toString() ?? null),
             cover: new FormControl<string | null>(disc?.cover?.toString() ?? null),
+            originalCover: new FormControl<string | null>(disc?.originalCover?.toString() ?? null),
             releaseId: new FormControl<MBID | null>(disc?.releaseId ?? null),
             tracks: new FormArray<FormGroup<TrackControls>>((disc?.tracks ?? []).map(track => {
                 return this.newTrackControl(track);
@@ -190,6 +194,7 @@ export class DiscEditorComponent implements OnInit {
         disc.date = value.date;
         disc.icon = value.icon ? new URL(value.icon) : undefined;
         disc.cover = value.cover ? new URL(value.cover) : undefined;
+        disc.originalCover = value.originalCover ? new URL(value.originalCover) : undefined;
         disc.releaseId = value.releaseId;
 
         value.tracks.forEach((trackValue, trackIndex) => {
@@ -292,6 +297,16 @@ export class DiscEditorComponent implements OnInit {
         }
     }
 
+    protected async searchInInternetArchive() {
+        const title = this.formGroup.controls.title.value;
+        const params = new URLSearchParams({
+            tab: 'all',
+            query: title,
+            'and[]': 'mediatype:"audio"',
+        });
+        openInNewTab(`https://archive.org/search?${params}`);
+    }
+
     protected async importTrackMappingsFromInternetArchive() {
         const folder = prompt(`Dossier/ID Internet Archive`, '5e396e48-5bc1-4d28-ab34-ee77dc534fed');
         if (!folder) {
@@ -331,6 +346,36 @@ export class DiscEditorComponent implements OnInit {
         }
     }
 
+    protected async searchInYouTubeMusic() {
+        const title = this.formGroup.controls.title.value;
+        const params = new URLSearchParams({
+            q: title,
+        });
+        openInNewTab(`https://music.youtube.com/search?${params}`);
+    }
+
+    protected async importTrackMappingsFromYouTubePlaylist() {
+        const url = prompt(`URL YouTube (Music)`);
+        if (!url) {
+            return;
+        }
+
+        const disc = await this.youTubeService.createNewDiscFromVideoOrPlaylist(url);
+        if (!disc) {
+            return;
+        }
+
+        for (const track of disc.tracks) {
+            const ytTrack = track.yt;
+            if (!ytTrack) {
+                console.warn(`Aucun mapping YouTube pour cette piste`, track);
+                continue;
+            }
+
+            this.addYTTrack(track.index, ytTrack);
+        }
+    }
+
     private addIATrackFromMP3(folder: string, trackIndex: number, mp3File: File) {
         const iaTrack = new InternetArchiveTrack(folder, mp3File.name);
         this.addIATrack(trackIndex, iaTrack);
@@ -352,5 +397,21 @@ export class DiscEditorComponent implements OnInit {
         }
 
         openInNewTab(getReleaseLink(mbid));
+    }
+
+    protected getImagePlaceholder(field: ImageField): string {
+        const releaseId = this.formGroup.controls.releaseId.value;
+        if (releaseId) {
+            return Disc.getCoverArtArchiveImage(field, releaseId).toString();
+        }
+
+        switch (field) {
+            case 'originalCover':
+                return 'Icône du disque';
+            case 'cover':
+                return 'Pochette du disque';
+            case 'icon':
+                return 'Pochette originale';
+        }
     }
 }

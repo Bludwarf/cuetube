@@ -1,7 +1,7 @@
 import {Component, inject, NgZone, OnInit} from '@angular/core';
 import {CueDisc} from '../../cue-disc';
 import {DiscService} from '../disc/disc.service';
-import {cueDiscToDisc, discToCueDisc} from '../disc/cue-disc.mapper';
+import {discToCueDisc} from '../disc/cue-disc.mapper';
 import * as _ from 'underscore';
 import {LocalStoragePrefsService} from '../local-storage-prefs.service';
 import {getParameterByName} from '../../utils/utils';
