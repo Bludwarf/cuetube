@@ -8,14 +8,13 @@ import {hashTrack, splitTrackHash, TrackHash} from '../test/elo/types';
 import Track = CueDisc.Track;
 
 export interface TrackFilter {
-    // On évite de renvoyer undefined, car ça perturbe le filtrage des pistes dans le lecteur
-    accepts(track: Track): boolean;
+    accepts(track: Track): boolean | undefined;
 }
 
 export interface EditableTrackFilter extends TrackFilter {
     toggle(track: Track): void;
 
-    export(discService: DiscService): Promise<void>;
+    export(): Promise<void>;
 }
 
 export function isEditableTrackFilter(trackFilter: TrackFilter): trackFilter is EditableTrackFilter {
@@ -52,8 +51,21 @@ export class DiscTitleCFilter implements TrackFilter {
 }
 
 export class AllTracksFilter implements TrackFilter {
-    accepts(_track: CueDisc.Track): boolean {
+    accepts(_track: Track): boolean {
         return true;
+    }
+}
+
+export class UndefinedTrackFilter implements TrackFilter {
+    accepts(_track: Track): undefined {
+        return undefined;
+    }
+
+}
+
+export class NoTrackFilter implements TrackFilter {
+    accepts(_track: Track): boolean {
+        return false;
     }
 }
 
@@ -105,8 +117,14 @@ export class MusicBrainzTrackFilter implements TrackFilter {
 
 export class HashTrackFilter implements EditableTrackFilter {
     constructor(
-        private readonly hashes: TrackHash[],
+        private readonly inclusions: TrackHash[],
+        private readonly exclusions: TrackHash[] = [],
     ) {
+        for (const exclusion of this.exclusions) {
+            if (this.inclusions.includes(exclusion)) {
+                throw new Error(`Impossible d'inclure et d'exclure à la fois : ${exclusion}`);
+            }
+        }
     }
 
     static computeHash(track: CueDisc.Track): TrackHash {
@@ -120,42 +138,66 @@ export class HashTrackFilter implements EditableTrackFilter {
     }
 
     static fromJson(json: string): HashTrackFilter {
-        const parsed = JSON.parse(json);
-        const hashes = parsed?.hashes ?? [];
-        return new HashTrackFilter(hashes);
+        const parsed = JSON.parse(json) as HashTrackFilterDto;
+        return new HashTrackFilter(parsed.inclusions, parsed.exclusions);
     }
 
+    private toDto(): HashTrackFilterDto {
+        return {
+            inclusions: this.inclusions,
+            exclusions: this.exclusions,
+        };
+    }
+
+    toJson(): string {
+        return JSON.stringify(this.toDto());
+    }
+
+    /**
+     * @deprecated TODO à supprimer
+     */
     static hashesToJson(hashes: TrackHash[]): string {
         return JSON.stringify({
             hashes,
         });
     }
 
-    accepts(track: CueDisc.Track): boolean {
+    accepts(track: CueDisc.Track): boolean | undefined {
         const trackHash = HashTrackFilter.computeHash(track);
-        return this.hashes.includes(trackHash);
+
+        if (this.inclusions.includes(trackHash)) {
+            return true;
+        }
+
+        if (this.exclusions.includes(trackHash)) {
+            return false;
+        }
+
+        return undefined;
     }
 
     toggle(track: CueDisc.Track) {
         const trackHash = HashTrackFilter.computeHash(track);
-        if (this.hashes.includes(trackHash)) {
-            remove(trackHash, this.hashes);
+        if (this.inclusions.includes(trackHash)) {
+            remove(trackHash, this.inclusions);
         } else {
-            this.hashes.push(trackHash);
+            this.inclusions.push(trackHash);
         }
     }
 
-    async export(discService: DiscService): Promise<void> {
-        const lines: string[] = [];
-
-        const sortedHashes = [...this.hashes];
-        sortedHashes.sort();
-
-        for (const hash of sortedHashes) {
-            const track = await HashTrackFilter.parseHash(hash, discService);
-            lines.push(`'${hash}', // ${track.disc.title} - ${track.number}. ${track.title}`);
-        }
-
-        await copyToClipboard(lines.join('\r\n'));
+    async export(): Promise<void> {
+        await copyToClipboard(this.toJson());
     }
+
+    static fromTracks(includedTracks: Track[], excludedTracks: Track[]) {
+        return new this(
+            includedTracks.map(track => this.computeHash(track)),
+            excludedTracks.map(track => this.computeHash(track)),
+        );
+    }
+}
+
+interface HashTrackFilterDto {
+    inclusions: TrackHash[];
+    exclusions: TrackHash[];
 }

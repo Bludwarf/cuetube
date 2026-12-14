@@ -14,15 +14,25 @@ import {BehaviorSubject, SubscriptionLike as ISubscription} from 'rxjs';
 import {LocalStoragePrefsService} from '../local-storage-prefs.service';
 import $ from 'jquery';
 import {environment} from '../../environments/environment-with-dot-env';
-import {formatHMSS, getParameterByName, notify, openInNewTab, pasteFromClipboard, stopPropagation, weightedRandom} from '../../utils/utils';
+import {
+    copyToClipboard,
+    formatHMSS,
+    getParameterByName,
+    notify,
+    openInNewTab,
+    pasteFromClipboard,
+    stopPropagation,
+    weightedRandom
+} from '../../utils/utils';
 import {MatSnackBar} from '@angular/material/snack-bar';
 import {
     AllTracksFilter,
     EditableTrackFilter,
     HashTrackFilter,
-    isEditableTrackFilter,
+    isEditableTrackFilter, NoTrackFilter,
     TrackFilter,
-    TrackTitleContainingFilter
+    TrackTitleContainingFilter,
+    UndefinedTrackFilter
 } from '../track-filter/track-filter';
 import {PersistenceService} from '../persistence/persistence.service';
 import {CollectionService} from '../collection/collection.service';
@@ -32,8 +42,8 @@ import {YouTubeService} from '../../google/you-tube.service';
 import {hideLoader, showLoader} from '../app.component';
 import {hashTrack, splitTrackHash, TrackHash} from '../test/elo/types';
 import {EloLogService} from '../test/elo/elo-log.service';
-import Track = CueDisc.Track;
 import {getIdOrUrl} from '../../yt-helper';
+import Track = CueDisc.Track;
 
 const YT_STATES = [
     'ENDED',
@@ -173,7 +183,6 @@ export class PlayerComponent implements OnInit, OnDestroy {
     private isInitYT = false;
 
 
-
     /**
      * Le player YouTube a déjà lu une video après avoir été prêt ?
      */
@@ -209,7 +218,6 @@ export class PlayerComponent implements OnInit, OnDestroy {
     /** prochain appel */
     private checkCurrentTimeTimeout: number;
     private deletedVideoTimeout: number;
-    protected dontDisableSkippedTrack = false;
 
     /** @see YT_STATES */
     private lastPlayerStates: number[] = [];
@@ -231,6 +239,8 @@ export class PlayerComponent implements OnInit, OnDestroy {
     protected trackFiltersEditMode = false;
     protected readonly trackFilters: Record<string, TrackFilter> = {
         '(tout)': new AllTracksFilter(),
+        '(undefined)': new UndefinedTrackFilter(),
+        '(rien)': new NoTrackFilter(),
         '😌 Calme': new HashTrackFilter([
             'Bs5QGN-zhwM:01', // The Sims - 1. The Sims Soundtrack: Building Mode 1
             'Bs5QGN-zhwM:02', // The Sims - 2. The Sims Soundtrack: Building Mode 2
@@ -433,7 +443,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
 
         this.videoEnded.subscribe(() => {
             console.log('on video ended"');
-            this.next(true);
+            this.next();
         });
 
         this.videoManualSeeked.subscribe(() => {
@@ -470,7 +480,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
             console.error(`La vidéo ${file.videoId} du disque "${file.disc.title}" n'existe plus sur YouTube.`
                 + ` On la désactive et on passe à la suivante...`);
             file.disabledByYouTube = true;
-            this.next(true);
+            this.next();
         });
 
         // FIXME Contournement pour : Perte du history.state suite à plusieurs aller-retour #171
@@ -531,7 +541,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
                     event.preventDefault();
                     break;
                 case 'ArrowUp':
-                    component.previous(false);
+                    component.previous();
                     break;
                 case 'ArrowDown':
                     component.next();
@@ -724,7 +734,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
             if (!disc) {
                 console.warn(`Disque anciennement joué d'id ${current.discId} non retrouvé. On lance un disque aléatoirement`);
                 this.repeatMode = null;
-                this.next(true); // FIXME que faire si aucun disque n'est trouvé ?
+                this.next(); // FIXME que faire si aucun disque n'est trouvé ?
                 return;
             } else {
                 console.log('Chargement de la précédente lecture...', current);
@@ -750,7 +760,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
             return;
         }
 
-        this.next(true);
+        this.next();
     }
 
 
@@ -781,6 +791,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
 
     /**
      * @param track piste à charger TODO devrait être remplacé par file pour éviter des désynchro
+     * @param automatic true si l'utilisateur a directement cliqué sur cette piste
      * @param time temps sur lequel se positionner
      */
     loadTrack(track: CueDisc.Track, automatic: boolean, time?: number) {
@@ -799,9 +810,13 @@ export class PlayerComponent implements OnInit, OnDestroy {
         }
 
         // On active automatiquement cette piste et ce disque
-        disc.enabledByUser = true;
-        file.disabledByYouTube = false; // On tente également de réactiver la vidéo pour voir si elle est de nouveau dispo sur YouTube
-        track.enabledByUser = true;
+        if (!automatic) {
+            disc.enabledByUser = true;
+            track.enabledByUser = true;
+        }
+
+        // On tente également de réactiver la vidéo pour voir si elle est de nouveau dispo sur YouTube
+        file.disabledByYouTube = false;
 
         // Suppression dans la liste des suivants auto
         if (this.shuffle) {
@@ -896,7 +911,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
     /**
      * Prochaine piste (si disponible, sinon aucune action mais aucune erreur)
      */
-    next(automatic = false) {
+    next() {
         const discs = this.discs;
         let track = this.currentTrack;
         let disc = track && track.disc;
@@ -939,21 +954,18 @@ export class PlayerComponent implements OnInit, OnDestroy {
                     disc = discIndex < possibleDiscs.length - 1 ? possibleDiscs[discIndex + 1] : possibleDiscs[0];
                     track = disc.tracks[0];
                 }
-            } while (!track.enabled);
+            } while (track.enabled === false); // TODO pour éviter des boucles infinies, on devrait filtrer les tracks plutôt que les discs
         }
 
         // loadTrack sorti de apply pour éviter l'erreur "$apply already in progress"
         if (track) {
-            if (!automatic && !this.dontDisableSkippedTrack) {
-                this.currentTrack.enabledByUser = false;
-            }
-            this.loadTrack(track, automatic);
+            this.loadTrack(track, true);
         } else {
             alert('Aucun disque à lire !');
         }
     }
 
-    previous(automatic: boolean) {
+    previous() {
 
         const previousEntry = this.history.length >= 2 && this.history[this.history.length - 2];
         if (!previousEntry) {
@@ -970,7 +982,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
         const track = file.tracks[previousEntry.trackIndex];
 
         this.history.pop(); // suppression du previous
-        this.loadTrack(track, automatic);
+        this.loadTrack(track, true);
         this.history.pop(); // suppression du previous (ajouté par loadTrack)
     }
 
@@ -1289,7 +1301,8 @@ export class PlayerComponent implements OnInit, OnDestroy {
                 return;
             }
             const collection = new Collection(name);
-            this.collectionService.setCollections([...this.collectionService.getCollections(), collection]); this.collectionService.save().then(() => {
+            this.collectionService.setCollections([...this.collectionService.getCollections(), collection]);
+            this.collectionService.save().then(() => {
                 this.addCollection(collection.name);
                 this.activateOnlyCollection(name);
             });
@@ -1663,7 +1676,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
         if (this.repeatMode === 'track') {
             this.seekToTrack();
         } else if (this.shuffle) {
-            this.next(true);
+            this.next();
         } else {
             this.checkCurrentTrack();
         }
@@ -1739,16 +1752,22 @@ export class PlayerComponent implements OnInit, OnDestroy {
     }
 
     protected addCurrentTrackFilter() {
-        const hashes: TrackHash[] = [];
+        const includedTracks: Track[] = [];
+        const excludedTracks: Track[] = [];
         for (const disc of this.discs) {
             for (const track of disc.tracks) {
-                if (track.enabledByUser) {
-                    hashes.push(HashTrackFilter.computeHash(track));
+                if (track.enabled !== undefined) {
+                    if (track.enabledByUser) {
+                        includedTracks.push(track);
+                    } else {
+                        excludedTracks.push(track);
+                    }
                 }
             }
         }
-        const filter = new HashTrackFilter(hashes);
+        const filter = HashTrackFilter.fromTracks(includedTracks, excludedTracks);
         this.addTrackFilter(filter);
+        copyToClipboard(filter.toJson());
     }
 
     protected async importTrackFilter() {
@@ -1766,20 +1785,20 @@ export class PlayerComponent implements OnInit, OnDestroy {
         for (const title in this.trackFilters) {
             const trackFilter = this.trackFilters[title];
             if (isEditableTrackFilter(trackFilter)) {
-                trackFilter.export(this.discService);
+                await trackFilter.export();
             }
         }
     }
 
     protected addTrackFilter(filter: TrackFilter) {
-        const filterName = `#${Object.keys(this.trackFilters).length + 1}`;
+        const filterName = prompt(`Nom du filtre`) || `#${Object.keys(this.trackFilters).length + 1}`;
         this.trackFilters[filterName] = filter;
         console.log('Filtre ajouté', filter);
     }
 
     private checkIfCurrentTrackIsEnabled() {
         if (!this.currentTrack.enabledByUser) {
-            this.next(true);
+            this.next();
         }
     }
 

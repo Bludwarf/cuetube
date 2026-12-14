@@ -165,6 +165,25 @@ body {
 
 .track.disabled {
     opacity: 0.5;
+    text-decoration: line-through;
+}
+
+.track.indeterminate {
+    animation: blink 1s infinite;
+}
+
+@keyframes blink {
+    0% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.5;
+    }
+
+    100% {
+        opacity: 1;
+    }
 }
 
 /* affiche les cases uniquement au survol */

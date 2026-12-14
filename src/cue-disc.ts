@@ -147,8 +147,8 @@ export class CueDisc {
         if (!this.enabled) {
             return false;
         }
-        // au moins un track.enabled
-        return _.some(this.tracks, (track) => track.enabled);
+        // au moins un track.enabled (ou undefined)
+        return _.some(this.tracks, (track) => track.enabled !== false);
     }
 
     /**
@@ -170,7 +170,7 @@ export class CueDisc {
     get disabledTracks(): CueDisc.Track[] {
         const tracks: CueDisc.Track[] = [];
         this.tracks.forEach(track => {
-            if (!track.enabledByUser) {
+            if (track.enabledByUser === false) {
                 tracks.push(track);
             }
         });
@@ -287,7 +287,8 @@ export class CueDisc {
         let track = null;
 
         if (shuffled) {
-            while (!track || !track.enabled) {
+            // TODO pour éviter des boucles infinies, on devrait filtrer les tracks plutôt que les discs
+            while (!track || track.enabled === false) {
                 const nextTracks = this.nextTracks;
                 if (!nextTracks || !nextTracks.length) {
                     console.log('Aucune piste disponible sur ce disque');
@@ -638,15 +639,19 @@ export module CueDisc {
             }
         }
 
-        get enabled(): boolean {
+        get enabled(): boolean | undefined {
             // Si la vidéo est désactivée sur YouTube alors on ne pourra plus l'activer
             if (this.file.disabledByYouTube) {
                 return false;
-            } else if (this.enabledByUser !== undefined) {
-                return this.enabledByUser;
-            } else {
-                return true;
             }
+            if (this.enabledByUser !== undefined) {
+                return this.enabledByUser;
+            }
+            return undefined;
+        }
+
+        set enabled(enabled: boolean | undefined) {
+            this.enabledByUser = enabled;
         }
 
         /** Numéro de la piste parmi toutes les pistes du disque (commence à 1) */
