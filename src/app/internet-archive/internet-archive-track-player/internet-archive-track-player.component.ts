@@ -2,6 +2,7 @@ import {Component, computed, ElementRef, inject, input, model, OnInit, output, V
 import {DomSanitizer, SafeResourceUrl} from '@angular/platform-browser';
 import {InternetArchiveTrack} from '../track';
 import {TrackEndedAction} from '../../jukebox/jukebox.service';
+import {TrackPlayerComponent} from '../../player/track-player-component';
 
 @Component({
     selector: 'app-internet-archive-track-player',
@@ -9,7 +10,7 @@ import {TrackEndedAction} from '../../jukebox/jukebox.service';
     templateUrl: './internet-archive-track-player.component.html',
     styleUrl: './internet-archive-track-player.component.css',
 })
-export class InternetArchiveTrackPlayerComponent implements OnInit {
+export class InternetArchiveTrackPlayerComponent implements TrackPlayerComponent, OnInit {
     trackToPlay = input<InternetArchiveTrack>(); // TODO pourrait-on fusionner trackToPlay et currentTrack ?
     trackEndedAction = input<TrackEndedAction>();
     readonly currentTrack  = model<InternetArchiveTrack>(); // TODO pourrait-on fusionner trackToPlay et currentTrack ?

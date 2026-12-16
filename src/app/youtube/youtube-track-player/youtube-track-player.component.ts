@@ -5,6 +5,7 @@ import {YouTubeService} from '../../../google/you-tube.service';
 import {TrackEndedAction} from '../../jukebox/jukebox.service';
 import {AlbumVideoTrackPlayer} from './album-video-track-player';
 import {SingleVideoTrackPlayer} from './single-video-track-player';
+import {TrackPlayerComponent} from '../../player/track-player-component';
 
 @Component({
     selector: 'app-youtube-track-player',
@@ -12,7 +13,7 @@ import {SingleVideoTrackPlayer} from './single-video-track-player';
     templateUrl: './youtube-track-player.component.html',
     styleUrl: './youtube-track-player.component.css',
 })
-export class YoutubeTrackPlayerComponent implements OnInit {
+export class YoutubeTrackPlayerComponent implements TrackPlayerComponent, OnInit {
 
     trackToPlay = input<YouTubeTrack>(); // TODO pourrait-on fusionner trackToPlay et model<currentTrack> ?
     trackEndedAction = input<TrackEndedAction>();

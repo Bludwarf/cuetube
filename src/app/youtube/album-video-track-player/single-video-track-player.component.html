@@ -1,0 +1,3 @@
+<app-youtube-player [videoId]="videoId" (playing)="isPlayingChange.emit(true)"
+                    (paused)="isPlayingChange.emit(false)"
+(ended)="onVideoEnded()"></app-youtube-player>

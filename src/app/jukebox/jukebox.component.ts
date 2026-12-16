@@ -1,8 +1,7 @@
 import {afterNextRender, Component, computed, inject, Injector, OnInit, ViewChild} from '@angular/core';
 import {YoutubeTrackPlayerComponent} from '../youtube/youtube-track-player/youtube-track-player.component';
 import {JukeboxService, TrackEndedAction} from './jukebox.service';
-import {YouTubeTrack} from '../../google/youtube/track';
-import {DiscService} from '../disc/disc.service';
+import {isAlbumVideoTrack, YouTubeTrack} from '../../google/youtube/track';
 import {
     InternetArchiveTrackPlayerComponent
 } from '../internet-archive/internet-archive-track-player/internet-archive-track-player.component';
@@ -14,13 +13,16 @@ import {FormsModule} from '@angular/forms';
 import {Glyphicon} from '../../styles/bootstrap-types';
 import {ExternalTrack} from '../track/external-track';
 import {Disc} from '../disc/disc';
+import {SingleVideoTrackPlayerComponent} from '../youtube/album-video-track-player/single-video-track-player.component';
+import {TrackPlayerComponent} from '../player/track-player-component';
 
 @Component({
     selector: 'app-jukebox',
     imports: [
-        YoutubeTrackPlayerComponent,
         InternetArchiveTrackPlayerComponent,
-        FormsModule
+        FormsModule,
+        SingleVideoTrackPlayerComponent,
+        YoutubeTrackPlayerComponent
     ],
     templateUrl: './jukebox.component.html',
     styleUrl: './jukebox.component.css',
@@ -73,11 +75,19 @@ export class JukeboxComponent implements OnInit {
     @ViewChild(YoutubeTrackPlayerComponent)
     private youtubePlayer: YoutubeTrackPlayerComponent;
 
-    private get player(): InternetArchiveTrackPlayerComponent | YoutubeTrackPlayerComponent | undefined {
+    @ViewChild(SingleVideoTrackPlayerComponent)
+    private singleVideoTrackPlayerComponent: SingleVideoTrackPlayerComponent;
+
+    private get player(): TrackPlayerComponent | undefined {
         if (this.internetArchiveTrack) {
             return this.internetArchivePlayer;
         } else if (this.youtubeTrack) {
-            return this.youtubePlayer;
+            if (this.isAlbumVideoTrack(this.youtubeTrack)) {
+                // TODO migration vers albumVideoTrackPlayerComponent
+                return this.youtubePlayer;
+            } else {
+                return this.singleVideoTrackPlayerComponent;
+            }
         }
         return undefined;
     }
@@ -174,6 +184,8 @@ export class JukeboxComponent implements OnInit {
         const track = this.getTrack(externalTrack);
         this.jukeboxService.playNextOf(track);
     }
+
+    protected readonly isAlbumVideoTrack = isAlbumVideoTrack;
 }
 
 interface ButtonData {
