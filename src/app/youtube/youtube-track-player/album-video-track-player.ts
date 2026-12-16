@@ -1,6 +1,5 @@
 import {AlbumVideoTrack, isAlbumVideoTrack} from '../../../google/youtube/track';
 import {YoutubeTrackPlayer} from './youtube-track-player.component';
-import {getYouTubeEndSeconds, getYouTubeStartSeconds} from '../../../yt-helper';
 
 export class AlbumVideoTrackPlayer implements YoutubeTrackPlayer<AlbumVideoTrack> {
 
@@ -18,11 +17,7 @@ export class AlbumVideoTrackPlayer implements YoutubeTrackPlayer<AlbumVideoTrack
     }
 
     getYouTubeStartSeconds(track: AlbumVideoTrack): number {
-        return getYouTubeStartSeconds(track.startSeconds, true);
-    }
-
-    getYouTubeEndSeconds(track: AlbumVideoTrack): number {
-        return getYouTubeEndSeconds(track.endSeconds, true);
+        return track.startSeconds;
     }
 
     /**

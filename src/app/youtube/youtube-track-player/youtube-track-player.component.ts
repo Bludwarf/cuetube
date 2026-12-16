@@ -189,16 +189,8 @@ export class YoutubeTrackPlayerComponent implements OnInit {
         const videoId = track.video.id;
 
         const start = this.getYouTubeStartSeconds(track); // YouTube n'accèpte que des entiers
-        const end = this.getYouTubeEndSeconds(track); // YouTube n'accèpte que des entiers
-        if (start || end) {
-            // if (time < start || time > end) {
-            //     console.error(`Impossible de charger la vidéo YouTube ${videoId} à t=${time} car`
-            //         + ` début=${start} et fin =${end}.`, track);
-            //     // track = file.getTrackAt(time);
-            //     // console.log(`On charge la piste #${track.index} à la place`);
-            //     throw new Error(`Temps invalide pour la vidéo YouTube ${videoId}`);
-            // }
-            console.log(`Chargement de la vidéo ${videoId} (de ${start}s à ${end}s)...`);
+        if (start) {
+            console.log(`Chargement de la vidéo ${videoId} (t=${start})...`);
         }
 
         this.previousTrack = this.currentTrack;
@@ -214,12 +206,8 @@ export class YoutubeTrackPlayerComponent implements OnInit {
                 playerVars: { // https://developers.google.com/youtube/player_parameters?hl=fr
                     autoplay: 1,
                     start,
-
-                    // end,
                     // On ne positionne pas de fin car, si on lance la lecture d'une piste qui dépasse ce temps,
                     // le lecteur déplace sa tête de lecture jusqu'à la fin de la vidéo et déclenche la séquence : 3:BUFFERING -> 0:ENDED
-
-                    // loop: this.isLooped(track) ? Loop.Loop : Loop.SinglePlay, // Ne semble pas marcher
                 },
                 events: {
                     // 4. The API will call this function when the video player is ready.
@@ -235,21 +223,9 @@ export class YoutubeTrackPlayerComponent implements OnInit {
             if (videoId === this.previousTrack?.video?.id) {
                 this.seekToTrack(track);
             } else {
-                // if (!this.isPlaying && automatic) {
-                //     this.pauseAfterVideoIsLoaded = true;
-                // }
-                // FIXME : graphiquement on ne voit plus les bornes start et end
-                console.log(`loadVideoById(${videoId})`);
                 player.loadVideoById({
                     videoId,
                     startSeconds: start,
-                    endSeconds: end,
-                    // suite : KO Angular4
-                    // playerVars: { // https://developers.google.com/youtube/player_parameters?hl=fr
-                    //   autoplay: 1,
-                    //   start: start,
-                    //   end: end
-                    // }
                 });
             }
         }
@@ -257,10 +233,6 @@ export class YoutubeTrackPlayerComponent implements OnInit {
 
     private getYouTubeStartSeconds(track: YouTubeTrack): number {
         return this.getPlayer(track).getYouTubeStartSeconds(track);
-    }
-
-    private getYouTubeEndSeconds(track: YouTubeTrack): number {
-        return this.getPlayer(track).getYouTubeEndSeconds(track);
     }
 
     private onPlayerReady() {
@@ -433,9 +405,7 @@ export class YoutubeTrackPlayerComponent implements OnInit {
 }
 
 export interface YoutubeTrackPlayer<T extends YouTubeTrack> {
-    getYouTubeStartSeconds(track: T): number;
-
-    getYouTubeEndSeconds(track: T): number;
+    getYouTubeStartSeconds(track: T): number | undefined;
 
     onSeek(): void;
 
