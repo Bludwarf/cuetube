@@ -94,6 +94,63 @@ textarea {
     resize: vertical;
 }
 
+.nav-tabs {
+    margin-top: 1em;
+    display: flex;
+    width: 100%;
+    justify-content: end;
+}
+
+
+.emotions-buttons {
+    .btn {
+        font-size: 1.8em;
+        padding: 0 0.05em;
+        background-image: linear-gradient(to bottom, #00000080, #000000C0);
+        filter: grayscale(50%);
+        opacity: 0.5;
+
+        &.calm {
+            background-color: #173a93;
+        }
+
+        &.happy {
+            background-color: #7ce3ec;
+        }
+
+        &.focused {
+            background-color: #845722;
+        }
+
+        &.motivated {
+            background-color: #ffd451;
+        }
+
+        &.amused {
+            background-color: #f1871b;
+        }
+
+        &.sad {
+            background-color: #3d0075;
+        }
+
+        &.anxious {
+            background-color: #c41402;
+        }
+
+        &:hover {
+            background-image: none;
+            filter: revert;
+            opacity: revert;
+        }
+
+        &:active, &.active {
+            background-image: none;
+            filter: revert;
+            opacity: revert;
+        }
+    }
+}
 
 /* TODO suite reprise de edit-cue-file => ménage à faire  */
 

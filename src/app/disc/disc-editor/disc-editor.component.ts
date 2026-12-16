@@ -20,10 +20,14 @@ import {File, isDerivativeFile, isOriginalFile} from '../../internet-archive/met
 import {getReleaseId, getReleaseLink, MBID} from '../../musicbrainz/api';
 import {Router} from '../../../utils/angular-utils';
 import {YouTubeService} from '../../../google/you-tube.service';
+import {EMOTIONS, Emotions} from '../../track/emotion';
 
 interface TrackControls {
     title: FormControl<string | null>;
+    emotions: FormGroup<TrackEmotionControls>;
 }
+
+type TrackEmotionControls = Record<keyof Emotions, FormControl<boolean | undefined>>;
 
 interface IATrackControls {
     folder: FormControl<string>;
@@ -49,6 +53,8 @@ interface DiscControl {
     ytTracks: FormRecord<FormGroup<YTTrackControls>>;
 }
 
+type Tab = 'mappings' | 'emotions';
+
 @Component({
     selector: 'app-disc-editor',
     imports: [
@@ -57,7 +63,6 @@ interface DiscControl {
         MatIconButton,
         RouterLink,
         ReactiveFormsModule,
-
     ],
     templateUrl: './disc-editor.component.html',
     styleUrl: './disc-editor.component.css',
@@ -71,10 +76,13 @@ export class DiscEditorComponent implements OnInit {
     private readonly router = new Router();
 
     protected formGroup: FormGroup<DiscControl>;
+    protected currentTab: Tab = 'mappings';
 
     private title = inject(Title);
 
     protected readonly YouTubeVideo = YouTubeVideo;
+
+    protected readonly emotions = EMOTIONS;
 
     ngOnInit() {
         const disc = this.disc();
@@ -115,16 +123,26 @@ export class DiscEditorComponent implements OnInit {
         hideLoader();
     }
 
-    private newTrackControl(track?: Track) {
-        return new FormGroup({
-            title: new FormControl<string | null>(track?.title ?? null, Validators.required),
-        });
+    private newTrackControl(track?: Track): FormGroup<TrackControls> {
+        return this.newTrackControlFrom(track.title, track.emotions);
     }
 
-    // TODO facto avec newTrackControl
-    private newTrackControlFromMusicBrainz(track: ITrack) {
+    private newTrackControlFromMusicBrainz(track: ITrack): FormGroup<TrackControls> {
+        return this.newTrackControlFrom(track.title);
+    }
+
+    private newTrackControlFrom(title?: string, emotions?: Emotions): FormGroup<TrackControls> {
         return new FormGroup({
-            title: new FormControl<string | null>(track?.title ?? null, Validators.required),
+            title: new FormControl<string | null>(title ?? null),
+            emotions: new FormGroup<TrackEmotionControls>({
+                calm: new FormControl(emotions?.calm),
+                happy: new FormControl(emotions?.happy),
+                focused: new FormControl(emotions?.focused),
+                motivated: new FormControl(emotions?.motivated),
+                amused: new FormControl(emotions?.amused),
+                sad: new FormControl(emotions?.sad),
+                anxious: new FormControl(emotions?.anxious),
+            })
         });
     }
 
@@ -171,6 +189,10 @@ export class DiscEditorComponent implements OnInit {
         }));
     }
 
+    private getTrackFormGroup(trackIndex: number): FormGroup<TrackControls> | undefined {
+        return this.formGroup.controls.tracks.controls[trackIndex.toString()];
+    }
+
     protected getIATrack(trackIndex: number): FormGroup<IATrackControls> | undefined {
         return this.formGroup.controls.iaTracks.controls[trackIndex.toString()];
     }
@@ -215,10 +237,22 @@ export class DiscEditorComponent implements OnInit {
                     ? new SingleVideoTrack(video)
                     : new AlbumVideoTrack(video, startSeconds);
             }
+
+            const trackFormGroup = this.getTrackFormGroup(trackIndex);
+            const emotions = trackFormGroup.controls.emotions.value;
+            track.emotions = {
+                calm: emotions.calm,
+                happy: emotions.happy,
+                focused: emotions.focused,
+                motivated: emotions.motivated,
+                amused: emotions.amused,
+                sad: emotions.sad,
+                anxious: emotions.anxious,
+            };
+            // TODO delete track.emotions si tous les champs sont vides
         });
 
         return disc;
-
     }
 
     protected async searchInMusicBrainz() {
@@ -412,6 +446,13 @@ export class DiscEditorComponent implements OnInit {
                 return 'Pochette du disque';
             case 'icon':
                 return 'Pochette originale';
+        }
+    }
+
+    protected toggleFormButton(target: EventTarget, formControl: FormControl<boolean>) {
+        if (target instanceof HTMLElement) {
+            const active = target.classList.contains('active');
+            formControl.setValue(!active);
         }
     }
 }
