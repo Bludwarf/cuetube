@@ -11,6 +11,7 @@ import {PlayerComponent} from '../../player/player-component';
 export class YoutubePlayerComponent implements PlayerComponent {
 
     videoId = input<string>();
+    start = input<number>();
     playing = output();
     paused = output();
     ended = output();
@@ -28,7 +29,7 @@ export class YoutubePlayerComponent implements PlayerComponent {
             if (videoId) {
                 // Pas de await ici (effect() ne doit pas être async),
                 // mais loadVideo gère l'attente en interne
-                this.loadVideo(videoId);
+                this.loadVideo(videoId, this.start());
             }
         });
     }
@@ -157,6 +158,10 @@ export class YoutubePlayerComponent implements PlayerComponent {
 
     repeat() {
         this.seekTo(0);
+    }
+
+    getCurrentTime(): number {
+        return this.player.getCurrentTime();
     }
 
     private seekTo(seconds: number) {

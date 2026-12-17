@@ -1,5 +1,4 @@
 import {afterNextRender, Component, computed, inject, Injector, OnInit, ViewChild} from '@angular/core';
-import {YoutubeTrackPlayerComponent} from '../youtube/youtube-track-player/youtube-track-player.component';
 import {JukeboxService, TrackEndedAction} from './jukebox.service';
 import {isAlbumVideoTrack, YouTubeTrack} from '../../google/youtube/track';
 import {
@@ -13,8 +12,9 @@ import {FormsModule} from '@angular/forms';
 import {Glyphicon} from '../../styles/bootstrap-types';
 import {ExternalTrack} from '../track/external-track';
 import {Disc} from '../disc/disc';
-import {SingleVideoTrackPlayerComponent} from '../youtube/album-video-track-player/single-video-track-player.component';
+import {SingleVideoTrackPlayerComponent} from '../youtube/single-video-track-player/single-video-track-player.component';
 import {TrackPlayerComponent} from '../player/track-player-component';
+import {AlbumVideoTrackPlayerComponent} from '../youtube/album-video-track-player/album-video-track-player.component';
 
 @Component({
     selector: 'app-jukebox',
@@ -22,13 +22,26 @@ import {TrackPlayerComponent} from '../player/track-player-component';
         InternetArchiveTrackPlayerComponent,
         FormsModule,
         SingleVideoTrackPlayerComponent,
-        YoutubeTrackPlayerComponent
+        AlbumVideoTrackPlayerComponent
     ],
     templateUrl: './jukebox.component.html',
     styleUrl: './jukebox.component.css',
     standalone: true,
 })
 export class JukeboxComponent implements OnInit {
+
+    private get player(): TrackPlayerComponent | undefined {
+        if (this.internetArchiveTrack) {
+            return this.internetArchivePlayer;
+        } else if (this.youtubeTrack) {
+            if (this.isAlbumVideoTrack(this.youtubeTrack)) {
+                return this.albumVideoTrackPlayerComponent;
+            } else {
+                return this.singleVideoTrackPlayerComponent;
+            }
+        }
+        return undefined;
+    }
 
     protected internetArchiveTrack: InternetArchiveTrack;
     protected youtubeTrack: YouTubeTrack;
@@ -72,25 +85,13 @@ export class JukeboxComponent implements OnInit {
     @ViewChild(InternetArchiveTrackPlayerComponent)
     private internetArchivePlayer: InternetArchiveTrackPlayerComponent;
 
-    @ViewChild(YoutubeTrackPlayerComponent)
-    private youtubePlayer: YoutubeTrackPlayerComponent;
-
     @ViewChild(SingleVideoTrackPlayerComponent)
     private singleVideoTrackPlayerComponent: SingleVideoTrackPlayerComponent;
 
-    private get player(): TrackPlayerComponent | undefined {
-        if (this.internetArchiveTrack) {
-            return this.internetArchivePlayer;
-        } else if (this.youtubeTrack) {
-            if (this.isAlbumVideoTrack(this.youtubeTrack)) {
-                // TODO migration vers albumVideoTrackPlayerComponent
-                return this.youtubePlayer;
-            } else {
-                return this.singleVideoTrackPlayerComponent;
-            }
-        }
-        return undefined;
-    }
+    @ViewChild(AlbumVideoTrackPlayerComponent)
+    private albumVideoTrackPlayerComponent: AlbumVideoTrackPlayerComponent;
+
+    protected readonly isAlbumVideoTrack = isAlbumVideoTrack;
 
     ngOnInit() {
         this.jukeboxService.trackToPlay$.subscribe(trackToPlay => {
@@ -184,8 +185,6 @@ export class JukeboxComponent implements OnInit {
         const track = this.getTrack(externalTrack);
         this.jukeboxService.playNextOf(track);
     }
-
-    protected readonly isAlbumVideoTrack = isAlbumVideoTrack;
 }
 
 interface ButtonData {
