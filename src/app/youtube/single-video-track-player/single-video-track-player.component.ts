@@ -13,7 +13,7 @@ import {TrackPlayerComponent} from '../../player/track-player-component';
 })
 export class SingleVideoTrackPlayerComponent implements TrackPlayerComponent {
 
-    trackToPlay = input<SingleVideoTrack>(); // TODO pourrait-on fusionner trackToPlay et model<currentTrack> ?
+    currentTrack = input<SingleVideoTrack>();
     trackEndedAction = input<TrackEndedAction>();
     isPlayingChange = output<boolean>();
     next = output();
@@ -25,12 +25,12 @@ export class SingleVideoTrackPlayerComponent implements TrackPlayerComponent {
 
     constructor() {
         effect(() => {
-            const trackToPlay = this.trackToPlay();
-            if (trackToPlay) {
-                this.videoId = trackToPlay.video.id;
+            const currentTrack = this.currentTrack();
+            if (currentTrack) {
+                this.videoId = currentTrack.video.id;
                 // Pas de await ici (effect() ne doit pas être async),
                 // mais loadTrack gère l'attente en interne
-                // this.loadTrack(trackToPlay);
+                // this.loadTrack(currentTrack);
             }
         });
     }

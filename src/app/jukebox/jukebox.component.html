@@ -29,34 +29,19 @@
 
 @if (internetArchiveTrack) {
     <app-internet-archive-track-player
-        [trackToPlay]="internetArchiveTrack"
+        [currentTrack]="internetArchiveTrack"
         [trackEndedAction]="trackEndedAction"
         (currentTrackChange)="currentTrackChange($event)"
         (isPlayingChange)="isPlaying = $event"
-        (next)="next($event)"
+        (next)="next()"
     ></app-internet-archive-track-player>
 } @else if (youtubeTrack) {
-    <!--    <app-youtube-track-player-->
-        <!--        [trackToPlay]="youtubeTrack"-->
-        <!--        [trackEndedAction]="trackEndedAction"-->
-        <!--        (currentTrackChange)="currentTrackChange($event)"-->
-        <!--        (isPlayingChange)="isPlaying = $event"-->
-        <!--        (next)="next($event)"-->
-        <!--    ></app-youtube-track-player>-->
-    @if (isAlbumVideoTrack(youtubeTrack)) {
-        <app-album-video-track-player
-            [trackToPlay]="youtubeTrack"
-            [trackEndedAction]="trackEndedAction"
-            (currentTrackChange)="currentTrackChange($event)"
-            (isPlayingChange)="isPlaying = $event"
-            (next)="next(youtubeTrack)"
-        ></app-album-video-track-player>
-    } @else {
-        <app-single-video-track-player
-            [trackToPlay]="youtubeTrack"
-            [trackEndedAction]="trackEndedAction"
-            (isPlayingChange)="isPlaying = $event; $event ? currentTrackChange(youtubeTrack) : false"
-            (next)="next(youtubeTrack)"
-        ></app-single-video-track-player>
-    }
+    <app-youtube-track-player
+        [currentTrack]="youtubeTrack"
+        [trackEndedAction]="trackEndedAction"
+        (currentTrackChange)="currentTrackChange($event)"
+        (isPlayingChange)="isPlaying = $event"
+        (next)="next()"
+    ></app-youtube-track-player>
+
 }

@@ -1,1 +1,17 @@
-<div id="player" [style.height.px]="height" [style.aspect-ratio]="aspectRatio"></div>
+@let currentTrack = this.currentTrack();
+@if (isAlbumVideoTrack(currentTrack)) {
+    <app-album-video-track-player
+        [currentTrack]="currentTrack"
+        [trackEndedAction]="trackEndedAction()"
+        (currentTrackChange)="this.currentTrack.set($event)"
+        (isPlayingChange)="isPlayingChange.emit($event)"
+        (next)="next.emit()"
+    ></app-album-video-track-player>
+} @else {
+    <app-single-video-track-player
+        [currentTrack]="currentTrack"
+        [trackEndedAction]="trackEndedAction()"
+        (isPlayingChange)="isPlayingChange.emit($event); $event ? this.currentTrack.set(currentTrack) : false"
+        (next)="next.emit()"
+    ></app-single-video-track-player>
+}

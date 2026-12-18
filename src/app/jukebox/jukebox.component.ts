@@ -1,28 +1,24 @@
 import {afterNextRender, Component, computed, inject, Injector, OnInit, ViewChild} from '@angular/core';
 import {JukeboxService, TrackEndedAction} from './jukebox.service';
-import {isAlbumVideoTrack, YouTubeTrack} from '../../google/youtube/track';
+import {YouTubeTrack} from '../../google/youtube/track';
 import {
     InternetArchiveTrackPlayerComponent
 } from '../internet-archive/internet-archive-track-player/internet-archive-track-player.component';
 import {InternetArchiveTrack} from '../internet-archive/track';
 import {Track} from '../track/track';
-import {SoundCloudTrack} from '../soundcloud/track';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {FormsModule} from '@angular/forms';
 import {Glyphicon} from '../../styles/bootstrap-types';
 import {ExternalTrack} from '../track/external-track';
-import {Disc} from '../disc/disc';
-import {SingleVideoTrackPlayerComponent} from '../youtube/single-video-track-player/single-video-track-player.component';
 import {TrackPlayerComponent} from '../player/track-player-component';
-import {AlbumVideoTrackPlayerComponent} from '../youtube/album-video-track-player/album-video-track-player.component';
+import {YoutubeTrackPlayerComponent} from '../youtube/youtube-track-player/youtube-track-player.component';
 
 @Component({
     selector: 'app-jukebox',
     imports: [
         InternetArchiveTrackPlayerComponent,
         FormsModule,
-        SingleVideoTrackPlayerComponent,
-        AlbumVideoTrackPlayerComponent
+        YoutubeTrackPlayerComponent
     ],
     templateUrl: './jukebox.component.html',
     styleUrl: './jukebox.component.css',
@@ -34,18 +30,13 @@ export class JukeboxComponent implements OnInit {
         if (this.internetArchiveTrack) {
             return this.internetArchivePlayer;
         } else if (this.youtubeTrack) {
-            if (this.isAlbumVideoTrack(this.youtubeTrack)) {
-                return this.albumVideoTrackPlayerComponent;
-            } else {
-                return this.singleVideoTrackPlayerComponent;
-            }
+            return this.youtubeTrackPlayerComponent;
         }
         return undefined;
     }
 
     protected internetArchiveTrack: InternetArchiveTrack;
     protected youtubeTrack: YouTubeTrack;
-    private discToPlay: Disc | undefined;
 
     private readonly jukeboxService = inject(JukeboxService);
     private readonly injector = inject(Injector);
@@ -85,27 +76,20 @@ export class JukeboxComponent implements OnInit {
     @ViewChild(InternetArchiveTrackPlayerComponent)
     private internetArchivePlayer: InternetArchiveTrackPlayerComponent;
 
-    @ViewChild(SingleVideoTrackPlayerComponent)
-    private singleVideoTrackPlayerComponent: SingleVideoTrackPlayerComponent;
-
-    @ViewChild(AlbumVideoTrackPlayerComponent)
-    private albumVideoTrackPlayerComponent: AlbumVideoTrackPlayerComponent;
-
-    protected readonly isAlbumVideoTrack = isAlbumVideoTrack;
+    @ViewChild(YoutubeTrackPlayerComponent)
+    private youtubeTrackPlayerComponent: YoutubeTrackPlayerComponent;
 
     ngOnInit() {
-        this.jukeboxService.trackToPlay$.subscribe(trackToPlay => {
-            if (trackToPlay) {
-                this.discToPlay = trackToPlay.disc;
-                this.internetArchiveTrack = trackToPlay.ia;
-                this.youtubeTrack = trackToPlay.ia ? undefined : trackToPlay.yt;
+        this.jukeboxService.currentTrack.subscribe(currentTrack => {
+            if (currentTrack) {
+                this.internetArchiveTrack = currentTrack.ia;
+                this.youtubeTrack = currentTrack.ia ? undefined : currentTrack.yt;
                 if (this.internetArchiveTrack || this.youtubeTrack) {
                     this.playAfterNextRender();
                 } else {
-                    this.jukeboxService.trackCannotBePlayed(trackToPlay);
+                    this.jukeboxService.trackCannotBePlayed(currentTrack);
                 }
             } else {
-                delete this.discToPlay;
                 delete this.internetArchiveTrack;
                 delete this.youtubeTrack;
             }
@@ -119,11 +103,6 @@ export class JukeboxComponent implements OnInit {
             this.play();
         }, {injector: this.injector}); // Pour éviter l'erreur : Error: NG0203: afterNextRender() can only be used within an injection
         // context such as a constructor, a factory function, a field initializer, or a function used with `runInInjectionContext`
-    }
-
-    private getSoundCloudTrack(playedTrack: Track, discId: string): SoundCloudTrack {
-        // TODO Service de mapping : Exemple avec https://soundcloud.com/gforce-software/the-mighty-cs-80
-        return new SoundCloudTrack(new URL('https://cf-media.sndcdn.com/ET63ReAdjjYa?Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiKjovL2NmLW1lZGlhLnNuZGNkbi5jb20vRVQ2M1JlQWRqallhKiIsIkNvbmRpdGlvbiI6eyJEYXRlTGVzc1RoYW4iOnsiQVdTOkVwb2NoVGltZSI6MTc5NjAzMTcxOH19fV19&Signature=IkE~~L-YT5lxoaOnhKEVzX5rLXf~GD7dzFEoUclvJI41IMzm~rdogkV35zvdRv5rOqBYPJj9q-YEBCg2ckO438YvJ8BkYiITrcyoUE5fFPiS8glPZOaubTZ8DMfyZ5i1IG7E6De91XeZrBmulZwtEzUgoQFWRqNeKp547WPr3B2RmtRxPoAAJXh2mJXi5B4~ElPfiLjmdsJ1J~pP0CQKTELCtOXve~zjsNoPyIdBMUR2cTF3qAfsHBKWZSalWpY1pjolh3B5tGAs8dCqTSrLBYblD16c4TlnNTwi3qIfd5k8LN9e0h38GDi4EInMWsj1tRs7SmZpr-pf42TiIJCGtQ__&Key-Pair-Id=APKAI6TU7MMXM5DG6EPQ'));
     }
 
     play() {
@@ -172,18 +151,18 @@ export class JukeboxComponent implements OnInit {
             return undefined;
         }
 
-        const track = this.discToPlay?.tracks.find(track => track.ia === externalTrack || track.yt === externalTrack);
+        const currentTrack = this.jukeboxService.currentTrack.getValue();
+        const track = currentTrack?.disc?.tracks.find(aTrack => aTrack.ia === externalTrack || aTrack.yt === externalTrack);
         if (!track) {
-            console.error('discToPlay', this.discToPlay);
+            console.error('currentTrack', currentTrack);
             console.error('externalTrack', externalTrack);
-            throw new Error(`Piste externe inconnue du disque`);
+            throw new Error(`Piste externe inconnue du disque courant`);
         }
         return track;
     }
 
-    protected next(externalTrack: ExternalTrack): void {
-        const track = this.getTrack(externalTrack);
-        this.jukeboxService.playNextOf(track);
+    protected next(): void {
+        this.jukeboxService.next();
     }
 }
 

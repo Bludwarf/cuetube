@@ -12,7 +12,7 @@
 <!-- On peut suivre la progression courante avec (timeupdate)="onTimeUpdate(audio.currentTime)" -->
 <audio #audio [src]="safeUrl()"
        controls preload="metadata" autoplay [loop]="trackEndedAction() === TrackEndedAction.REPEAT"
-       (playing)="isPlaying()"
+       (playing)="this.isPlayingChange.emit(true);"
        (pause)="isPlayingChange.emit(false)"
        (ended)="onTrackEnded()"
 ></audio>

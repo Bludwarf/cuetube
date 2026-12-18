@@ -1,4 +1,4 @@
-import {Component, computed, ElementRef, inject, input, model, OnInit, output, ViewChild} from '@angular/core';
+import {Component, computed, ElementRef, inject, input, model, output, ViewChild} from '@angular/core';
 import {DomSanitizer, SafeResourceUrl} from '@angular/platform-browser';
 import {InternetArchiveTrack} from '../track';
 import {TrackEndedAction} from '../../jukebox/jukebox.service';
@@ -10,18 +10,17 @@ import {TrackPlayerComponent} from '../../player/track-player-component';
     templateUrl: './internet-archive-track-player.component.html',
     styleUrl: './internet-archive-track-player.component.css',
 })
-export class InternetArchiveTrackPlayerComponent implements TrackPlayerComponent, OnInit {
-    trackToPlay = input<InternetArchiveTrack>(); // TODO pourrait-on fusionner trackToPlay et currentTrack ?
+export class InternetArchiveTrackPlayerComponent implements TrackPlayerComponent {
+    readonly currentTrack = model<InternetArchiveTrack>();
     trackEndedAction = input<TrackEndedAction>();
-    readonly currentTrack  = model<InternetArchiveTrack>(); // TODO pourrait-on fusionner trackToPlay et currentTrack ?
     isPlayingChange = output<boolean>();
-    next = output<InternetArchiveTrack>();
+    next = output();
 
     @ViewChild('audio')
     audio: ElementRef<HTMLAudioElement>;
 
     protected safeUrl = computed<SafeResourceUrl>(() => {
-        const track = this.trackToPlay();
+        const track = this.currentTrack();
         if (!track) {
             return undefined;
         }
@@ -39,10 +38,6 @@ export class InternetArchiveTrackPlayerComponent implements TrackPlayerComponent
 
     protected readonly TrackEndedAction = TrackEndedAction;
 
-    ngOnInit() {
-        this.currentTrack.set(this.trackToPlay());
-    }
-
     async play() {
         await this.audio.nativeElement.play();
         this.isPlayingChange.emit(true);
@@ -59,19 +54,10 @@ export class InternetArchiveTrackPlayerComponent implements TrackPlayerComponent
                 // L'élément audio est déjà en mode "loop"
                 return;
             case TrackEndedAction.NEXT:
-                this.currentTrack.set(undefined);
-                return this.next.emit(this.trackToPlay());
+                return this.next.emit();
             case TrackEndedAction.PAUSE:
                 // L'élément audio est déjà en pause
                 return;
-        }
-    }
-
-    protected isPlaying() {
-        this.isPlayingChange.emit(true);
-        const trackToPlay = this.trackToPlay();
-        if (trackToPlay !== this.currentTrack()) {
-            this.currentTrack.set(trackToPlay);
         }
     }
 }

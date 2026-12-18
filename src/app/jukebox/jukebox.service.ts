@@ -6,10 +6,6 @@ import {BehaviorSubject} from 'rxjs';
 @Injectable({providedIn: 'root'})
 export class JukeboxService {
 
-    // La piste qu'on a demandé de jouer
-    private trackToPlay = new BehaviorSubject<Track | undefined>(undefined);
-    readonly trackToPlay$ = this.trackToPlay.asObservable();
-
     // La piste qui est réellement jouée en ce moment
     readonly currentTrack = new BehaviorSubject<Track | undefined>(undefined);
 
@@ -32,16 +28,15 @@ export class JukeboxService {
     }
 
     private playTrack(track: Track): void {
-        this.trackToPlay.next(track);
+        this.currentTrack.next(track);
     }
 
-    /** @deprecated */
     next(): void {
         const currentTrack = this.currentTrack.getValue();
         this.playNextOf(currentTrack);
     }
 
-    playNextOf(currentTrack: Track): void {
+    private playNextOf(currentTrack: Track): void {
         if (!currentTrack) {
             throw new Error(`Aucune piste en cours`);
         }

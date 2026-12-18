@@ -1,4 +1,4 @@
-import {Component, computed, effect, input, output, ViewChild} from '@angular/core';
+import {Component, computed, effect, input, model, OnDestroy, output, ViewChild} from '@angular/core';
 import {AlbumVideoTrack} from '../../../google/youtube/track';
 import {TrackEndedAction} from '../../jukebox/jukebox.service';
 import {YoutubePlayerComponent} from '../youtube-player/youtube-player.component';
@@ -12,13 +12,11 @@ import {YouTubeVideo} from '../../../google/youtube/video';
     ],
     templateUrl: './album-video-track-player.component.html',
 })
-export class AlbumVideoTrackPlayerComponent implements TrackPlayerComponent {
+export class AlbumVideoTrackPlayerComponent implements TrackPlayerComponent, OnDestroy {
 
-    trackToPlay = input<AlbumVideoTrack>(); // TODO pourrait-on fusionner trackToPlay et model<currentTrack> ?
-    videoToPlay = computed<YouTubeVideo>(() => this.trackToPlay()?.video);
+    currentTrack = model<AlbumVideoTrack>();
+    videoToPlay = computed<YouTubeVideo>(() => this.currentTrack()?.video);
     trackEndedAction = input<TrackEndedAction>();
-    private currentTrack?: AlbumVideoTrack;
-    currentTrackChange = output<AlbumVideoTrack>();
     isPlayingChange = output<boolean>();
     next = output();
 
@@ -33,13 +31,13 @@ export class AlbumVideoTrackPlayerComponent implements TrackPlayerComponent {
 
     constructor() {
         effect(() => {
-            const trackToPlay = this.trackToPlay();
-            if (trackToPlay) {
-                this.videoId = trackToPlay.video.id;
-                this.start = trackToPlay.startSeconds;
+            const currentTrack = this.currentTrack();
+            if (currentTrack) {
+                this.videoId = currentTrack.video.id;
+                this.start = currentTrack.startSeconds;
                 // Pas de await ici (effect() ne doit pas être async),
                 // mais loadTrack gère l'attente en interne
-                // this.loadTrack(trackToPlay);
+                // this.loadTrack(currentTrack);
             }
         });
     }
@@ -63,9 +61,8 @@ export class AlbumVideoTrackPlayerComponent implements TrackPlayerComponent {
         const videoToPlay = this.videoToPlay();
         if (videoToPlay) {
             const currentTrack = videoToPlay.getTrackAt(time);
-            if (currentTrack !== this.currentTrack) {
-                this.currentTrack = currentTrack;
-                this.currentTrackChange.emit(currentTrack);
+            if (currentTrack !== this.currentTrack()) {
+                this.currentTrack.set(currentTrack);
             }
         }
 
@@ -111,6 +108,10 @@ export class AlbumVideoTrackPlayerComponent implements TrackPlayerComponent {
             case TrackEndedAction.PAUSE:
                 return this.pause();
         }
+    }
+
+    ngOnDestroy() {
+        this.stopCheckingCurrentTime();
     }
 
 }
