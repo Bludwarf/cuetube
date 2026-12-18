@@ -1,5 +1,6 @@
 import {Track, TrackDto, trackFromDto, trackToDto} from '../track/track';
 import {MBID} from '../musicbrainz/api';
+import {YouTubeVideo} from '../../google/youtube/video';
 
 export type ImageField = keyof Disc & ('icon' | 'cover' | 'originalCover');
 
@@ -144,8 +145,15 @@ export function discFromDto(dto: DiscDto): Disc {
     if (dto.releaseId) {
         disc.releaseId = dto.releaseId;
     }
+    const videosById = new Map<string, YouTubeVideo>();
+    const getOrCreateVideoById = (videoId: string) => {
+        if (!videosById.has(videoId)) {
+            videosById.set(videoId, new YouTubeVideo(videoId));
+        }
+        return videosById.get(videoId);
+    };
     dto.tracks.forEach((trackDto, index) => {
-        disc.tracks.push(trackFromDto(disc, index + 1, trackDto));
+        disc.tracks.push(trackFromDto(disc, index + 1, trackDto, getOrCreateVideoById));
     });
     return disc;
 }

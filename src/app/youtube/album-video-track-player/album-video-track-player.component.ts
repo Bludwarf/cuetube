@@ -17,6 +17,7 @@ export class AlbumVideoTrackPlayerComponent implements TrackPlayerComponent {
     trackToPlay = input<AlbumVideoTrack>(); // TODO pourrait-on fusionner trackToPlay et model<currentTrack> ?
     videoToPlay = computed<YouTubeVideo>(() => this.trackToPlay()?.video);
     trackEndedAction = input<TrackEndedAction>();
+    private currentTrack?: AlbumVideoTrack;
     currentTrackChange = output<AlbumVideoTrack>();
     isPlayingChange = output<boolean>();
     next = output();
@@ -60,11 +61,12 @@ export class AlbumVideoTrackPlayerComponent implements TrackPlayerComponent {
         console.log(`time=${time}`);
 
         const videoToPlay = this.videoToPlay();
-        // FIXME la vidéo n'est pas la bonne, car on remonte une seule piste par video (vérif load)
         if (videoToPlay) {
             const currentTrack = videoToPlay.getTrackAt(time);
-            this.currentTrackChange.emit(currentTrack);
-            console.log('currentTrackChange', currentTrack);
+            if (currentTrack !== this.currentTrack) {
+                this.currentTrack = currentTrack;
+                this.currentTrackChange.emit(currentTrack);
+            }
         }
 
         // TODO on devrait essayer d'avoir un timer de plus en plus fréquent à mesure qu'on se rapproche de la fin du morceau,

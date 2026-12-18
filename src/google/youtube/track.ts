@@ -111,7 +111,7 @@ export function youtubeTrackToDto(track: YouTubeTrack): YouTubeTrackDto {
     throw new Error(`Type de piste YouTube non géré`);
 }
 
-export function youTubeTrackFromDto(dto: YouTubeTrackDto): YouTubeTrack {
+export function youTubeTrackFromDto(dto: YouTubeTrackDto, getOrCreateVideoById: (videoId: string) => YouTubeVideo): YouTubeTrack {
     const match = /^v=(.+?)(?:&t=(\d+(?:\.\d+)?))?$/.exec(dto);
     if (!match) {
         throw new Error(`DTO YouTube invalide : ${dto}`);
@@ -121,7 +121,7 @@ export function youTubeTrackFromDto(dto: YouTubeTrackDto): YouTubeTrack {
         // Cas d'une URL complète : v=https://music.youtube.com/watch?v=...
         videoId = YouTubeVideo.getVideoIdFromUrl(videoId);
     }
-    const video = new YouTubeVideo(videoId);
+    const video = getOrCreateVideoById(videoId);
     const startSeconds = match[2] !== undefined ? Number(match[2]) : undefined;
     return startSeconds === undefined ? new SingleVideoTrack(video) : new AlbumVideoTrack(video, startSeconds);
 }

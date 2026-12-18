@@ -7,6 +7,7 @@ import {
 } from '../internet-archive/track';
 import {YouTubeTrack, YouTubeTrackDto, youTubeTrackFromDto, youtubeTrackToDto} from '../../google/youtube/track';
 import {Emotions} from './emotion';
+import {YouTubeVideo} from '../../google/youtube/video';
 
 export class Track {
 
@@ -56,13 +57,13 @@ export function trackToDto(track: Track): TrackDto {
     });
 }
 
-export function trackFromDto(disc: Disc, number: number, dto: TrackDto): Track {
+export function trackFromDto(disc: Disc, number: number, dto: TrackDto, getOrCreateVideoById: (videoId: string) => YouTubeVideo): Track {
     const track = new Track(disc, number, dto.title ?? null);
     if (dto.ia) {
         track.ia = internetArchiveTrackFromDto(dto.ia);
     }
     if (dto.yt) {
-        track.yt = youTubeTrackFromDto(dto.yt);
+        track.yt = youTubeTrackFromDto(dto.yt, getOrCreateVideoById);
     }
     if (dto.emotions) {
         track.emotions = dto.emotions;

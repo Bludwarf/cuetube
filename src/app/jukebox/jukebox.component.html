@@ -36,15 +36,14 @@
         (next)="next($event)"
     ></app-internet-archive-track-player>
 } @else if (youtubeTrack) {
-<!--    <app-youtube-track-player-->
-<!--        [trackToPlay]="youtubeTrack"-->
-<!--        [trackEndedAction]="trackEndedAction"-->
-<!--        (currentTrackChange)="currentTrackChange($event)"-->
-<!--        (isPlayingChange)="isPlaying = $event"-->
-<!--        (next)="next($event)"-->
-<!--    ></app-youtube-track-player>-->
+    <!--    <app-youtube-track-player-->
+        <!--        [trackToPlay]="youtubeTrack"-->
+        <!--        [trackEndedAction]="trackEndedAction"-->
+        <!--        (currentTrackChange)="currentTrackChange($event)"-->
+        <!--        (isPlayingChange)="isPlaying = $event"-->
+        <!--        (next)="next($event)"-->
+        <!--    ></app-youtube-track-player>-->
     @if (isAlbumVideoTrack(youtubeTrack)) {
-        <!-- TODO migrer app-youtube-track-player vers app-album-video-track-player qui gère un seul type de YouTubeTrack -->
         <app-album-video-track-player
             [trackToPlay]="youtubeTrack"
             [trackEndedAction]="trackEndedAction"
@@ -56,7 +55,7 @@
         <app-single-video-track-player
             [trackToPlay]="youtubeTrack"
             [trackEndedAction]="trackEndedAction"
-            (isPlayingChange)="isPlaying = $event; currentTrackChange($event ? youtubeTrack : null)"
+            (isPlayingChange)="isPlaying = $event; $event ? currentTrackChange(youtubeTrack) : false"
             (next)="next(youtubeTrack)"
         ></app-single-video-track-player>
     }
