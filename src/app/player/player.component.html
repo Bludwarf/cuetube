@@ -232,7 +232,7 @@
             <div id="player-position-slider">
                 <!--<input name="fileSlider" [(ngModel)]="fileSlider.value" type="range" min="{{fileSlider.min}}" max="{{fileSlider.max}}" readonly/>-->
                 <!-- TODO : à mettre à disabled tant que la vidéo n'est pas chargée -->
-                <app-slider [player]="this"></app-slider>
+                <app-slider [trackIsLoading]="trackIsLoading" (valueChange)="seekTo($event)"></app-slider>
             </div>
 
             <div id="player-position-end" class="text" style="right: 0;">

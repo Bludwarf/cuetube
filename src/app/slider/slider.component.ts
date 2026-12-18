@@ -1,5 +1,4 @@
-import {Component, Input, OnInit} from '@angular/core';
-import {PlayerComponent} from '../player/player.component';
+import {Component, Input, input, output} from '@angular/core';
 
 @Component({
     selector: 'app-slider',
@@ -7,17 +6,11 @@ import {PlayerComponent} from '../player/player.component';
     styleUrls: ['./slider.component.css'],
     standalone: false
 })
-export class SliderComponent implements OnInit {
+export class SliderComponent {
 
-    @Input() player: PlayerComponent;
-    value: number;
-    min: number;
-    max: number;
-
-    constructor() {
-    }
-
-    ngOnInit() {
-    }
-
+    readonly trackIsLoading = input<boolean>(false);
+    @Input() value: number;
+    readonly valueChange = output<number>();
+    @Input() min: number;
+    @Input() max: number;
 }
