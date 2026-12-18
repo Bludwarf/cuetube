@@ -4,7 +4,7 @@ import {Component, Input, input, output} from '@angular/core';
     selector: 'app-slider',
     templateUrl: './slider.component.html',
     styleUrls: ['./slider.component.css'],
-    standalone: false
+    standalone: true
 })
 export class SliderComponent {
 

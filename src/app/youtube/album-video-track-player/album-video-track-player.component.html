@@ -1,3 +1,9 @@
+@let currentTrack = this.currentTrack();
+@if (currentTrack) {
+    <app-slider [min]="currentTrack.startSeconds" [value]="currentTime()" [max]="currentTrack.endSeconds"
+                (valueChange)="seekTo($event)"></app-slider>
+}
 <app-youtube-player [videoId]="videoId" [start]="start" (playing)="isPlayingChange.emit(true); checkCurrentTime()"
+                    (unstartedVideo)="stopCheckingCurrentTime()"
                     (paused)="isPlayingChange.emit(false); stopCheckingCurrentTime()"
                     (ended)="onVideoEnded()"></app-youtube-player>

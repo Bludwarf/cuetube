@@ -124,7 +124,7 @@ export class DiscEditorComponent implements OnInit {
     }
 
     private newTrackControl(track?: Track): FormGroup<TrackControls> {
-        return this.newTrackControlFrom(track.title, track.emotions);
+        return this.newTrackControlFrom(track?.title, track?.emotions);
     }
 
     private newTrackControlFromMusicBrainz(track: ITrack): FormGroup<TrackControls> {

@@ -4,7 +4,6 @@ import {provideRouter, RouterLink, RouterOutlet, Routes, withComponentInputBindi
 import {AppComponent} from './app.component';
 import {PlayerComponent} from './player/player.component';
 import {GapiClientService} from './gapi-client.service';
-import {SliderComponent} from './slider/slider.component';
 import {FormsModule} from '@angular/forms';
 import {EditCueComponent} from './edit-cue/edit-cue.component';
 import {EditCueFileComponent} from './edit-cue-file/edit-cue-file.component';
@@ -18,7 +17,6 @@ import {LocalStoragePrefsService} from './local-storage-prefs.service';
 import {provideHttpClient} from '@angular/common/http';
 import {CollectionComponent} from './collection/collection.component';
 import {collectionResolver} from './collection/collection.resolver';
-import {GoogleDriveButtonComponent} from './google-drive/google-drive-button/google-drive-button.component';
 import {DiscListComponent} from './disc/list/disc-list.component';
 import {DiscService} from './disc/disc.service';
 import {PersistenceService} from './persistence/persistence.service';
@@ -201,17 +199,14 @@ export const providers = [
 @NgModule({
     declarations: [
         AppComponent,
-        PlayerComponent,
-        SliderComponent,
         EditCueComponent,
         EditCueFileComponent,
         PlayerCollectionDeleteDialogComponent
     ],
     imports: [
         ...imports,
-        GoogleDriveButtonComponent,
         RouterLink,
-        RouterOutlet
+        RouterOutlet,
     ],
     providers,
     bootstrap: [AppComponent]

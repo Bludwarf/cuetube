@@ -28,7 +28,7 @@ export class yth {
             widgetid: 2
         }, options);
         return 'https://www.youtube.com/embed/' + vid + '?' + $.param(params).replace(/&/g, '&amp;');
-    };
+    }
 
     /**
      * Conversion d'une liste de piste en tracklist YouTube
@@ -45,7 +45,7 @@ export class yth {
             lines.push(line);
         });
         return lines.join('\n');
-    };
+    }
 
     /**
      *
@@ -66,7 +66,7 @@ export class yth {
             const track = file.newTrack();
             _.extend(track, cueTrack);
         });
-    };
+    }
 
     /**
      * Conversion d'une liste de piste en tracklist YouTube
@@ -74,18 +74,18 @@ export class yth {
      */
     static getTimecode(track) {
         return formatHMSS(track.startSeconds);
-    };
+    }
 
 }
 
-export const YT_STATES = [
-    'ENDED',
-    'PLAYING',
-    'PAUSED',
-    'BUFFERING',
-    null,
-    'CUED',
-];
+export const YT_STATES: Record<YT.PlayerState, string> = {
+    [-1]: 'UNSTARTED',
+    [0]: 'ENDED',
+    [1]: 'PLAYING',
+    [2]: 'PAUSED',
+    [3]: 'BUFFERING',
+    [5]: 'CUED',
+};
 
 
 export function getVideoIdFromUrl(urlString: string): string | undefined {

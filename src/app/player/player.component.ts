@@ -44,6 +44,9 @@ import {hashTrack, splitTrackHash, TrackHash} from '../test/elo/types';
 import {EloLogService} from '../test/elo/elo-log.service';
 import {getIdOrUrl} from '../../yt-helper';
 import Track = CueDisc.Track;
+import {PlayerCollectionsComponent} from '../player-collections/player-collections.component';
+import {GoogleDriveButtonComponent} from '../google-drive/google-drive-button/google-drive-button.component';
+import {FormsModule} from '@angular/forms';
 
 const YT_STATES = [
     'ENDED',
@@ -60,7 +63,13 @@ const DEFAULT_COLLECTION = '_DEFAULT_';
     selector: 'app-player',
     templateUrl: './player.component.html',
     styleUrls: ['./player.component.css'],
-    standalone: false
+    imports: [
+        PlayerCollectionsComponent,
+        GoogleDriveButtonComponent,
+        FormsModule,
+        SliderComponent
+    ],
+    standalone: true
 })
 export class PlayerComponent implements OnInit, OnDestroy {
 
