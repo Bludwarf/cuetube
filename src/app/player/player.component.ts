@@ -29,7 +29,8 @@ import {
     AllTracksFilter,
     EditableTrackFilter,
     HashTrackFilter,
-    isEditableTrackFilter, NoTrackFilter,
+    isEditableTrackFilter,
+    NoTrackFilter,
     TrackFilter,
     TrackTitleContainingFilter,
     UndefinedTrackFilter
@@ -43,10 +44,10 @@ import {hideLoader, showLoader} from '../app.component';
 import {hashTrack, splitTrackHash, TrackHash} from '../test/elo/types';
 import {EloLogService} from '../test/elo/elo-log.service';
 import {getIdOrUrl} from '../../yt-helper';
-import Track = CueDisc.Track;
 import {PlayerCollectionsComponent} from '../player-collections/player-collections.component';
 import {GoogleDriveButtonComponent} from '../google-drive/google-drive-button/google-drive-button.component';
 import {FormsModule} from '@angular/forms';
+import Track = CueDisc.Track;
 
 const YT_STATES = [
     'ENDED',
@@ -616,6 +617,8 @@ export class PlayerComponent implements OnInit, OnDestroy {
                 return this.loadDiscsFromCollections(current.collectionNames);
             }
         }
+
+        return this.loadDiscsFromCollections([DEFAULT_COLLECTION]);
 
         // discIds = [
         //   "Dg0IjOzopYU",
