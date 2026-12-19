@@ -28,13 +28,9 @@ export class ReleaseRepository extends Repository<string, IRelease> {
     async getTracks(releaseId: string): Promise<ITrack[]> {
         // TODO on se base sur le numéros de piste, pour l'instant, mais c'est fragile
         const release = await this.get(releaseId);
-        const mediaListWithTracks = release.media
-            .filter(media => media.tracks?.length);
-        return mediaListWithTracks.flatMap(track => {
-            const tracks = mediaListWithTracks[0].tracks;
-            console.debug('tracks', tracks);
-            return tracks;
-        });
+        return release.media
+            .filter(media => media.tracks?.length)
+            .flatMap(media => media.tracks);
     }
 
 }
