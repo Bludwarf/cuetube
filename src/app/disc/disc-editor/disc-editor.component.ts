@@ -268,7 +268,7 @@ export class DiscEditorComponent implements OnInit {
     protected async importFromMusicBrainz() {
         const controls = this.formGroup.controls;
 
-        const releaseIdOrUrl = prompt(`ID ou URL de release MusicBrainz`, controls.releaseId.value);
+        const releaseIdOrUrl = prompt(`ID ou URL de release MusicBrainz`, controls.releaseId.value || undefined);
         const releaseId = getReleaseId(releaseIdOrUrl);
         if (!releaseId) {
             return;
