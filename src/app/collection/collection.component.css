@@ -15,6 +15,10 @@ h2 {
     justify-content: center;
 }
 
+.discs-panel {
+    text-align: center;
+}
+
 .discs-container {
     flex-wrap: wrap;
     --gap: 0.25em;
