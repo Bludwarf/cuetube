@@ -2,6 +2,8 @@
     <form class="form-horizontal" [formGroup]="formGroup">
         <h1>{{ formGroup.value.title }}</h1>
         <div class="form-group">
+
+            <!-- id -->
             <div class="form-group">
                 <label class="col-sm-2 control-label" for="id">ID</label>
                 <div class="col-sm-4">
@@ -10,6 +12,22 @@
                 </div>
                 <button class="btn btn-default" (click)="copyId()">📋</button>
             </div>
+
+            <!-- aliases -->
+            @for (alias of formGroup.controls.aliases.controls; track alias) {
+                <div class="form-group">
+                    <label class="col-sm-2 control-label" for="id-{{$index}}">alias</label>
+                    <div class="col-sm-4">
+                        <input id="id-{{$index}}" type="text" name="id-{{$index}}" class="form-control"
+                               [formControl]="alias"
+                               placeholder="Alias de l'ID du disque dans ton CueTube"/>
+                    </div>
+                    @if ($last) {
+                        <button class="btn btn-default" (click)="addAlias()">➕</button>
+                    }
+                </div>
+            }
+
             <div style="margin-bottom: 1em;">
                 @if (formGroup.controls.title.value) {
                     <button class="btn btn-primary" (click)="searchInMusicBrainz()">

@@ -9,6 +9,8 @@ export type ImageField = keyof Disc & ('icon' | 'cover' | 'originalCover');
  */
 export class Disc {
 
+    // Autres ID possibles pour ce disque
+    public aliases: string[] = [];
     readonly tracks: Track[] = [];
     public performer?: string | null;
     public date?: string | null;
@@ -108,6 +110,7 @@ export class Disc {
 
 export interface DiscDto {
     id: string;
+    aliases?: string[];
     title: string;
     tracks: TrackDto[];
     performer?: string | null;
@@ -121,6 +124,7 @@ export interface DiscDto {
 export function discToDto(disc: Disc): DiscDto {
     return omitNullish({
         id: disc.id,
+        aliases: disc.aliases?.length ? disc.aliases : undefined,
         title: disc.title,
         tracks: disc.tracks.map(track => trackToDto(track)),
         performer: disc.performer,
@@ -134,6 +138,9 @@ export function discToDto(disc: Disc): DiscDto {
 
 export function discFromDto(dto: DiscDto): Disc {
     const disc = new Disc(dto.id, dto.title);
+    if (dto.aliases?.length) {
+        disc.aliases = dto.aliases;
+    }
     disc.performer = dto.performer ?? undefined;
     disc.date = dto.date ?? undefined;
     if (dto.icon) {

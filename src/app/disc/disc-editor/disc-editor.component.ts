@@ -44,6 +44,7 @@ interface YTTrackControls {
 
 interface DiscControl {
     id: FormControl<string>;
+    aliases: FormArray<FormControl<string>>;
     title: FormControl<string>;
     performer: FormControl<string | null>;
     date: FormControl<string | null>;
@@ -104,6 +105,9 @@ export class DiscEditorComponent implements OnInit {
                 value: disc?.id,
                 disabled: true,
             }),
+            aliases: new FormArray(disc?.aliases?.length
+                ? disc.aliases.map(alias => this.newAliasControl(alias))
+                : [this.newAliasControl()]),
             title: new FormControl<string>(disc?.title, Validators.required),
             performer: new FormControl<string | null>(disc?.performer ?? null),
             date: new FormControl<string | null>(disc?.date ?? null),
@@ -240,6 +244,7 @@ export class DiscEditorComponent implements OnInit {
     private toDisc() {
         const value = this.formGroup.value;
         const disc = new Disc(this.disc()?.id ?? Disc.suggestId(value.title), value.title);
+        disc.aliases = value.aliases.filter(Boolean);
         disc.performer = value.performer;
         disc.date = value.date;
         disc.icon = value.icon ? new URL(value.icon) : undefined;
@@ -500,5 +505,13 @@ export class DiscEditorComponent implements OnInit {
             const active = target.classList.contains('active');
             formControl.setValue(!active);
         }
+    }
+
+    protected addAlias() {
+        this.formGroup.controls.aliases.push(this.newAliasControl());
+    }
+
+    private newAliasControl(alias?: string): FormControl<string> {
+        return new FormControl(alias);
     }
 }

@@ -27,6 +27,10 @@ export class DiscService implements PersistedService {
             const disc = discFromDto(discDtosById[discId]);
             this.internetArchiveService.initDefaultMappings(disc.id, disc);
             this.discsById.set(disc.id, disc);
+
+            for (const alias of disc.aliases) {
+                this.discsById.set(alias, disc);
+            }
         }
     }
 
