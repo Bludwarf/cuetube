@@ -28,6 +28,7 @@ import {CollectionEditorComponent} from './collection/collection-editor/collecti
 import {DiscEditorComponent} from './disc/disc-editor/disc-editor.component';
 import {DISC, discResolver} from './disc/disc.resolver';
 import {IndexComponent} from './index/index.component';
+import {provideToastr} from 'ngx-toastr';
 
 const appRoutes: Routes = [
     {
@@ -194,6 +195,7 @@ export const providers = [
 
         withRouterConfig({paramsInheritanceStrategy: 'always'}),
     ),
+    provideToastr(),
 ];
 
 @NgModule({

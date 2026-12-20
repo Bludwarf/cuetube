@@ -7,7 +7,7 @@ import {Title} from '@angular/platform-browser';
 import {AlbumVideoTrack, SingleVideoTrack, YouTubeTrack} from '../../../google/youtube/track';
 import {YouTubeVideo} from '../../../google/youtube/video';
 import {DiscService} from '../disc.service';
-import {copyToClipboard, notify, openInNewTab} from '../../../utils/utils';
+import {copyToClipboard, openInNewTab} from '../../../utils/utils';
 import {injectDisc} from '../disc.resolver';
 import {RouterLink} from '@angular/router';
 import {InternetArchiveTrack} from '../../internet-archive/track';
@@ -21,6 +21,7 @@ import {getReleaseId, getReleaseLink, MBID} from '../../musicbrainz/api';
 import {Router} from '../../../utils/angular-utils';
 import {YouTubeService} from '../../../google/you-tube.service';
 import {EMOTIONS, Emotions} from '../../track/emotion';
+import {NotifyService} from '../../notify.service';
 
 interface TrackControls {
     title: FormControl<string | null>;
@@ -73,6 +74,7 @@ export class DiscEditorComponent implements OnInit {
     private readonly releaseRepository = inject(ReleaseRepository);
     private readonly internetArchiveService = inject(InternetArchiveService);
     private readonly youTubeService = inject(YouTubeService);
+    private readonly notifyService = inject(NotifyService);
     private readonly router = new Router();
 
     protected formGroup: FormGroup<DiscControl>;
@@ -155,7 +157,7 @@ export class DiscEditorComponent implements OnInit {
         this.discService.setDisc(disc);
 
         await this.discService.save();
-        notify('Disque sauvegardé');
+        this.notifyService.notify('Disque sauvegardé');
 
         const newDisc = !this.disc();
         if (newDisc) {

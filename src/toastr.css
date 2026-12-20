@@ -1,0 +1,6 @@
+@import 'ngx-toastr/toastr';
+
+/* Correction */
+.toast-top-center {
+    top: 12px;
+}

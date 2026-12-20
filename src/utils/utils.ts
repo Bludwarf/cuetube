@@ -1,7 +1,6 @@
-// TODO : clean
-import _ from 'underscore';
+import {ActiveToast, IndividualConfig, ToastrService} from 'ngx-toastr';
 
-export function getParameterByName(name, url): string | null {
+export function getParameterByName(name: string, url: string): string | null {
     if (!url) {
         url = window.location.href;
     }
@@ -20,12 +19,8 @@ export function getParameterByName(name, url): string | null {
 /**
  * Usage 1 : url2 = setParameterByName('paramName', 'paramValue', url);
  * Usage 2 : window.location.href = setParameterByName('paramName', 'paramValue');
- * @param name
- * @param value
- * @param url
- * @return {string}
  */
-export function setParameterByName(name, value, url) {
+export function setParameterByName(name: string, value: string, url: string): string {
     if (!url) {
         url = window.location.href;
     }
@@ -41,8 +36,8 @@ export function setParameterByName(name, value, url) {
 /**
  * @author https://stackoverflow.com/a/2450976/1655155
  */
-export function shuffle(array) {
-    let currentIndex = array.length, temporaryValue, randomIndex;
+export function shuffle<T>(array: T[]) {
+    let currentIndex = array.length, temporaryValue: T, randomIndex: number;
 
     // While there remain elements to shuffle...
     while (0 !== currentIndex) {
@@ -60,12 +55,20 @@ export function shuffle(array) {
     return array;
 }
 
+export interface NotifyOptions extends NotificationOptions {
+    toastrService?: ToastrService;
+    // Par défaut : 'info'
+    level?: Level;
+}
+
+export type Level = 'info' | 'success' | 'warning' | 'error';
+
 /* global Notification */
 /**
  * @author
  */
 // TODO : doc pour Chrome : https://developer.chrome.com/apps/richNotifications
-export function notify(message, options?) {
+export function notify(message: string, options?: NotifyOptions) {
 
     /**
      * dir : Le sens du texte de la notification ; Ce peut être auto, ltr, or rtl.
@@ -74,18 +77,20 @@ export function notify(message, options?) {
      * tag : Un identifiant pour une notification donnée qui permet de la récupérer, la remplacer ou la supprimer si besoin.
      * icon : l'URL d'une image à utiliser comme icône par la notification
      */
-    options = _.extend({
+    options = {
         lang: 'fr-FR',
         tag: 'm3u-player',
-        icon: '/img/M3U.png' // "https://img.youtube.com/vi/"+getCtrl().getVideoId()+"/default.jpg" // http://stackoverflow.com/a/2068371/1655155
-    }, options);
+        icon: '/img/M3U.png',
+        // "https://img.youtube.com/vi/"+getCtrl().getVideoId()+"/default.jpg" // http://stackoverflow.com/a/2068371/1655155
+        ...options,
+    };
 
     // Voyons si le navigateur supporte les notifications
     if (!('Notification' in window)) {
         alert('Ce navigateur ne supporte pas les notifications desktop');
     } else if (Notification.permission === 'granted') {
         // Si c'est ok, créons une notification
-        const notification = new Notification(message, options);
+        createNotification(message, options);
     } else if (Notification.permission !== 'denied') {
         Notification.requestPermission(function (permission) {
 
@@ -96,18 +101,40 @@ export function notify(message, options?) {
 
             // Si l'utilisateur est OK, on crée une notification
             if (permission === 'granted') {
-                const notification = new Notification(message, options);
+                createNotification(message, options);
             }
         });
     }
 
-    // Comme ça, si l'utlisateur a refusé toute notification, et que vous respectez ce choix,
+    // Comme ça, si l'utilisateur a refusé toute notification, et que vous respectez ce choix,
     // il n'y a pas besoin de l'ennuyer à nouveau.
 
     // TODO : notification.onclick = ...
 
     console.log(`[Notification]`, message);
 }
+
+function createNotification(message: string, options: NotifyOptions) {
+    const notification = new Notification(message, options);
+
+    const toastrService = options.toastrService;
+    if (toastrService) {
+        const toastrFunction = getToastrFunction(options.level, toastrService);
+        toastrFunction(message, undefined, {
+            positionClass: 'toast-top-center',
+        });
+    }
+
+    return notification;
+}
+
+function getToastrFunction(level: Level, toastrService: ToastrService): ToastrFunction {
+    const toastrFunction = toastrService[level] ?? toastrService.info;
+    return toastrFunction.bind(toastrService);
+}
+
+type ToastrFunction<ConfigPayload = any> =
+    (message?: string, title?: string, override?: Partial<IndividualConfig<ConfigPayload>>) => ActiveToast<any>;
 
 /**
  * Formattage des timecode dans les tracklist YouTube
@@ -126,13 +153,11 @@ export function formatHMSS(time: number): string {
 
 /**
  * Sélectionne un élément parmi une liste en fonction du poids de chaque élément
- * @param elements {Array<T>}
- * @param weight {function(T): number} fonction pour calculer le poids de chaque élément
  * @return T
  * @template T
  * @author https://stackoverflow.com/a/8435261
  */
-export function weightedRandom(elements, weight) {
+export function weightedRandom<T>(elements: Array<T>, weight: (arg0: T) => number) {
 
     if (!elements || !elements.length) {
         return null;
@@ -145,8 +170,8 @@ export function weightedRandom(elements, weight) {
     const total = weights.reduce((a, b) => a + b, 0);
     const r = Math.random() * total;
     let sum = 0;
-    const i = weights.findIndex(weight => {
-        sum += weight;
+    const i = weights.findIndex((w: number) => {
+        sum += w;
         return r <= sum;
     });
     return elements[i];
@@ -188,7 +213,9 @@ export async function pasteFromClipboard(showError: boolean): Promise<string> {
     } catch (err) {
         const message = 'Échec du collage depuis le presse-papier';
         console.error(message, err);
-        alert(message);
+        if (showError) {
+            alert(message);
+        }
     }
 }
 
