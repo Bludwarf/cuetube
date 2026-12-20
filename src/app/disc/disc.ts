@@ -101,6 +101,9 @@ export class Disc {
         return track;
     }
 
+    equals(other: Disc): boolean {
+        return this.id === other.id;
+    }
 }
 
 export interface DiscDto {

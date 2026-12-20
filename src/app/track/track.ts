@@ -39,6 +39,10 @@ export class Track {
         return Boolean(this.ia || this.yt);
     }
 
+    equals(other: Track): boolean {
+        return this.disc.equals(other.disc) && this.index === other.index;
+    }
+
 }
 
 export interface TrackDto {

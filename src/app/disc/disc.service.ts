@@ -1,5 +1,5 @@
 import {inject, Injectable} from '@angular/core';
-import {Disc, DiscDto, discFromDto, discToDto} from './disc';
+import {Disc, discFromDto, discToDto} from './disc';
 import {NotFoundError} from '../../persistence';
 import {downloadFile} from '../../utils/file-utils';
 import {mapToJson, mapValues} from '../../utils/map-utils';
