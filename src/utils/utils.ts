@@ -188,12 +188,24 @@ export function stopPropagation(e: Event): void {
     e.stopPropagation(); // pour ne pas appeler document.onclick
 }
 
-export function remove<I>(item: I, array: I[]): I[] {
+export function remove<T>(item: T, array: T[]): T[] {
     const indexOf = array.indexOf(item);
-    if (indexOf !== -1) {
+    if (indexOf === -1) {
         return [];
     }
-    return array.splice(indexOf, 1);
+    return removeIndex(indexOf, array);
+}
+
+export function findAndRemove<T>(predicate: (value: T, index: number, obj: T[]) => unknown, array: T[]): T[] {
+    const indexOf = array.findIndex(predicate);
+    if (indexOf === -1) {
+        return [];
+    }
+    return removeIndex(indexOf, array);
+}
+
+export function removeIndex<I>(index: number, array: I[]): I[] {
+    return array.splice(index, 1);
 }
 
 export async function copyToClipboard(text: string): Promise<void> {
@@ -223,4 +235,7 @@ export function openInNewTab(url: string | URL) {
     const win = window.open(url, '_blank');
     win.focus();
     return win;
+}
+
+export class NotImplementedError extends Error {
 }

@@ -7,6 +7,7 @@ import {inject, Injectable} from '@angular/core';
 import {GapiClientService} from '../app/gapi-client.service';
 import {DiscDto} from '../app/disc/disc';
 import {CollectionDto} from '../app/collection/collection.service';
+import {PlaylistDto} from '../app/playlist/playlist-mapper';
 
 /**
  * Fichier dans le Google Drive placé dans le dossier CueTube
@@ -20,6 +21,11 @@ interface GoogleFile {
 const COLLECTIONS: GoogleFile = {
     name: 'Collections.json',
     field: 'collectionsFile',
+};
+
+const PLAYLISTS: GoogleFile = {
+    name: 'Playlists.json',
+    field: 'playlistsFile',
 };
 
 /**
@@ -355,6 +361,15 @@ export class SingleFilesGoogleDrivePersistence extends Persistence {
     async postCollections(collections: CollectionDto[]): Promise<void> {
         await this.saveGoogleFileData(COLLECTIONS.name, COLLECTIONS.field, collections);
         await this.updateSyncState(undefined, collections);
+    }
+
+    async getPlaylists(): Promise<PlaylistDto[]> {
+        return this.getDataFromGoogleFile(PLAYLISTS.name, PLAYLISTS.field);
+    }
+
+    async postPlaylists(playlists: PlaylistDto[]): Promise<void> {
+        await this.saveGoogleFileData(PLAYLISTS.name, PLAYLISTS.field, playlists);
+        await this.updateSyncState(undefined, undefined, playlists);
     }
 
 }

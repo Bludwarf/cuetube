@@ -1,5 +1,7 @@
 import {Persistence, SyncState} from '../persistence';
 import {Injectable} from '@angular/core';
+import {PlaylistDto} from '../app/playlist/playlist-mapper';
+import {NotImplementedError} from '../utils/utils';
 
 @Injectable({providedIn: 'root'})
 export class LocalServerPersistence extends Persistence {
@@ -15,12 +17,18 @@ export class LocalServerPersistence extends Persistence {
     }
 
     protected async loadSyncState(): Promise<SyncState> {
-        // FIXME implement
         throw new Error('LocalServerPersistence.loadSyncState TO IMPLEMENT');
     }
 
     saveSyncState(): Promise<void> {
-        // FIXME implement
         throw new Error('LocalServerPersistence.saveSyncState TO IMPLEMENT');
+    }
+
+    getPlaylists(): Promise<PlaylistDto[]> {
+        throw new NotImplementedError();
+    }
+
+    postPlaylists(_playlists: PlaylistDto[]): Promise<void> {
+        throw new NotImplementedError();
     }
 }

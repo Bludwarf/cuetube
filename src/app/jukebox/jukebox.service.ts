@@ -1,34 +1,36 @@
 import {Injectable} from '@angular/core';
-import {Track} from '../track/track';
+import {HasTracks, Track} from '../track/track';
 import {Disc} from '../disc/disc';
 import {BehaviorSubject} from 'rxjs';
 
 @Injectable({providedIn: 'root'})
 export class JukeboxService {
 
-    // La piste qui est réellement jouée en ce moment
     readonly currentTrack = new BehaviorSubject<Track | undefined>(undefined);
 
     readonly trackEndedAction = new BehaviorSubject<TrackEndedAction>(TrackEndedAction.NEXT);
 
-    play(target: Disc | Track): void {
+    private currentTrackContext: HasTracks | undefined = undefined;
+
+    play(target: Disc | Track, currentTrackContext?: HasTracks | undefined): void {
         if (target instanceof Disc) {
-            return this.playDisc(target);
+            return this.playDisc(target, currentTrackContext);
         }
         if (target instanceof Track) {
-            return this.playTrack(target);
+            return this.playTrack(target, currentTrackContext);
         }
     }
 
-    private playDisc(disc: Disc): void {
+    private playDisc(disc: Disc, currentTrackContext?: HasTracks | undefined): void {
         const firstTrack = disc.tracks[0];
         if (firstTrack) {
-            this.playTrack(firstTrack); // TODO
+            this.playTrack(firstTrack, currentTrackContext); // TODO
         }
     }
 
-    private playTrack(track: Track): void {
+    private playTrack(track: Track, currentTrackContext?: HasTracks | undefined): void {
         this.currentTrack.next(track);
+        this.currentTrackContext = currentTrackContext;
     }
 
     next(): void {
@@ -37,15 +39,29 @@ export class JukeboxService {
     }
 
     private playNextOf(currentTrack: Track): void {
-        if (!currentTrack) {
-            throw new Error(`Aucune piste en cours`);
-        }
-        const nextTrack = currentTrack.next;
+        const nextTrack = this.getNextOf(currentTrack);
         if (!nextTrack) {
             console.error(`Aucune piste suivante`);
             return;
         }
-        this.playTrack(nextTrack);
+        this.playTrack(nextTrack, this.currentTrackContext);
+    }
+
+    private getNextOf(currentTrack: Track): Track | undefined {
+        if (!currentTrack) {
+            throw new Error(`Aucune piste en cours`);
+        }
+        if (this.currentTrackContext) {
+            const tracks = this.currentTrackContext.tracks;
+            const trackIndex = tracks.findIndex(track => track.equals(currentTrack));
+            if (trackIndex === -1) {
+                console.error(`Piste en cours introuvable dans son contexte`, currentTrack);
+                return undefined;
+            }
+            return tracks[trackIndex + 1];
+        } else {
+            return currentTrack.next;
+        }
     }
 
     trackCannotBePlayed(trackToPlay: Track): void {

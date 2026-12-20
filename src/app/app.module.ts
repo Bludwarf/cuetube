@@ -29,6 +29,8 @@ import {DiscEditorComponent} from './disc/disc-editor/disc-editor.component';
 import {DISC, discResolver} from './disc/disc.resolver';
 import {IndexComponent} from './index/index.component';
 import {provideToastr} from 'ngx-toastr';
+import {allPlaylistsResolver, playlistResolver} from './playlist/playlist.resolver';
+import {PlaylistComponent} from './playlist/playlist/playlist.component';
 
 const appRoutes: Routes = [
     {
@@ -78,6 +80,9 @@ const appRoutes: Routes = [
                                         data: {
                                             backRouterLink: '..',
                                         },
+                                        resolve: {
+                                            allPlaylists: allPlaylistsResolver,
+                                        },
                                         component: DiscEditorComponent,
                                     },
                                     {
@@ -89,8 +94,17 @@ const appRoutes: Routes = [
                                             backRouterLink: '../..',
                                         },
                                         children: [
-                                            {path: '', component: DiscComponent},
-                                            {path: 'edit', component: DiscEditorComponent},
+                                            {
+                                                path: '',
+                                                component: DiscComponent
+                                            },
+                                            {
+                                                path: 'edit',
+                                                resolve: {
+                                                    allPlaylists: allPlaylistsResolver,
+                                                },
+                                                component: DiscEditorComponent
+                                            },
                                         ]
                                     },
                                 ]
@@ -111,6 +125,9 @@ const appRoutes: Routes = [
                         data: {
                             backRouterLink: '..',
                         },
+                        resolve: {
+                            allPlaylists: allPlaylistsResolver,
+                        },
                         component: DiscEditorComponent,
                     },
                     {
@@ -123,11 +140,39 @@ const appRoutes: Routes = [
                         },
                         children: [
                             {path: '', component: DiscComponent},
-                            {path: 'edit', component: DiscEditorComponent},
+                            {
+                                path: 'edit',
+                                resolve: {
+                                    allPlaylists: allPlaylistsResolver,
+                                },
+                                component: DiscEditorComponent
+                            },
                         ]
                     },
                 ]
             },
+            {
+                path: 'playlists',
+                children: [
+                    // {
+                    //     path: '',
+                    //     component: PlaylistListComponent
+                    // },
+                    {
+                        path: ':name',
+                        resolve: {
+                            playlist: playlistResolver,
+                        },
+                        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+                        children: [
+                            {
+                                path: '',
+                                component: PlaylistComponent
+                            },
+                        ]
+                    }
+                ]
+            }
         ],
     },
     {path: 'edit-cue', component: EditCueComponent},
@@ -151,6 +196,7 @@ const appRoutes: Routes = [
         component: DiscEditorComponent,
         resolve: {
             [DISC]: discResolver,
+            allPlaylists: allPlaylistsResolver,
         },
         runGuardsAndResolvers: 'paramsOrQueryParamsChange',
     },

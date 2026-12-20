@@ -16,7 +16,7 @@ export interface Emotion {
 
 export const EMOTIONS: readonly Emotion[] = [
     {
-        title: `Calme / Détendu`,
+        title: `Apaisé`,
         key: 'calm',
         buttonContent: `😌`,
     },
@@ -51,3 +51,7 @@ export const EMOTIONS: readonly Emotion[] = [
         buttonContent: `😰`,
     },
 ];
+
+export function findEmotion(key: keyof Emotions): Emotion | undefined {
+    return EMOTIONS.find((emotion) => emotion.key === key);
+}

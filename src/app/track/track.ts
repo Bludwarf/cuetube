@@ -13,7 +13,6 @@ export class Track {
 
     ia?: InternetArchiveTrack;
     yt?: YouTubeTrack;
-    emotions?: Emotions;
 
     constructor(
         readonly disc: Disc,
@@ -57,7 +56,6 @@ export function trackToDto(track: Track): TrackDto {
         title: track.title,
         ia: track.ia ? internetArchiveTrackToDto(track.ia) : undefined,
         yt: track.yt ? youtubeTrackToDto(track.yt) : undefined,
-        emotions: track.emotions, // TODO omettre si tous les champs sont vides et omettre les champs vides
     });
 }
 
@@ -69,8 +67,9 @@ export function trackFromDto(disc: Disc, number: number, dto: TrackDto, getOrCre
     if (dto.yt) {
         track.yt = youTubeTrackFromDto(dto.yt, getOrCreateVideoById);
     }
-    if (dto.emotions) {
-        track.emotions = dto.emotions;
-    }
     return track;
+}
+
+export interface HasTracks {
+    tracks: Track[];
 }

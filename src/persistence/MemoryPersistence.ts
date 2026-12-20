@@ -2,6 +2,7 @@ import {Persistence, SyncState} from '../persistence';
 import {Injectable} from '@angular/core';
 import {DiscDto} from '../app/disc/disc';
 import {CollectionDto} from '../app/collection/collection.service';
+import {PlaylistDto} from '../app/playlist/playlist-mapper';
 
 @Injectable({providedIn: 'root'})
 export class MemoryPersistence extends Persistence {
@@ -10,6 +11,7 @@ export class MemoryPersistence extends Persistence {
 
     private discsById: Record<string, DiscDto> = {};
     private collections: CollectionDto[] = [];
+    private playlists: PlaylistDto[] = [];
 
     get title(): string {
         return MemoryPersistence.TITLE;
@@ -43,5 +45,14 @@ export class MemoryPersistence extends Persistence {
     async postCollections(collections: CollectionDto[]): Promise<void> {
         this.collections = collections;
         await this.updateSyncState(undefined, collections);
+    }
+
+    async getPlaylists(): Promise<PlaylistDto[]> {
+        return this.playlists;
+    }
+
+    async postPlaylists(playlists: PlaylistDto[]): Promise<void> {
+        this.playlists = playlists;
+        await this.updateSyncState(undefined, undefined, playlists);
     }
 }

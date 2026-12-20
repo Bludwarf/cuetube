@@ -1,0 +1,57 @@
+.cover {
+    margin-inline: 10%;
+    margin-top: 3%;
+
+    img {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        border-radius: 10%;
+        box-shadow: 0 1em 3em #00000080;
+    }
+}
+
+h1 {
+    text-align: center;
+    font-size: 2em;
+}
+
+.items-container {
+    display: flex;
+    flex-direction: column;
+    font-size: 16px;
+    --item-height: 3em;
+    --gap: calc(var(--item-height) / 3);
+    gap: var(--gap);
+    margin-top: 2em;
+
+    .item {
+        height: var(--item-height);
+        display: flex;
+        flex-direction: row;
+        gap: calc(var(--gap) / 2);
+        align-items: center;
+
+        &.active {
+            color: var(--active-color);
+        }
+
+        .flex {
+            flex: 1;
+        }
+
+        img {
+            height: var(--item-height); /* 100% rend l'image immense */
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+            border-radius: 10%;
+        }
+
+        .track-title {
+            font-weight: bold;
+        }
+
+        .disc-title {
+            color: #999;
+        }
+    }
+}

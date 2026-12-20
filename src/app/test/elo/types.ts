@@ -1,9 +1,10 @@
 import {CueDisc} from '../../../cue-disc';
 import {pad2} from '../../../utils/utils';
+import {Track} from '../../track/track';
 
 export type TrackHash = `${string}:${number}${number}`;
 
-export function hashTrack(track: CueDisc.Track): TrackHash {
+export function hashTrack(track: CueDisc.Track | Track): TrackHash {
     return (track.disc.id + ':' + pad2(track.number)) as TrackHash;
 }
 

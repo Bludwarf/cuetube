@@ -1,6 +1,7 @@
-import {Persistence, SyncState, sync} from '../persistence';
+import {Persistence, sync, SyncState} from '../persistence';
 import {DiscDto} from '../app/disc/disc';
 import {CollectionDto} from '../app/collection/collection.service';
+import {PlaylistDto} from '../app/playlist/playlist-mapper';
 
 /**
  * Persistance pour augmenter largement les perfs d'une persistance distante avec une persistance locale.
@@ -52,6 +53,10 @@ export class LocalAndDistantPersistence<L extends Persistence,
     private async setLocalFromDistant(): Promise<void> {
         console.group(`Initialisation locale depuis le distant...`);
         await sync(this.local, this.distant);
+
+        // TODO Tant que sync ne marche pas pourquoi les playlists, on écrase les locales
+        await this.local.postPlaylists([]);
+
         const syncState = await this.local.getSyncState();
         await this.local.saveSyncState(syncState);
         console.log(`Initialisation locale depuis le distant terminée`);
@@ -68,16 +73,26 @@ export class LocalAndDistantPersistence<L extends Persistence,
     }
 
     async getCollections(): Promise<CollectionDto[]> {
-        const localCollections = await this.local.getCollections();
-        if (localCollections && localCollections.length) {
-            return localCollections;
+        return this.getArray(
+            p => p.getCollections(),
+            (p, distantCollections) => p.postCollections(distantCollections),
+        );
+    }
+
+    private async getArray<T>(
+        get: (persistence: Persistence) => Promise<Array<T>>,
+        post: (persistence: Persistence, data: Array<T>) => Promise<any>,
+    ): Promise<Array<T>> {
+        const localData = await get(this.local);
+        if (localData && localData.length) {
+            return localData;
         }
         // Lu d'abord en local ; si absent, on récupère du distant et on sauvegarde en local
-        const distantCollections = await this.distant.getCollections();
-        if (distantCollections && distantCollections.length) {
-            await this.local.postCollections(distantCollections);
+        const distantData = await get(this.distant);
+        if (distantData && distantData.length) {
+            await post(this.local, distantData);
         }
-        return distantCollections ?? [];
+        return distantData ?? [];
     }
 
     async postCollections(collections: CollectionDto[]): Promise<void> {
@@ -95,5 +110,17 @@ export class LocalAndDistantPersistence<L extends Persistence,
 
     protected loadSyncState(): Promise<SyncState> {
         throw new Error(`Cette persistence ne possède pas d'état de synchro propre`);
+    }
+
+    async getPlaylists(): Promise<PlaylistDto[]> {
+        return this.getArray(
+            p => p.getPlaylists(),
+            (p, distantPlaylists) => p.postPlaylists(distantPlaylists),
+        );
+    }
+
+    async postPlaylists(playlists: PlaylistDto[]): Promise<void> {
+        await this.distant.postPlaylists(playlists);
+        await this.local.postPlaylists(playlists);
     }
 }

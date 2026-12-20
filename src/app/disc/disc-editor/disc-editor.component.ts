@@ -22,6 +22,8 @@ import {Router} from '../../../utils/angular-utils';
 import {YouTubeService} from '../../../google/you-tube.service';
 import {EMOTIONS, Emotions} from '../../track/emotion';
 import {NotifyService} from '../../notify.service';
+import {injectAllPlaylists} from '../../playlist/playlist.resolver';
+import {PlaylistService} from '../../playlist/playlist.service';
 
 interface TrackControls {
     title: FormControl<string | null>;
@@ -84,13 +86,18 @@ export class DiscEditorComponent implements OnInit {
 
     protected readonly YouTubeVideo = YouTubeVideo;
 
-    protected readonly emotions = EMOTIONS;
+    private allPlaylists = injectAllPlaylists();
+    protected readonly emotions = EMOTIONS.filter(emotion => this.allPlaylists()
+        .some(playlist => playlist.emotion === emotion));
+    private playlistService = inject(PlaylistService);
 
     ngOnInit() {
         const disc = this.disc();
 
         if (disc) {
             this.title.setTitle(disc.title);
+        } else {
+            this.title.setTitle('Nouveau disque');
         }
         this.formGroup = new FormGroup({
             id: new FormControl<string>({
@@ -126,7 +133,21 @@ export class DiscEditorComponent implements OnInit {
     }
 
     private newTrackControl(track?: Track): FormGroup<TrackControls> {
-        return this.newTrackControlFrom(track?.title, track?.emotions);
+        const emotions = this.getEmotions(track);
+        return this.newTrackControlFrom(track?.title, emotions);
+    }
+
+    private getEmotions(track: Track): Emotions {
+        const emotions: Emotions = {};
+        if (track) {
+            const allPlaylists = this.allPlaylists();
+            for (const playlist of allPlaylists) {
+                if (playlist.emotion) {
+                    emotions[playlist.emotion.key] = playlist.includes(track);
+                }
+            }
+        }
+        return emotions;
     }
 
     private newTrackControlFromMusicBrainz(track: ITrack): FormGroup<TrackControls> {
@@ -157,7 +178,12 @@ export class DiscEditorComponent implements OnInit {
         this.discService.setDisc(disc);
 
         await this.discService.save();
-        this.notifyService.notify('Disque sauvegardé');
+        this.notifyService.success('Disque sauvegardé');
+
+        if (this.areSomePlaylistsModified(disc)) {
+            await this.playlistService.save();
+            this.notifyService.success('Playlists sauvegardées');
+        }
 
         const newDisc = !this.disc();
         if (newDisc) {
@@ -239,22 +265,40 @@ export class DiscEditorComponent implements OnInit {
                     ? new SingleVideoTrack(video)
                     : new AlbumVideoTrack(video, startSeconds);
             }
-
-            const trackFormGroup = this.getTrackFormGroup(trackIndex);
-            const emotions = trackFormGroup.controls.emotions.value;
-            track.emotions = {
-                calm: emotions.calm,
-                happy: emotions.happy,
-                focused: emotions.focused,
-                motivated: emotions.motivated,
-                amused: emotions.amused,
-                sad: emotions.sad,
-                anxious: emotions.anxious,
-            };
-            // TODO delete track.emotions si tous les champs sont vides
         });
 
         return disc;
+    }
+
+    private areSomePlaylistsModified(disc: Disc): boolean {
+        let areSomePlaylistsModified = false;
+        disc.tracks.forEach((track, trackIndex) => {
+            const trackFormGroup = this.getTrackFormGroup(trackIndex);
+            const newEmotions = trackFormGroup.controls.emotions.value;
+            const allPlaylists = this.allPlaylists();
+            for (const playlist of allPlaylists) {
+                if (playlist.emotion) {
+                    const willBeIncluded = newEmotions[playlist.emotion.key];
+                    if (willBeIncluded !== undefined && willBeIncluded !== null) {
+                        const wasIncluded = playlist.includes(track);
+                        if (wasIncluded !== willBeIncluded) {
+                            if (willBeIncluded) {
+                                // Ajout
+                                playlist.add(track);
+                                console.debug(`➕ Ajout à la playlist ${playlist.name} de la piste ${track}`);
+                            } else {
+                                // Retrait
+                                playlist.remove(track);
+                                console.debug(`➖ Retrait de la playlist ${playlist.name} de la piste ${track}`);
+                            }
+                            areSomePlaylistsModified = true;
+                        }
+                    }
+                }
+            }
+        });
+
+        return areSomePlaylistsModified;
     }
 
     protected async searchInMusicBrainz() {
