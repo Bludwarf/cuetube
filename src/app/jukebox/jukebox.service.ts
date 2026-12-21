@@ -2,6 +2,7 @@ import {Injectable} from '@angular/core';
 import {HasTracks, Track} from '../track/track';
 import {Disc} from '../disc/disc';
 import {BehaviorSubject} from 'rxjs';
+import {weightedRandom} from '../../utils/utils';
 
 @Injectable({providedIn: 'root'})
 export class JukeboxService {
@@ -9,6 +10,8 @@ export class JukeboxService {
     readonly currentTrack = new BehaviorSubject<Track | undefined>(undefined);
 
     readonly trackEndedAction = new BehaviorSubject<TrackEndedAction>(TrackEndedAction.NEXT);
+
+    shuffle = false;
 
     private currentTrackContext: HasTracks | undefined = undefined;
 
@@ -58,8 +61,15 @@ export class JukeboxService {
                 console.error(`Piste en cours introuvable dans son contexte`, currentTrack);
                 return undefined;
             }
-            return tracks[trackIndex + 1];
+            if (this.shuffle) {
+                return weightedRandom(tracks, track => track === currentTrack ? 0 : 1);
+            } else {
+                return tracks[trackIndex + 1];
+            }
         } else {
+            if (this.shuffle) {
+                console.warn(`Impossible de faire de la lecture aléatoire sans contexte. On prend la piste suivante.`);
+            }
             return currentTrack.next;
         }
     }

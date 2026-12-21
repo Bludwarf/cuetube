@@ -12,6 +12,7 @@ import {TrackEndedAction} from '../../jukebox/jukebox.service';
         SingleVideoTrackPlayerComponent
     ],
     templateUrl: './youtube-track-player.component.html',
+    styleUrls: ['./youtube-track-player.component.css']
 })
 export class YoutubeTrackPlayerComponent implements TrackPlayerComponent {
     currentTrack = model<YouTubeTrack>();

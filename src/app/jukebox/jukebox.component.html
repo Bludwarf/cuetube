@@ -1,32 +1,5 @@
 @let trackEndedAction = this.trackEndedAction();
 
-<div class="track-controls">
-    <!--                    <span style="font-size: 32px;" class="svg-checkbox glyphicon glyphicon-step-backward active"-->
-    <!--                          (click)="previous(false)" [class.active]="history.length >= 2"-->
-    <!--                          title="Piste précédente. Raccourci clavier : haut"></span>-->
-    @let isPlayingData = this.isPlayingData(isPlaying);
-    <button class="btn btn-default" (click)="isPlayingData.click()" [title]="isPlayingData.title">
-        <span style="font-size: 32px;" class="svg-checkbox glyphicon {{isPlayingData.icon}} active"></span>
-    </button>
-    <!--    <span style="font-size: 32px;" class="svg-checkbox glyphicon glyphicon-step-forward active"-->
-    <!--          (click)="next()" title="Piste suivante. Raccourci clavier : bas"></span>-->
-    <!--    <span style="font-size: 32px; margin-right: 10px;" class="svg-checkbox glyphter-random"-->
-    <!--          [class.active]="shuffle" (click)="shuffle = !shuffle"-->
-    <!--          title="Mode de lecture aléatoire. Une piste ne sera pas rejouée tant que les autres pistes du disque n'ont pas été jouées."></span>-->
-    @let trackEndedActionData = this.trackEndedActionData();
-    <button class="btn btn-default"
-            (click)="trackEndedActionData.click()"
-            [title]="trackEndedActionData.title">
-        <span style="font-size: 1.5em" class="svg-checkbox glyphicon glyphicon-chevron-right"></span>
-        <span style="font-size: 1.5em" class="svg-checkbox glyphicon {{trackEndedActionData.icon}}"></span>
-        <!--        <span class="badge">{{ trackEndedActionData.badge }}</span>-->
-    </button>
-
-    <!--    <input style="height: 32px; width: 32px" type="checkbox"-->
-    <!--           title="Action à effectuer quand on passe une piste : décoché = la désactiver ; coché = ne pas la désactiver"-->
-    <!--           [(ngModel)]="dontDisableSkippedTrack" name="dontDisableSkippedTrack"/>-->
-</div>
-
 @if (internetArchiveTrack) {
     <app-internet-archive-track-player
         [currentTrack]="internetArchiveTrack"
@@ -45,3 +18,36 @@
     ></app-youtube-track-player>
 
 }
+
+<div class="track-controls">
+    <!--                    <span style="font-size: 32px;" class="svg-checkbox glyphicon glyphicon-step-backward active"-->
+    <!--                          (click)="previous(false)" [class.active]="history.length >= 2"-->
+    <!--                          title="Piste précédente. Raccourci clavier : haut"></span>-->
+    @let isPlayingData = this.isPlayingData(isPlaying);
+    <button class="btn btn-default" (click)="isPlayingData.click()" [title]="isPlayingData.title">
+        <span style="font-size: 32px;" class="svg-checkbox glyphicon {{isPlayingData.icon}} active"></span>
+    </button>
+
+    @let trackEndedActionData = this.trackEndedActionData();
+    <button class="btn btn-default"
+            (click)="trackEndedActionData.click()"
+            [title]="trackEndedActionData.title">
+        <span style="font-size: 1.5em" class="svg-checkbox glyphicon glyphicon-chevron-right"></span>
+        <span style="font-size: 1.5em" class="svg-checkbox glyphicon {{trackEndedActionData.icon}}"></span>
+        <!--        <span class="badge">{{ trackEndedActionData.badge }}</span>-->
+    </button>
+
+    <button class="btn btn-default" (click)="next()" title="Piste suivante. Raccourci clavier : bas">
+        <span style="font-size: 32px;" class="svg-checkbox glyphicon glyphicon-step-forward"></span>
+    </button>
+
+    <button class="btn btn-default" [class.inactive]="!shuffle" (click)="shuffle = !shuffle"
+            title="Mode de lecture aléatoire. Une piste ne sera pas rejouée tant que les autres pistes du disque n'ont pas été jouées.">
+<!--        <span style="font-size: 32px;" class="svg-checkbox glyphter-random"></span>-->
+        <span style="font-size: 32px;" class="svg-checkbox glyphicon glyphicon-random"></span>
+    </button>
+
+    <!--    <input style="height: 32px; width: 32px" type="checkbox"-->
+    <!--           title="Action à effectuer quand on passe une piste : décoché = la désactiver ; coché = ne pas la désactiver"-->
+    <!--           [(ngModel)]="dontDisableSkippedTrack" name="dontDisableSkippedTrack"/>-->
+</div>

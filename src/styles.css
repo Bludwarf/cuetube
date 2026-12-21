@@ -3,6 +3,7 @@
 @import './styles/angular.css';
 /* @import './styles/bootstrap-theme.css'; */
 @import './styles/bootstrap-slate.min.css'; /* source : https://bootswatch.com/4/slate/ */
+@import './styles/bootstrap-slate-fix.css';
 @import './styles/bootstrap-responsive.min.css';
 @import './styles/angular-confirm.min.css';
 @import './styles/CueTube-icons.css';

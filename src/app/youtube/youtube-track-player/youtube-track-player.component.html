@@ -3,7 +3,6 @@
     <app-album-video-track-player
         [currentTrack]="currentTrack"
         [trackEndedAction]="trackEndedAction()"
-        (currentTrackChange)="this.currentTrack.set($event)"
         (isPlayingChange)="isPlayingChange.emit($event)"
         (next)="next.emit()"
     ></app-album-video-track-player>

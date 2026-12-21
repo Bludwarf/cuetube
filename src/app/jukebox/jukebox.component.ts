@@ -79,6 +79,14 @@ export class JukeboxComponent implements OnInit {
     @ViewChild(YoutubeTrackPlayerComponent)
     private youtubeTrackPlayerComponent: YoutubeTrackPlayerComponent;
 
+    get shuffle(): boolean {
+        return this.jukeboxService.shuffle;
+    }
+
+    set shuffle(shuffle: boolean) {
+        this.jukeboxService.shuffle = shuffle;
+    }
+
     ngOnInit() {
         this.jukeboxService.currentTrack.subscribe(currentTrack => {
             if (currentTrack) {
