@@ -2,10 +2,11 @@ import {Component, inject, OnInit} from '@angular/core';
 import {injectPlaylist} from '../playlist.resolver';
 import {hideLoader} from '../../app.component';
 import {Disc, ImageField} from '../../disc/disc';
-import {Item} from '../playlist';
+import {isItemWithTrack} from '../playlist';
 import {JukeboxService} from '../../jukebox/jukebox.service';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {ButtonComponent} from '../../button/button.component';
+import {Track} from '../../track/track';
 
 @Component({
     selector: 'app-playlist',
@@ -25,19 +26,24 @@ export class PlaylistComponent implements OnInit {
         hideLoader();
     }
 
-    protected getIcon(item: Item) {
-        return this.getImage(item, 'icon');
+    protected getIcon(track: Track) {
+        return this.getImage(track, 'icon');
     }
 
-    protected getCover(item: Item) {
-        return this.getImage(item, 'cover');
+    protected getCover(track: Track) {
+        return this.getImage(track, 'cover');
     }
 
-    private getImage(item: Item, field: ImageField) {
-        return Disc.getImage(item.track.disc, field);
+    private getImage(track: Track, field: ImageField): URL | undefined {
+        if (!track) {
+            return undefined; // TODO renvoyer une pochette par défaut
+        }
+        return Disc.getImage(track.disc, field);
     }
 
-    protected play(item: Item) {
-        this.jukeboxService.play(item.track, this.playlist());
+    protected play(track: Track) {
+        this.jukeboxService.play(track, this.playlist());
     }
+
+    protected readonly isItemWithTrack = isItemWithTrack;
 }

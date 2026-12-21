@@ -31,6 +31,11 @@ h1 {
         gap: calc(var(--gap) / 2);
         align-items: center;
 
+        &.without-track {
+            text-decoration: line-through;
+            opacity: 25%;
+        }
+
         &.active {
             color: var(--active-color);
         }

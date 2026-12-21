@@ -6,8 +6,8 @@
 <!--TODO [4 premières pochettes, de g à d et de h en b]<br>-->
 <div class="cover">
     @let firstItem = playlist.items?.[0];
-    @if (firstItem) {
-        @let cover = getCover(firstItem);
+    @if (firstItem && isItemWithTrack(firstItem)) {
+        @let cover = getCover(firstItem.track);
         <!-- TODO composant à créer -->
         <img class="icon" [src]="cover"
              [alt]="firstItem.track.disc.id.substring(0, 10)"/>
@@ -35,31 +35,29 @@
 <!--(+ Ajouter) (⇶ Modifier) (✏️✏ Nom et informations) (⇳ Trier) (📋 Sélectionner)<br>-->
 
 <div class="items-container">
-    <!--TODO track insuffisant, il faudrait prendre un ID ou TrackHash-->
-    @for (item of playlist.items; track item.track.title) {
-        @let track = item.track;
-        @let disc = track.disc;
-        @let icon = getIcon(item);
+    @for (item of playlist.items; track item.trackHash) {
+        @let track = isItemWithTrack(item) ? item.track : undefined;
         @if (track || showItemsWithoutTrack) {
             @let currentTrack = this.currentTrack();
-            <div class="item" (click)="play(item)"
-                 [class.active]="currentTrack &&  track.equals(currentTrack)">
-                <div>
-                    <!-- TODO composant à créer -->
-                    <img class="icon" [src]="icon"
+            <div class="item" [class.without-track]="!track" (click)="track && play(track)"
+             [class.active]="currentTrack && track && track.equals(currentTrack)">
+            <div>
+                <!-- TODO composant à créer -->
+                <img class="icon" [src]="track ? getIcon(track) : undefined"
                          [alt]=""/>
                 </div>
                 <div class="flex">
                     <div class="track-title">
-                        {{ track.title }}
+                        {{ item.trackTitle }}
                     </div>
                     <div class="disc-title">
-                        {{ disc.title }}
-                    </div>
+                        {{ item.discTitle }}
                 </div>
-                <div>
-
-                        <button class="btn btn-default">⋮</button>
+            </div>
+            <div>
+                @if (track) {
+                    <button class="btn btn-default">⋮</button>
+                }
 
                 </div>
             </div>

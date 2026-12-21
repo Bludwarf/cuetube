@@ -1,10 +1,10 @@
 import {Mapper} from '../persistence/mapper';
-import {Item, Playlist} from './playlist';
+import {isItemWithoutTrack, isItemWithTrack, Item, ItemWithoutTrack, ItemWithTrack, Playlist} from './playlist';
 import {inject, Injectable} from '@angular/core';
 import {DiscService} from '../disc/disc.service';
 import {Emotions, findEmotion} from '../track/emotion';
 import {hashTrack, splitTrackHash, TrackHash} from '../test/elo/types';
-import {NotFoundError} from '../../persistence';
+import {NotImplementedError} from '../../utils/utils';
 
 @Injectable({providedIn: 'root'})
 export class PlaylistMapper extends Mapper<Playlist, PlaylistDto> {
@@ -42,16 +42,18 @@ class ItemMapper extends Mapper<Item, ItemDto> {
 
     fromDto(dto: ItemDto): Item {
         const {discId, trackNumber} = splitTrackHash(dto.track);
-        const disc = this.discService.getDisc(discId);
-        if (!disc) {
-            throw new NotFoundError(`Disque introuvable ${discId}`);
+        const disc = this.discService.getDisc(discId, false, false);
+        const added = new Date(dto.added);
+        if (disc) {
+            return new ItemWithTrack(disc.getTrackByNumber(trackNumber), added);
+        } else {
+            return new ItemWithoutTrack(dto.track, added);
         }
-        return new Item(disc.getTrackByNumber(trackNumber), new Date(dto.added));
     }
 
     toDto(item: Item): ItemDto {
         return {
-            track: hashTrack(item.track),
+            track: item.trackHash,
             added: item.addedDate.toISOString(),
         };
     }

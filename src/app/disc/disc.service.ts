@@ -33,7 +33,9 @@ export class DiscService {
         }
     }
 
-    getDisc(id: string, askToCreate = false): Disc {
+    getDisc(id: string, askToCreate?: boolean, throwError?: true): Disc;
+    getDisc(id: string, askToCreate?: boolean, throwError?: false): Disc | undefined;
+    getDisc(id: string, askToCreate = false, throwError = true): Disc | undefined {
         if (!this.discsById.has(id)) {
             if (askToCreate) {
                 const title = prompt(`Le disque ${id} n'existe pas. Saisis son titre pour le créer.`, id);
@@ -43,7 +45,9 @@ export class DiscService {
                     return disc;
                 }
             }
-            throw new NotFoundError(`Disque ${id} introuvable`);
+            if (throwError) {
+                throw new NotFoundError(`Disque ${id} introuvable`);
+            }
         }
         return this.discsById.get(id);
     }
