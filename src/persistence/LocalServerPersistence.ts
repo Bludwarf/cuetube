@@ -2,6 +2,7 @@ import {Persistence, SyncState} from '../persistence';
 import {Injectable} from '@angular/core';
 import {PlaylistDto} from '../app/playlist/playlist-mapper';
 import {NotImplementedError} from '../utils/utils';
+import {HttpClient} from '@angular/common/http';
 
 @Injectable({providedIn: 'root'})
 export class LocalServerPersistence extends Persistence {
@@ -14,6 +15,10 @@ export class LocalServerPersistence extends Persistence {
 
     get connectedToGoogleDrive(): boolean {
         return false;
+    }
+
+    constructor(httpClient: HttpClient) {
+        super(httpClient);
     }
 
     protected async loadSyncState(): Promise<SyncState> {

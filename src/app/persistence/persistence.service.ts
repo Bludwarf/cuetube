@@ -6,6 +6,7 @@ import {LocalAndDistantPersistence} from '../../persistence/LocalAndDistantPersi
 import {getParameterByName, notify} from '../../utils/utils';
 import {LocalStoragePrefsService} from '../local-storage-prefs.service';
 import {SingleFilesGoogleDrivePersistence} from '../../google/SingleFilesGoogleDrivePersistence';
+import {HttpClient} from '@angular/common/http';
 
 const PERSISTENCE = 'persistence';
 
@@ -15,6 +16,7 @@ export class PersistenceService {
     private readonly googleDrivePersistence = inject(SingleFilesGoogleDrivePersistence);
     private readonly localServerPersistence = inject(LocalServerPersistence);
     private readonly prefsService = inject(LocalStoragePrefsService);
+    private readonly httpClient = inject(HttpClient);
 
     get persistenceName(): string {
         return localStorage.getItem(PERSISTENCE)
@@ -56,7 +58,7 @@ export class PersistenceService {
             const local = this.getPersistence(localName);
             const distant = this.getPersistence(distantName);
             if (local !== distant) {
-                return new LocalAndDistantPersistence(local, distant);
+                return new LocalAndDistantPersistence(this.httpClient, local, distant);
             } else {
                 return local;
             }
@@ -77,7 +79,7 @@ export class PersistenceService {
             await sync(this.localStoragePersistence, googleDrivePersistence);
 
             this.prefsService.connectedToGoogleDrive = true;
-            const newPersistence = new LocalAndDistantPersistence(this.localStoragePersistence, googleDrivePersistence);
+            const newPersistence = new LocalAndDistantPersistence(this.httpClient, this.localStoragePersistence, googleDrivePersistence);
             this.persistenceName = newPersistence.title;
 
             const message = `Synchro terminée avec ${googleDrivePersistence.title}`;
@@ -89,7 +91,7 @@ export class PersistenceService {
     }
 
     private async tryToInit(googleDrivePersistence: SingleFilesGoogleDrivePersistence,
-                             connectingCb?: (connecting: boolean) => any) {
+                            connectingCb?: (connecting: boolean) => any) {
         try {
             return await googleDrivePersistence.init();
         } catch (err) {

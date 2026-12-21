@@ -145,7 +145,6 @@ export class PlayerComponent implements OnInit, OnDestroy {
     private async saveDisc(disc: CueDisc): Promise<void> {
         const savedDisc = cueDiscToDisc(disc);
         this.discService.setDisc(savedDisc);
-        await this.discService.save();
     }
 
     private discsParam: string;

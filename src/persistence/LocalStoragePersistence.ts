@@ -1,8 +1,8 @@
 import {Persistence, SyncState} from '../persistence';
 import {Injectable} from '@angular/core';
-import {DiscDto} from '../app/disc/disc';
 import {CollectionDto} from '../app/collection/collection.service';
 import {PlaylistDto} from '../app/playlist/playlist-mapper';
+import {HttpClient} from '@angular/common/http';
 
 @Injectable({providedIn: 'root'})
 export class LocalStoragePersistence extends Persistence {
@@ -16,6 +16,10 @@ export class LocalStoragePersistence extends Persistence {
     }
 
     public static readonly TITLE = 'LocalStorage';
+
+    constructor(httpClient: HttpClient) {
+        super(httpClient);
+    }
 
     static getDiscId(key: string): string {
         const m = key.match(/^disc\.([^.]+)\.cuesheet$/);
@@ -55,22 +59,13 @@ export class LocalStoragePersistence extends Persistence {
         localStorage.setItem('syncState', JSON.stringify(syncState));
     }
 
-    getDiscs(): Promise<Record<string, DiscDto>> {
-        return this.getItem('discs');
-    }
-
-    async postDiscs(jsonDiscs: Record<string, DiscDto>): Promise<void> {
-        this.setItem('discs', jsonDiscs);
-        await this.updateSyncState(jsonDiscs);
-    }
-
     async getCollections(): Promise<CollectionDto[]> {
         return this.getItem('collections') ?? [];
     }
 
     async postCollections(collections: CollectionDto[]): Promise<void> {
         this.setItem('collections', collections);
-        await this.updateSyncState(undefined, collections);
+        await this.updateSyncState(collections);
     }
 
     async getPlaylists(): Promise<PlaylistDto[]> {
@@ -79,7 +74,7 @@ export class LocalStoragePersistence extends Persistence {
 
     async postPlaylists(playlists: PlaylistDto[]): Promise<void> {
         this.setItem('playlists', playlists);
-        await this.updateSyncState(undefined, undefined, playlists);
+        await this.updateSyncState(undefined, playlists);
     }
 
 }

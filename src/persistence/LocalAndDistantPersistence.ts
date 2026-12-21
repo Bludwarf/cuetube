@@ -1,7 +1,7 @@
 import {Persistence, sync, SyncState} from '../persistence';
-import {DiscDto} from '../app/disc/disc';
 import {CollectionDto} from '../app/collection/collection.service';
 import {PlaylistDto} from '../app/playlist/playlist-mapper';
+import {HttpClient} from '@angular/common/http';
 
 /**
  * Persistance pour augmenter largement les perfs d'une persistance distante avec une persistance locale.
@@ -11,8 +11,8 @@ import {PlaylistDto} from '../app/playlist/playlist-mapper';
 export class LocalAndDistantPersistence<L extends Persistence,
     D extends Persistence> extends Persistence {
 
-    constructor(public readonly local: L, public readonly distant: D) {
-        super();
+    constructor(httpClient: HttpClient, public readonly local: L, public readonly distant: D) {
+        super(httpClient);
     }
 
     get title(): string {
@@ -61,15 +61,6 @@ export class LocalAndDistantPersistence<L extends Persistence,
         await this.local.saveSyncState(syncState);
         console.log(`Initialisation locale depuis le distant terminée`);
         console.groupEnd();
-    }
-
-    getDiscs(): Promise<Record<string, DiscDto>> {
-        return this.local.getDiscs();
-    }
-
-    async postDiscs(jsonDiscs: Record<string, DiscDto>): Promise<void> {
-        await this.distant.postDiscs(jsonDiscs);
-        await this.local.postDiscs(jsonDiscs);
     }
 
     async getCollections(): Promise<CollectionDto[]> {

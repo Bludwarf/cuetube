@@ -4,6 +4,9 @@ import {cloneWithout} from './json-utils';
 import {DiscDto} from './app/disc/disc';
 import {CollectionDto} from './app/collection/collection.service';
 import {PlaylistDto} from './app/playlist/playlist-mapper';
+import {HttpClient} from '@angular/common/http';
+
+const DISCS_GIST = 'https://gist.githubusercontent.com/Bludwarf/0f9b813f1dca9ffba7a1c5d1139a30c7/raw/discs.json';
 
 // TODO ce serait mieux d'afficher des notifs quand une action longue est terminée, comme supprimer ou ajouter un disque ou une collection
 export abstract class Persistence {
@@ -28,7 +31,9 @@ export abstract class Persistence {
 
     public abstract saveSyncState(syncState: SyncState): Promise<void>;
 
-    constructor() {
+    constructor(
+        private readonly httpClient: HttpClient,
+    ) {
     }
 
     /**
@@ -51,33 +56,24 @@ export abstract class Persistence {
         return [];
     }
 
-    async postCollections(collections: CollectionDto[]): Promise<void> {
+    async postCollections(_collections: CollectionDto[]): Promise<void> {
         throw new Error(`non implémenté`);
     }
 
-    async getDiscs(): Promise<Record<string, DiscDto>> {
-        console.error(`Pas encore implémenté`);
-        return {};
-    }
-
-    async postDiscs(jsonDiscs: Record<string, DiscDto>): Promise<void> {
-        throw new Error(`non implémenté`);
+    getDiscs(): Promise<Record<string, DiscDto>> {
+        return this.httpClient.get(DISCS_GIST, {
+            params: {t: Date.now()} // désactivation du cache de 5 minutes de Gist
+        }).toPromise() as Promise<Record<string, DiscDto>>;
     }
 
     /**
      * Met à jour l'état de synchro avec les DTOs sauvegardés, puis sauvegarde le syncState
      */
     protected async updateSyncState(
-        discs?: Record<string, DiscDto>,
         collections?: CollectionDto[],
         playlists?: PlaylistDto[],
     ): Promise<void> {
         const syncState = await this.getSyncState();
-        if (discs) {
-            for (const discId in discs) {
-                syncState.discs.push(discs[discId]);
-            }
-        }
         if (collections) {
             for (const collection of collections) {
                 syncState.collections.push(collection);
@@ -95,12 +91,11 @@ export abstract class Persistence {
 
     abstract getPlaylists(): Promise<PlaylistDto[]>;
 
-    abstract postPlaylists(playlists: PlaylistDto[]);
+    abstract postPlaylists(playlists: PlaylistDto[]): Promise<void>;
 }
 
 export class SyncState {
 
-    readonly discs: SyncStateDiscs = new SyncStateDiscs(this);
     readonly collections: SyncStateCollections = new SyncStateCollections(this);
     readonly playlists: SyncStatePlaylists = new SyncStatePlaylists(this);
 
@@ -118,7 +113,6 @@ export class SyncState {
         const syncState = new SyncState();
         syncState.lastmod = new Date(json.lastmod);
         syncState.collections.load(json.collections);
-        syncState.discs.load(json.discs);
         return syncState;
     }
 }
@@ -160,14 +154,9 @@ export abstract class SyncStateElements<T> {
     }
 
     /**
-     * @param {T} element
-     * @return {string} l'id dans la map qui stocke l'état de chaque élément
+     * @return l'id dans la map qui stocke l'état de chaque élément
      */
     abstract getId(element: T): string;
-
-    contains(id: string): boolean {
-        return Boolean(this.elementsById[id]);
-    }
 
     abstract getChecksum(element: T): string;
 
@@ -220,21 +209,6 @@ export class SyncStateElement<T> {
         _.extend(this, json);
         this.created = new Date(this.created);
         this.lastmod = new Date(this.lastmod);
-    }
-}
-
-export class SyncStateDiscs extends SyncStateElements<DiscDto> {
-
-    constructor(public parent: SyncState) {
-        super(parent);
-    }
-
-    getId(discDto: DiscDto): string {
-        return discDto.id;
-    }
-
-    getChecksum(discDto: DiscDto): string {
-        return md5(canonicalJson(discDto));
     }
 }
 
@@ -315,7 +289,6 @@ export async function sync(local: Persistence, distant: Persistence): Promise<vo
     console.group('Synchro entre local et distant...');
     const localSyncState = await local.getSyncState();
     const distantSyncState = await distant.getSyncState(); // seul appel lent vers le distant
-    await syncDiscs(local, distant, localSyncState, distantSyncState);
     await syncCollections(local, distant, localSyncState, distantSyncState);
     // await syncPlaylists(local, distant, localSyncState, distantSyncState); // TODO ne semble pas marcher
     console.log('Synchro terminée');
@@ -336,37 +309,6 @@ async function purgeSyncStateIds(p: Persistence, elements: SyncStateElements<any
     if (changed) {
         await p.saveSyncState(syncState);
     }
-}
-
-async function syncDiscs(local: Persistence, distant: Persistence, localSyncState: SyncState, distantSyncState: SyncState): Promise<void> {
-    const localDiscs = (await local.getDiscs()) ?? {};
-    // Purge les entrées fantômes du syncState (ex: anciens ids d'avant une refacto) qui ne correspondent plus à aucune donnée
-    await purgeSyncStateIds(local, localSyncState.discs, new Set([...Object.keys(localDiscs),
-        ...Object.keys(distantSyncState.discs.elementsById)]));
-
-    const plan = planSync(localSyncState.discs, distantSyncState.discs);
-    if (!plan.toPull.length && !plan.toPush.length) {
-        console.log(`Disques à jour des deux côtés : Disques.json non téléchargé`);
-        return;
-    }
-    console.log(`Disques à synchroniser : ${plan.toPull.length} à tirer, ${plan.toPush.length} à pousser`, plan);
-
-    // Le fichier global distant n'est téléchargé que si des disques sont à tirer
-    const distantDiscs = plan.toPull.length ? ((await distant.getDiscs()) ?? {}) : {};
-    const merged: Record<string, DiscDto> = {...distantDiscs, ...localDiscs};
-    for (const id of plan.toPull) {
-        if (distantDiscs[id]) {
-            merged[id] = distantDiscs[id];
-        }
-    }
-    for (const id of plan.toPush) {
-        if (localDiscs[id]) {
-            merged[id] = localDiscs[id];
-        }
-    }
-    // On écrit le résultat des deux côtés (chaque post* met à jour le syncState de son côté)
-    await local.postDiscs(merged);
-    await distant.postDiscs(merged);
 }
 
 async function syncCollections(local: Persistence, distant: Persistence, localSyncState: SyncState, distantSyncState: SyncState)
@@ -408,44 +350,6 @@ async function syncCollections(local: Persistence, distant: Persistence, localSy
     // On écrit le résultat des deux côtés (chaque post* met à jour le syncState de son côté)
     await local.postCollections(merged);
     await distant.postCollections(merged);
-}
-
-async function syncPlaylists(local: Persistence, distant: Persistence, localSyncState: SyncState, distantSyncState: SyncState)
-    : Promise<void> {
-    const localPlaylists = (await local.getPlaylists()) ?? [];
-
-    const plan = planSync(localSyncState.playlists, distantSyncState.playlists);
-    if (!plan.toPull.length && !plan.toPush.length) {
-        console.log(`Playlists à jour des deux côtés : Playlists.json non téléchargé`);
-        return;
-    }
-    console.log(`Playlists à synchroniser : ${plan.toPull.length} à tirer, ${plan.toPush.length} à pousser`, plan);
-
-    // Le fichier global distant n'est téléchargé que si des playlists sont à tirer
-    const distantPlaylists = plan.toPull.length ? ((await distant.getPlaylists()) ?? []) : [];
-    const mergedByName = new Map<string, PlaylistDto>();
-    for (const dto of distantPlaylists) {
-        mergedByName.set(dto.name, dto);
-    }
-    for (const dto of localPlaylists) {
-        mergedByName.set(dto.name, dto);
-    }
-    for (const name of plan.toPull) {
-        const dto = distantPlaylists.find(c => c.name === name);
-        if (dto) {
-            mergedByName.set(name, dto);
-        }
-    }
-    for (const name of plan.toPush) {
-        const dto = localPlaylists.find(c => c.name === name);
-        if (dto) {
-            mergedByName.set(name, dto);
-        }
-    }
-    const merged = [...mergedByName.values()];
-    // On écrit le résultat des deux côtés (chaque post* met à jour le syncState de son côté)
-    await local.postPlaylists(merged);
-    await distant.postPlaylists(merged);
 }
 
 /** JSON canonique (clés triées récursivement) pour des checksums stables quel que soit l'ordre des clés */

@@ -5,9 +5,9 @@ import Queue from 'promise-queue';
 import {errorContains, GoogleDriveError} from './google-drive-types';
 import {inject, Injectable} from '@angular/core';
 import {GapiClientService} from '../app/gapi-client.service';
-import {DiscDto} from '../app/disc/disc';
 import {CollectionDto} from '../app/collection/collection.service';
 import {PlaylistDto} from '../app/playlist/playlist-mapper';
+import {HttpClient} from '@angular/common/http';
 
 /**
  * Fichier dans le Google Drive placé dans le dossier CueTube
@@ -90,6 +90,10 @@ export class SingleFilesGoogleDrivePersistence extends Persistence {
         return SingleFilesGoogleDrivePersistence.TITLE;
     }
 
+    constructor(httpClient: HttpClient) {
+        super(httpClient);
+    }
+
     /**
      * @return true si init OK, false sinon
      */
@@ -107,7 +111,6 @@ export class SingleFilesGoogleDrivePersistence extends Persistence {
      * Création ou modification si metadata.id
      * @param {string} metadata https://developers.google.com/drive/v3/reference/files (par exemple {name: 'fichier.cue'})
      * @param {string} data
-     * @return {Request<T>}
      *
      * @author https://stackoverflow.com/a/35182924
      * @author bludwarf@gmail.com
@@ -199,9 +202,9 @@ export class SingleFilesGoogleDrivePersistence extends Persistence {
 
     /**
      * Attente si nécessaire entre deux appels api Google Drive
-     * @param req {gapi.client.Request<T>} requête Google à envoyer à Google Drive en évitant de dépasser les quotas
+     * @param req requête Google à envoyer à Google Drive en évitant de dépasser les quotas
      * @param msg message pour les logs
-     * @return {Promise<number>} : le temps total attendu
+     * @return le temps total attendu
      */
     public async gapiCall<T>(req: gapi.client.Request<T>, msg?: string): Promise<gapi.client.Response<T>> {
 
@@ -339,19 +342,11 @@ export class SingleFilesGoogleDrivePersistence extends Persistence {
 
     private async setFileContent(file: gapi.client.drive.File, content: string): Promise<void> {
         if (!file.name) {
-            // FIXME quand on appelle cette méthode pour sauvegarder un fichier pas encore existant, un DOSSIER vide est créé à la place (contournement : créer le FICHIER manuellement)
+            // FIXME quand on appelle cette méthode pour sauvegarder un fichier pas encore existant,
+            //  un DOSSIER vide est créé à la place (contournement : créer le FICHIER manuellement)
             throw new Error(`Ce n'est pas normal de créer un fichier Google qui n'a pas de nom. On n'a peut-être créé par erreur un dossier plutôt qu'un fichier`);
         }
         await this.gapiCall(this.upload(file, content), `setFileContent("${file.name}")"`);
-    }
-
-    getDiscs(): Promise<Record<string, DiscDto>> {
-        return this.getDataFromGoogleFile('Disques.json', 'discsFile');
-    }
-
-    async postDiscs(jsonDiscs: Record<string, DiscDto>): Promise<void> {
-        await this.saveGoogleFileData('Disques.json', 'discsFile', jsonDiscs);
-        await this.updateSyncState(jsonDiscs);
     }
 
     async getCollections(): Promise<CollectionDto[]> {
@@ -360,7 +355,7 @@ export class SingleFilesGoogleDrivePersistence extends Persistence {
 
     async postCollections(collections: CollectionDto[]): Promise<void> {
         await this.saveGoogleFileData(COLLECTIONS.name, COLLECTIONS.field, collections);
-        await this.updateSyncState(undefined, collections);
+        await this.updateSyncState(collections);
     }
 
     async getPlaylists(): Promise<PlaylistDto[]> {
@@ -369,7 +364,7 @@ export class SingleFilesGoogleDrivePersistence extends Persistence {
 
     async postPlaylists(playlists: PlaylistDto[]): Promise<void> {
         await this.saveGoogleFileData(PLAYLISTS.name, PLAYLISTS.field, playlists);
-        await this.updateSyncState(undefined, undefined, playlists);
+        await this.updateSyncState(undefined, playlists);
     }
 
 }

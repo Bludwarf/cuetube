@@ -2,13 +2,12 @@ import {inject, Injectable} from '@angular/core';
 import {Disc, discFromDto, discToDto} from './disc';
 import {NotFoundError} from '../../persistence';
 import {downloadFile} from '../../utils/file-utils';
-import {mapToJson, mapValues} from '../../utils/map-utils';
+import {mapToJson} from '../../utils/map-utils';
 import {PersistenceService} from '../persistence/persistence.service';
-import {PersistedService} from '../persistence/persisted-service';
 import {InternetArchiveService} from '../internet-archive/internet-archive.service';
 
 @Injectable({providedIn: 'root'})
-export class DiscService implements PersistedService {
+export class DiscService {
 
     private discsById: Map<string, Disc>;
     private persistenceService = inject(PersistenceService);
@@ -71,12 +70,6 @@ export class DiscService implements PersistedService {
             }
         }
         return undefined;
-    }
-
-    async save() {
-        const persistence = this.persistenceService.getCurrentPersistence();
-        const jsonDiscs = mapValues(this.discsById, disc => discToDto(disc));
-        await persistence.postDiscs(jsonDiscs);
     }
 
     export() {

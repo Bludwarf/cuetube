@@ -8,8 +8,11 @@ export class TestUtils {
         return new Disc4Test().withId(id).withTitle(title);
     }
 
-    static createLocalAndDistantPersistence(local = new MemoryPersistence(), distant = new MemoryPersistence()) {
-        return new LocalAndDistantPersistence(local, distant);
+    static createLocalAndDistantPersistence(
+        local = new MemoryPersistence(undefined),
+        distant = new MemoryPersistence(undefined),
+    ) {
+        return new LocalAndDistantPersistence(undefined, local, distant);
     }
 }
 
