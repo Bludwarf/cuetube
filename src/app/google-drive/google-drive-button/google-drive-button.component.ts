@@ -1,5 +1,4 @@
-import {Component, inject, input, NgZone} from '@angular/core';
-import {HttpClient} from '@angular/common/http';
+import {Component, inject, NgZone} from '@angular/core';
 import {PersistenceService} from '../../persistence/persistence.service';
 
 @Component({
@@ -12,9 +11,7 @@ export class GoogleDriveButtonComponent {
     protected connecting = false;
     private readonly persistenceService = inject(PersistenceService);
 
-
     constructor(
-        public http: HttpClient,
         public ngZone: NgZone,
     ) {
     }
