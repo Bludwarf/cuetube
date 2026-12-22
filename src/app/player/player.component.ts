@@ -3,7 +3,6 @@ import {HttpClient} from '@angular/common/http';
 import {LocalStoragePersistence} from '../../persistence/LocalStoragePersistence';
 import {CueDisc} from '../../cue-disc';
 import {Collection} from '../../Collection';
-import {Persistence} from '../../persistence';
 import {CueService} from '../../CueService';
 import * as _ from 'underscore';
 import {SliderComponent} from '../slider/slider.component';
@@ -94,12 +93,6 @@ export class PlayerComponent implements OnInit, OnDestroy {
         this.pushStateOnlyNewOnCurrentCollectionNames();
     }
 
-    private readonly eloLogService = inject(EloLogService);
-    private readonly persistenceService = inject(PersistenceService);
-    private readonly collectionService = inject(CollectionService);
-    private readonly discService = inject(DiscService);
-    private readonly youTubeService = inject(YouTubeService);
-
     constructor(
         public http: HttpClient,
         private zone: NgZone,
@@ -117,35 +110,17 @@ export class PlayerComponent implements OnInit, OnDestroy {
         return environment.shortRevisionNumber;
     }
 
-    private cueService: CueService;
-
     private get localPersistence(): LocalStoragePersistence {
         return this.persistenceService.localStoragePersistence;
     }
 
-    private get persistence(): Persistence {
-        return this.persistenceService.getCurrentPersistence();
-    }
+    private readonly eloLogService = inject(EloLogService);
+    private readonly persistenceService = inject(PersistenceService);
+    private readonly collectionService = inject(CollectionService);
+    private readonly discService = inject(DiscService);
+    private readonly youTubeService = inject(YouTubeService);
 
-    /** Charge les discIds d'une collection depuis la persistence */
-    private async getCollectionDiscIds(collectionName: string): Promise<string[]> {
-        return (await this.collectionService.getOrCreateCollection(collectionName)).discIds;
-    }
-
-    /** @return le CueDisc correspondant à un disque, ou undefined si inconnu de la persistence */
-    private async findDiscPersisted(discId: string): Promise<CueDisc | undefined> {
-        try {
-            return discToCueDisc(this.discService.getDisc(discId));
-        } catch (e) {
-            return undefined;
-        }
-    }
-
-    /** Sauvegarde un CueDisc via la persistence (mapping CueDisc -> Disc) */
-    private async saveDisc(disc: CueDisc): Promise<void> {
-        const savedDisc = cueDiscToDisc(disc);
-        this.discService.setDisc(savedDisc);
-    }
+    private cueService: CueService;
 
     private discsParam: string;
     private discIds: string[];
@@ -320,6 +295,30 @@ export class PlayerComponent implements OnInit, OnDestroy {
     protected readonly Object = Object;
     protected readonly stopPropagation = stopPropagation;
 
+    protected readonly isEditableTrackFilter = isEditableTrackFilter;
+    protected readonly Track = Track;
+    protected readonly hashTrack = hashTrack;
+
+    /** Charge les discIds d'une collection depuis la persistence */
+    private async getCollectionDiscIds(collectionName: string): Promise<string[]> {
+        return (await this.collectionService.getOrCreateCollection(collectionName)).discIds;
+    }
+
+    /** @return le CueDisc correspondant à un disque, ou undefined si inconnu de la persistence */
+    private async findDiscPersisted(discId: string): Promise<CueDisc | undefined> {
+        try {
+            return discToCueDisc(this.discService.getDisc(discId));
+        } catch (e) {
+            return undefined;
+        }
+    }
+
+    /** Sauvegarde un CueDisc via la persistence (mapping CueDisc -> Disc) */
+    private async saveDisc(disc: CueDisc): Promise<void> {
+        const savedDisc = cueDiscToDisc(disc);
+        this.discService.setDisc(savedDisc);
+    }
+
     private pushStateOnlyNewOnCurrentCollectionNames(): void {
         const isDefaultCollection = this.currentCollectionNames.length === 0;
 
@@ -352,11 +351,6 @@ export class PlayerComponent implements OnInit, OnDestroy {
         const current = this.prefs.getCurrentPlayerState();
         if (current) {
             this.slider.value = current.time;
-        }
-
-        console.log('this.prefs.connectedToGoogleDrive', this.prefs.connectedToGoogleDrive);
-        if (this.prefs.connectedToGoogleDrive) {
-            await this.persistenceService.connectToGoogleDrive();
         }
 
         /** Temps d'attente avant de déclarer une vidéo supprimée (en secondes) */
@@ -1863,10 +1857,6 @@ export class PlayerComponent implements OnInit, OnDestroy {
         });
         window.open(`test/track-elo-stats?${params}`, '_blank');
     }
-
-    protected readonly isEditableTrackFilter = isEditableTrackFilter;
-    protected readonly Track = Track;
-    protected readonly hashTrack = hashTrack;
 }
 
 interface State {

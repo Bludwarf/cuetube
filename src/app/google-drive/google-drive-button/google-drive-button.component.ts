@@ -1,4 +1,4 @@
-import {Component, inject, NgZone} from '@angular/core';
+import {Component, inject} from '@angular/core';
 import {PersistenceService} from '../../persistence/persistence.service';
 
 @Component({
@@ -10,11 +10,6 @@ import {PersistenceService} from '../../persistence/persistence.service';
 export class GoogleDriveButtonComponent {
     protected connecting = false;
     private readonly persistenceService = inject(PersistenceService);
-
-    constructor(
-        public ngZone: NgZone,
-    ) {
-    }
 
     protected get connected(): boolean {
         return this.persistenceService.connectedToGoogleDrive;
@@ -40,13 +35,11 @@ export class GoogleDriveButtonComponent {
     }
 
     private async connectToGoogleDriveV2() {
-        await this.persistenceService.connectToGoogleDrive(connecting => {
-            this.ngZone.run(() => this.connecting = connecting);
-        });
+        await this.persistenceService.connectToGoogleDrive();
     }
 
     disconnectFromGoogleDrive() {
-        this.ngZone.run(() => this.persistenceService.disconnectFromGoogleDrive());
+        this.persistenceService.disconnectFromGoogleDrive();
     }
 
 }

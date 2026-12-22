@@ -1,5 +1,5 @@
 ///<reference path="../@types/CueParser.d.ts"/> // TODO à remplacer par une ts config plus propre
-import {Persistence, SyncState} from '../persistence';
+import {Persistence} from '../persistence';
 import {StringUtils} from '../StringUtils';
 import Queue from 'promise-queue';
 import {errorContains, GoogleDriveError} from './google-drive-types';
@@ -35,8 +35,6 @@ const PLAYLISTS: GoogleFile = {
 export class SingleFilesGoogleDrivePersistence extends Persistence {
 
     public static readonly TITLE = 'Single Files Google Drive';
-
-    private syncStateFile: gapi.client.drive.File = undefined;
 
     private googleFiles: Record<string, gapi.client.drive.File> = {};
     private googleFilesDataPromises: Record<string, Promise<any>> = {};
@@ -221,44 +219,9 @@ export class SingleFilesGoogleDrivePersistence extends Persistence {
         }
     }
 
-
-    protected async loadSyncState(): Promise<SyncState> {
-        if (!this.syncStateFile) {
-            const rootFolder = await this.getRootFolder();
-            this.syncStateFile = await this.findGoogleFile('syncState.json', rootFolder.id);
-        }
-        const syncStateContent = await this.getFileContent(this.syncStateFile.id);
-        return SyncState.load(syncStateContent);
-    }
-
-    public async saveSyncState(syncState: SyncState): Promise<void> {
-
-        let rootFolder: gapi.client.drive.File, content: string;
-        const filename = 'syncState.json';
-        let file1: gapi.client.drive.File | null;
-        try {
-            rootFolder = await this.getRootFolder();
-            content = JSON.stringify(syncState);
-
-            // Fichier existant ?
-            file1 = await this.findGoogleFile(filename, rootFolder.id); // TODO cache comme les collection ou les disques
-        } catch (err) {
-            // Le fichier n'existe pas encore
-            file1 = null;
-        }
-        const file2: gapi.client.Response<gapi.client.drive.File> = await this.gapiCall(this.upload({
-            id: file1 ? file1.id : undefined,
-            name: filename,
-            mimeType: 'text/plain',
-            parents: [rootFolder.id]
-        }, content), `saveSyncState`);
-        console.log(`SyncState sauvegardé dans Google Drive`, file2);
-    }
-
     get connectedToGoogleDrive(): boolean {
         return true;
     }
-
 
     private async tryToGetRootFolder(): Promise<gapi.client.drive.File> {
         try {
@@ -355,7 +318,6 @@ export class SingleFilesGoogleDrivePersistence extends Persistence {
 
     async postCollections(collections: CollectionDto[]): Promise<void> {
         await this.saveGoogleFileData(COLLECTIONS.name, COLLECTIONS.field, collections);
-        await this.updateSyncState(collections);
     }
 
     async getPlaylists(): Promise<PlaylistDto[]> {
@@ -364,7 +326,6 @@ export class SingleFilesGoogleDrivePersistence extends Persistence {
 
     async postPlaylists(playlists: PlaylistDto[]): Promise<void> {
         await this.saveGoogleFileData(PLAYLISTS.name, PLAYLISTS.field, playlists);
-        await this.updateSyncState(undefined, playlists);
     }
 
 }

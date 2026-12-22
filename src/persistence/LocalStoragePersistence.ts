@@ -1,4 +1,4 @@
-import {Persistence, SyncState} from '../persistence';
+import {Persistence} from '../persistence';
 import {Injectable} from '@angular/core';
 import {CollectionDto} from '../app/collection/collection.service';
 import {PlaylistDto} from '../app/playlist/playlist-mapper';
@@ -51,21 +51,12 @@ export class LocalStoragePersistence extends Persistence {
         }
     }
 
-    protected async loadSyncState(): Promise<SyncState> {
-        return SyncState.load(localStorage.getItem('syncState'));
-    }
-
-    async saveSyncState(syncState: SyncState): Promise<void> {
-        localStorage.setItem('syncState', JSON.stringify(syncState));
-    }
-
     async getCollections(): Promise<CollectionDto[]> {
         return this.getItem('collections') ?? [];
     }
 
     async postCollections(collections: CollectionDto[]): Promise<void> {
         this.setItem('collections', collections);
-        await this.updateSyncState(collections);
     }
 
     async getPlaylists(): Promise<PlaylistDto[]> {
@@ -74,7 +65,6 @@ export class LocalStoragePersistence extends Persistence {
 
     async postPlaylists(playlists: PlaylistDto[]): Promise<void> {
         this.setItem('playlists', playlists);
-        await this.updateSyncState(undefined, playlists);
     }
 
 }

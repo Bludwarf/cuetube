@@ -1,12 +1,9 @@
 import {inject, Injectable} from '@angular/core';
-import {Persistence, sync} from '../../persistence';
+import {Persistence} from '../../persistence';
 import {LocalStoragePersistence} from '../../persistence/LocalStoragePersistence';
-import {LocalServerPersistence} from '../../persistence/LocalServerPersistence';
-import {LocalAndDistantPersistence} from '../../persistence/LocalAndDistantPersistence';
 import {getParameterByName, notify} from '../../utils/utils';
 import {LocalStoragePrefsService} from '../local-storage-prefs.service';
 import {SingleFilesGoogleDrivePersistence} from '../../google/SingleFilesGoogleDrivePersistence';
-import {HttpClient} from '@angular/common/http';
 
 const PERSISTENCE = 'persistence';
 
@@ -14,9 +11,7 @@ const PERSISTENCE = 'persistence';
 export class PersistenceService {
     readonly localStoragePersistence = inject(LocalStoragePersistence);
     private readonly googleDrivePersistence = inject(SingleFilesGoogleDrivePersistence);
-    private readonly localServerPersistence = inject(LocalServerPersistence);
     private readonly prefsService = inject(LocalStoragePrefsService);
-    private readonly httpClient = inject(HttpClient);
 
     get persistenceName(): string {
         return localStorage.getItem(PERSISTENCE)
@@ -40,7 +35,6 @@ export class PersistenceService {
         return [
             this.googleDrivePersistence,
             this.localStoragePersistence,
-            this.localServerPersistence,
         ];
     }
 
@@ -53,53 +47,32 @@ export class PersistenceService {
                 return persistence;
             }
         }
-        if (persistenceName && persistenceName.startsWith(LocalAndDistantPersistence.TITLE)) {
-            const {localName, distantName} = LocalAndDistantPersistence.persistenceNames(persistenceName);
-            const local = this.getPersistence(localName);
-            const distant = this.getPersistence(distantName);
-            if (local !== distant) {
-                return new LocalAndDistantPersistence(this.httpClient, local, distant);
-            } else {
-                return local;
-            }
-        }
 
-        throw new Error(`Persistence inconnue : ${persistenceName}`);
+        console.warn(`Persistence inconnue : ${persistenceName}. On bascule sur celle par défaut : ${this.localStoragePersistence.title}`);
+        this.persistenceName = this.localStoragePersistence.title;
+        return this.localStoragePersistence;
     }
 
-    async connectToGoogleDrive(connectingCb?: (connecting: boolean) => any) {
+    async connectToGoogleDrive() {
         notify(`Connexion à Google Drive...`);
-        connectingCb?.(true);
         const googleDrivePersistence = this.googleDrivePersistence;
 
-        const isInit = await this.tryToInit(googleDrivePersistence, connectingCb);
+        const isInit = await this.tryToInit(googleDrivePersistence);
 
         if (isInit) {
-            notify(`Synchro avec ${googleDrivePersistence.title}...`);
-            await sync(this.localStoragePersistence, googleDrivePersistence);
-
             this.prefsService.connectedToGoogleDrive = true;
-            const newPersistence = new LocalAndDistantPersistence(this.httpClient, this.localStoragePersistence, googleDrivePersistence);
-            this.persistenceName = newPersistence.title;
-
-            const message = `Synchro terminée avec ${googleDrivePersistence.title}`;
-            console.log(message);
-            notify(message);
-
-            connectingCb?.(false);
+            this.persistenceName = googleDrivePersistence.title;
+            window.location.reload();
         }
     }
 
-    private async tryToInit(googleDrivePersistence: SingleFilesGoogleDrivePersistence,
-                            connectingCb?: (connecting: boolean) => any) {
+    private async tryToInit(googleDrivePersistence: SingleFilesGoogleDrivePersistence) {
         try {
             return await googleDrivePersistence.init();
         } catch (err) {
             alert('Erreur de connexion à Google Drive');
             console.error(err);
             throw err;
-        } finally {
-            connectingCb?.(false);
         }
     }
 
@@ -110,5 +83,6 @@ export class PersistenceService {
     disconnectFromGoogleDrive() {
         this.persistenceName = undefined;
         this.prefsService.connectedToGoogleDrive = false;
+        window.location.reload();
     }
 }
