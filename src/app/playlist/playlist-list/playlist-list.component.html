@@ -1,0 +1,9 @@
+<ol>
+    @for (playlist of allPlaylists(); track playlist.name) {
+        <li>
+            <a [routerLink]="['.', playlist.name]">
+                {{ playlist.name }}
+            </a>
+        </li>
+    }
+</ol>
