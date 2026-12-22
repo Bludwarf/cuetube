@@ -1,0 +1,7 @@
+<button class="btn btn-default">
+    @let glyphicon = this.glyphicon();
+    @if (glyphicon) {
+        <span style="font-size: 32px;" class="glyphicon glyphicon-{{glyphicon}}"></span>
+    }
+    <ng-content></ng-content>
+</button>

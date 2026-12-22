@@ -1,0 +1,8 @@
+button {
+    display: inline-flex;
+    align-items: center;
+}
+
+.glyphicon {
+    margin-right: revert;
+}

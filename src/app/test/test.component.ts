@@ -1,7 +1,7 @@
 import {ChangeDetectionStrategy, Component, OnInit} from '@angular/core';
 import {RouterLink} from '@angular/router';
-import {TEST_PATHS} from './test-paths';
 import {hideLoader} from '../app.component';
+import {ROUTES} from './test.routes';
 
 @Component({
     selector: 'app-test',
@@ -14,7 +14,7 @@ import {hideLoader} from '../app.component';
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TestComponent implements OnInit {
-    protected readonly testRoutes: readonly string[] = TEST_PATHS;
+    protected readonly testRoutes: readonly string[] = ROUTES.map(route => route.path).filter(Boolean);
 
     ngOnInit() {
         hideLoader();

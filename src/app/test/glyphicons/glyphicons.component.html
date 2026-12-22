@@ -1,0 +1,6 @@
+@for (code of ALL_CODES; track code) {
+    <app-button [glyphicon]="code" (click)="copyToClipboard(code)">
+        {{ code }}
+    </app-button>
+    <br/>
+}
