@@ -4,10 +4,8 @@ import {CueDisc} from '../cue-disc';
 import {PlayerComponent} from './player/player.component';
 import {CurrentPlayerState, SavedDiscPrefs} from '../LocalStorageTypes';
 import {LocalStoragePersistence} from '../persistence/LocalStoragePersistence';
-import Track = CueDisc.Track;
 
 const KEY_CURRENT = 'current';
-const KEY_TIME = 'time';
 
 @Directive()
 @Injectable()
@@ -28,14 +26,6 @@ export class LocalStoragePrefsService {
                 this.discPrefsSaved.emit(prefsDiscId);
             }
         });
-    }
-
-    get connectedToGoogleDrive(): boolean {
-        return this.get('connectedToGoogleDrive', false);
-    }
-
-    set connectedToGoogleDrive(value: boolean) {
-        this.set('connectedToGoogleDrive', value);
     }
 
     /** À la sauvegarde d'un disque */
@@ -198,39 +188,6 @@ export class LocalStoragePrefsService {
 
     protected set(key: string, value: any) {
         localStorage.setItem(key, JSON.stringify(value));
-    }
-
-    protected remove(key: string): void {
-        localStorage.removeItem(key);
-    }
-
-    removeTrack(track: Track) {
-        const disc = this.getDisc(track.disc.id);
-
-        // Si le CueDisc.File a été supprimé (car plus de pistes)
-        // TODO
-
-        // Suppression de la piste dans SavedDiscPrefs
-        if (disc.disabledTrackIndices) {
-            disc.disabledTrackIndices = disc.disabledTrackIndices
-                .filter(index => index + 1 !== track.number)
-                .map(index => index + 1 > track.number ? index - 1 : index);
-        }
-
-        this.saveDisc(track.disc.id, disc);
-
-        // Suppression de la piste dans CurrentPlayerState
-        const current = this.getCurrentPlayerState();
-        if (current) {
-            if (track.file.index === current.fileIndex && track.index === current.trackIndex) {
-                this.remove('fileIndex');
-                this.remove('trackIndex');
-                this.remove(KEY_TIME);
-                console.log(`Piste ${track.number} supprimée des préférences`);
-            }
-        }
-
-        console.log(`Piste ${track.number} supprimée`);
     }
 
 }

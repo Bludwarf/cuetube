@@ -60,7 +60,6 @@ export class PersistenceService {
         const isInit = await this.tryToInit(googleDrivePersistence);
 
         if (isInit) {
-            this.prefsService.connectedToGoogleDrive = true;
             this.persistenceName = googleDrivePersistence.title;
             window.location.reload();
         }
@@ -82,7 +81,6 @@ export class PersistenceService {
 
     disconnectFromGoogleDrive() {
         this.persistenceName = undefined;
-        this.prefsService.connectedToGoogleDrive = false;
         window.location.reload();
     }
 }

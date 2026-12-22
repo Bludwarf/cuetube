@@ -6,6 +6,7 @@ import {AB_TRACKS, abTracksResolver} from './resolvers';
 import {TrackEloStatsComponent} from './track-elo-stats/track-elo-stats.component';
 import {TRACK, trackResolver} from '../track/track.resolver';
 import {GlyphiconsComponent} from './glyphicons/glyphicons.component';
+import {LocalStorageComponent} from './local-storage/local-storage.component';
 
 export const ROUTES: Routes = [
     {
@@ -35,5 +36,9 @@ export const ROUTES: Routes = [
     {
         path: 'glyphicons',
         component: GlyphiconsComponent,
+    },
+    {
+        path: 'local-storage',
+        component: LocalStorageComponent,
     },
 ];
