@@ -6,6 +6,7 @@ import {mapToJson, mapValues} from '../../utils/map-utils';
 import {InternetArchiveService} from '../internet-archive/internet-archive.service';
 import {GistService} from '../github/gist.service';
 import {PersistedService} from '../persistence/persisted-service';
+import {NotifyService} from '../notify.service';
 
 @Injectable({providedIn: 'root'})
 export class DiscService implements PersistedService {
@@ -13,6 +14,7 @@ export class DiscService implements PersistedService {
     private discsById: Map<string, Disc>;
     private gistService = inject(GistService);
     private internetArchiveService = inject(InternetArchiveService);
+    private readonly notifyService = inject(NotifyService);
 
     // Lancé uniquement au démarrage de l'appli
     async load(): Promise<void> {
@@ -80,6 +82,7 @@ export class DiscService implements PersistedService {
     async save() {
         const jsonDiscs = mapValues(this.discsById, disc => discToDto(disc));
         await this.gistService.updateDiscsJson(JSON.stringify(jsonDiscs));
+        this.notifyService.success('Disques sauvegardés');
     }
 
     export() {

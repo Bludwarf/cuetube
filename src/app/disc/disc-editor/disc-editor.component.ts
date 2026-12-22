@@ -21,7 +21,6 @@ import {getReleaseId, getReleaseLink, MBID} from '../../musicbrainz/api';
 import {Router} from '../../../utils/angular-utils';
 import {YouTubeService} from '../../../google/you-tube.service';
 import {EMOTIONS, Emotions} from '../../track/emotion';
-import {NotifyService} from '../../notify.service';
 import {injectAllPlaylists} from '../../playlist/playlist.resolver';
 import {PlaylistService} from '../../playlist/playlist.service';
 
@@ -77,7 +76,6 @@ export class DiscEditorComponent implements OnInit {
     private readonly releaseRepository = inject(ReleaseRepository);
     private readonly internetArchiveService = inject(InternetArchiveService);
     private readonly youTubeService = inject(YouTubeService);
-    private readonly notifyService = inject(NotifyService);
     private readonly router = new Router();
 
     protected formGroup: FormGroup<DiscControl>;
@@ -181,11 +179,9 @@ export class DiscEditorComponent implements OnInit {
         const disc = this.toDisc();
         this.discService.setDisc(disc);
         await this.discService.save();
-        this.notifyService.success('Disque sauvegardé');
 
         if (this.areSomePlaylistsModified(disc)) {
             await this.playlistService.save();
-            this.notifyService.success('Playlists sauvegardées');
         }
 
         const newDisc = !this.disc();
@@ -230,6 +226,10 @@ export class DiscEditorComponent implements OnInit {
 
     protected getYTTrack(trackIndex: number): FormGroup<YTTrackControls> | undefined {
         return this.formGroup.controls.ytTracks.controls[trackIndex.toString()];
+    }
+
+    protected deleteTrack(trackIndex: number) {
+        this.formGroup.controls.tracks.removeAt(trackIndex);
     }
 
     protected deleteIATrack(trackIndex: number): void {

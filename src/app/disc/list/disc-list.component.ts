@@ -40,6 +40,10 @@ export class DiscListComponent implements OnInit {
         this.initDiscIds();
     }
 
+    protected async save() {
+        await this.discService.save();
+    }
+
     protected export() {
         this.discService.export();
     }

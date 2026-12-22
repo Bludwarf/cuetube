@@ -4,6 +4,7 @@ import {NotFoundError} from '../../persistence';
 import {Playlist} from './playlist';
 import {PersistedCache} from '../persistence/persisted-cache';
 import {PlaylistMapper} from './playlist-mapper';
+import {NotifyService} from '../notify.service';
 
 @Injectable({providedIn: 'root'})
 export class PlaylistService implements PersistedService {
@@ -13,6 +14,7 @@ export class PlaylistService implements PersistedService {
         (persistence, dtoArray) => persistence.postPlaylists(dtoArray),
         inject(PlaylistMapper),
     );
+    private readonly notifyService = inject(NotifyService);
 
     private playlists: Playlist[] = [];
 
@@ -59,6 +61,7 @@ export class PlaylistService implements PersistedService {
 
     async save() {
         await this.persistedCache.save();
+        this.notifyService.success('Playlists sauvegardées');
     }
 
     async changePlaylistName(name: string, newName: string) {

@@ -144,7 +144,7 @@
                            formControlName="title"/>
                     <button mat-icon-button color="warn"
                             title="Supprimer cette piste">
-                        <mat-icon aria-label="Delete">delete</mat-icon>
+                        <mat-icon aria-label="Delete" (click)="deleteTrack(trackIndex)">delete</mat-icon>
                     </button>
 
                     @if (currentTab == 'mappings') {
