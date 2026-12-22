@@ -2,7 +2,6 @@ import {Persistence} from '../persistence';
 import {Injectable} from '@angular/core';
 import {CollectionDto} from '../app/collection/collection.service';
 import {PlaylistDto} from '../app/playlist/playlist-mapper';
-import {HttpClient} from '@angular/common/http';
 
 @Injectable({providedIn: 'root'})
 export class LocalStoragePersistence extends Persistence {
@@ -16,10 +15,6 @@ export class LocalStoragePersistence extends Persistence {
     }
 
     public static readonly TITLE = 'LocalStorage';
-
-    constructor(httpClient: HttpClient) {
-        super(httpClient);
-    }
 
     static getDiscId(key: string): string {
         const m = key.match(/^disc\.([^.]+)\.cuesheet$/);

@@ -180,6 +180,7 @@ export class DiscEditorComponent implements OnInit {
 
         const disc = this.toDisc();
         this.discService.setDisc(disc);
+        await this.discService.save();
         this.notifyService.success('Disque sauvegardé');
 
         if (this.areSomePlaylistsModified(disc)) {

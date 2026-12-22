@@ -1,22 +1,23 @@
 import {inject, Injectable} from '@angular/core';
-import {Disc, discFromDto, discToDto} from './disc';
+import {Disc, DiscDto, discFromDto, discToDto} from './disc';
 import {NotFoundError} from '../../persistence';
 import {downloadFile} from '../../utils/file-utils';
-import {mapToJson} from '../../utils/map-utils';
-import {PersistenceService} from '../persistence/persistence.service';
+import {mapToJson, mapValues} from '../../utils/map-utils';
 import {InternetArchiveService} from '../internet-archive/internet-archive.service';
+import {GistService} from '../github/gist.service';
+import {PersistedService} from '../persistence/persisted-service';
 
 @Injectable({providedIn: 'root'})
-export class DiscService {
+export class DiscService implements PersistedService {
 
     private discsById: Map<string, Disc>;
-    private persistenceService = inject(PersistenceService);
+    private gistService = inject(GistService);
     private internetArchiveService = inject(InternetArchiveService);
 
     // Lancé uniquement au démarrage de l'appli
     async load(): Promise<void> {
-        const persistence = this.persistenceService.getCurrentPersistence();
-        const discDtosById = await persistence.getDiscs();
+        const discsJson = await this.gistService.getDiscsJson();
+        const discDtosById = JSON.parse(discsJson) as Record<string, DiscDto>;
 
         if (this.discsById) {
             throw new Error(`load avec que déjà load`);
@@ -76,6 +77,11 @@ export class DiscService {
         return undefined;
     }
 
+    async save() {
+        const jsonDiscs = mapValues(this.discsById, disc => discToDto(disc));
+        await this.gistService.updateDiscsJson(JSON.stringify(jsonDiscs));
+    }
+
     export() {
         downloadFile('discs.json', mapToJson(this.discsById, disc => discToDto(disc)));
     }
@@ -93,4 +99,5 @@ export class DiscService {
     removeDisc(discId: string) {
         this.discsById.delete(discId);
     }
+
 }

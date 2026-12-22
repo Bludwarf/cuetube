@@ -7,7 +7,6 @@ import {inject, Injectable} from '@angular/core';
 import {GapiClientService} from '../app/gapi-client.service';
 import {CollectionDto} from '../app/collection/collection.service';
 import {PlaylistDto} from '../app/playlist/playlist-mapper';
-import {HttpClient} from '@angular/common/http';
 
 /**
  * Fichier dans le Google Drive placé dans le dossier CueTube
@@ -86,10 +85,6 @@ export class SingleFilesGoogleDrivePersistence extends Persistence {
 
     get title(): string {
         return SingleFilesGoogleDrivePersistence.TITLE;
-    }
-
-    constructor(httpClient: HttpClient) {
-        super(httpClient);
     }
 
     /**
