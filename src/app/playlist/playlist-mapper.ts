@@ -3,7 +3,7 @@ import {isItemWithoutTrack, isItemWithTrack, Item, ItemWithoutTrack, ItemWithTra
 import {inject, Injectable} from '@angular/core';
 import {DiscService} from '../disc/disc.service';
 import {Emotions, findEmotion} from '../track/emotion';
-import {hashTrack, splitTrackHash, TrackHash} from '../test/elo/types';
+import {hashTrack, parseTrackHash, TrackHash} from '../test/elo/types';
 import {NotImplementedError} from '../../utils/utils';
 
 @Injectable({providedIn: 'root'})
@@ -41,7 +41,7 @@ class ItemMapper extends Mapper<Item, ItemDto> {
     private readonly discService = inject(DiscService);
 
     fromDto(dto: ItemDto): Item {
-        const {discId, trackNumber} = splitTrackHash(dto.track);
+        const {discId, trackNumber} = parseTrackHash(dto.track);
         const disc = this.discService.getDisc(discId, false, false);
         const added = new Date(dto.added);
         if (disc) {

@@ -8,8 +8,9 @@ export function hashTrack(track: CueDisc.Track | Track): TrackHash {
     return (track.disc.id + ':' + pad2(track.number)) as TrackHash;
 }
 
-export function splitTrackHash(trackHash: TrackHash): { discId: string, trackNumber: number } {
-    const [discId, trackNumberString] = trackHash.split(':');
+export function parseTrackHash(trackHash: TrackHash): { discId: string, trackNumber: number } {
+    const discId = trackHash.slice(0, -3);
+    const trackNumberString = trackHash.slice(-2);
     return {
         discId,
         trackNumber: Number(trackNumberString),

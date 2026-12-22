@@ -1,7 +1,7 @@
 import {HasTracks, Track} from '../track/track';
 import {Emotion} from '../track/emotion';
 import {findAndRemove} from '../../utils/utils';
-import {hashTrack, splitTrackHash, TrackHash} from '../test/elo/types';
+import {hashTrack, parseTrackHash, TrackHash} from '../test/elo/types';
 
 export class Playlist implements HasTracks {
     emotion: Emotion;
@@ -81,7 +81,7 @@ export class ItemWithoutTrack extends Item {
         addedDate = new Date(),
     ) {
         super(addedDate);
-        const {discId, trackNumber} = splitTrackHash(trackHash);
+        const {discId, trackNumber} = parseTrackHash(trackHash);
         this.discId = discId;
         this.trackNumber = trackNumber;
     }

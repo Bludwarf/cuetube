@@ -40,7 +40,7 @@ import {DiscService} from '../disc/disc.service';
 import {cueDiscToDisc, discToCueDisc} from '../disc/cue-disc.mapper';
 import {YouTubeService} from '../../google/you-tube.service';
 import {hideLoader, showLoader} from '../app.component';
-import {hashTrack, splitTrackHash, TrackHash} from '../test/elo/types';
+import {hashTrack, parseTrackHash, TrackHash} from '../test/elo/types';
 import {EloLogService} from '../test/elo/elo-log.service';
 import {getIdOrUrl} from '../../yt-helper';
 import {PlayerCollectionsComponent} from '../player-collections/player-collections.component';
@@ -1841,7 +1841,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
     }
 
     protected eloMatchBased(currentTrack: Track) {
-        const {discId: ad, trackNumber: at} = splitTrackHash(this.baseTrackHash);
+        const {discId: ad, trackNumber: at} = parseTrackHash(this.baseTrackHash);
         this.openEloMatch({
             ad,
             at: String(at),

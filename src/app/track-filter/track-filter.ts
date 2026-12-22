@@ -4,7 +4,7 @@ import {CollectionRepository} from '../musicbrainz/collection-repository';
 import {RecordingRepository} from '../musicbrainz/recording-repository';
 import {DiscService} from '../disc/disc.service';
 import {discToCueDisc} from '../disc/cue-disc.mapper';
-import {hashTrack, splitTrackHash, TrackHash} from '../test/elo/types';
+import {hashTrack, parseTrackHash, TrackHash} from '../test/elo/types';
 import Track = CueDisc.Track;
 
 export interface TrackFilter {
@@ -132,7 +132,7 @@ export class HashTrackFilter implements EditableTrackFilter {
     }
 
     static async parseHash(hash: TrackHash, discService: DiscService): Promise<CueDisc.Track> {
-        const {discId, trackNumber} = splitTrackHash(hash);
+        const {discId, trackNumber} = parseTrackHash(hash);
         const disc = discToCueDisc(discService.getDisc(discId));
         return disc.getTrackByNumber(trackNumber);
     }
