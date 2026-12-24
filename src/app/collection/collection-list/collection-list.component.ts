@@ -2,7 +2,7 @@ import {Component, inject, OnInit} from '@angular/core';
 import {CollectionService} from '../collection.service';
 import {hideLoader} from '../../app.component';
 import {RouterLink} from '@angular/router';
-import {localComparing} from '../../../utils/comparators';
+import {localCompare, localComparing} from '../../../utils/comparators';
 
 @Component({
     selector: 'app-collection-list',
@@ -23,7 +23,7 @@ export class CollectionListComponent implements OnInit {
 
     private initCollections() {
         this.collectionNames = this.collectionService.getCollections().map(collection => collection.name);
-        this.collectionNames.sort(localComparing('name'));
+        this.collectionNames.sort(localCompare);
         console.log('Collections chargées', this.collectionNames);
     }
 

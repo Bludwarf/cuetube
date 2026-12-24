@@ -23,7 +23,7 @@ function localComparingAfterFunction<T, R>(fn: ComparisonFunction<T, R>): LocalC
     return (o1, o2) => localCompare(fn(o1), fn(o2));
 }
 
-function localCompare<T>(o1: T, o2: T): number {
+export function localCompare<T>(o1: T, o2: T): number {
     if (o1 === null && o2 === null) {
         return 0;
     }
