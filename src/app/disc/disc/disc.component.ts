@@ -1,4 +1,4 @@
-import {Component, computed, effect, inject, OnInit} from '@angular/core';
+import {Component, computed, effect, HostBinding, inject, OnInit} from '@angular/core';
 import {hideLoader} from '../../app.component';
 import {injectActivatedRouteData, injectActivatedRouteParam, injectQueryParam} from '../../../utils/angular-utils';
 import {JukeboxService} from '../../jukebox/jukebox.service';
@@ -9,11 +9,16 @@ import {Disc} from '../disc';
 import {Title} from '@angular/platform-browser';
 import {injectDisc} from '../disc.resolver';
 import {toSignal} from '@angular/core/rxjs-interop';
+import {ItemsContainerComponent} from '../../item/items-container/items-container.component';
+import {CoverComponent} from '../../cover/cover.component';
+import {TrackInDiscItem} from './track-in-disc-item';
 
 @Component({
     selector: 'app-disc',
     imports: [
-        RouterLink
+        RouterLink,
+        ItemsContainerComponent,
+        CoverComponent
     ],
     templateUrl: './disc.component.html',
     styleUrl: './disc.component.css',
@@ -30,6 +35,7 @@ export class DiscComponent implements OnInit {
     protected readonly discId = injectActivatedRouteParam('id');
     protected readonly cover = computed(() => Disc.getImage(this.disc(), 'cover', 'cover'));
     protected readonly backRouterLink = injectActivatedRouteData<string>('backRouterLink');
+    protected readonly items = computed<TrackInDiscItem[]>(() => this.disc().tracks.map(track => new TrackInDiscItem(track)));
 
     private readonly autoplay = injectQueryParam('autoplay', Boolean);
     private readonly jukeboxService = inject(JukeboxService);
@@ -38,6 +44,11 @@ export class DiscComponent implements OnInit {
     protected currentTrack = toSignal(this.jukeboxService.currentTrack);
 
     protected readonly stopPropagation = stopPropagation;
+
+    @HostBinding('class.active')
+    get active(): boolean {
+        return this.disc() === this.currentTrack()?.disc;
+    }
 
     ngOnInit() {
         if (this.autoplay()) {
@@ -52,7 +63,7 @@ export class DiscComponent implements OnInit {
     }
 
     protected play(target: Disc | Track) {
-        this.jukeboxService.play(target);
+        this.jukeboxService.play(target, this.disc());
     }
 
     protected openCover() {

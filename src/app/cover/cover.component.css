@@ -1,0 +1,12 @@
+:host {
+    display: block;
+    margin: 3% 10%;
+
+    img {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        object-fit: cover;
+        border-radius: 10%;
+        box-shadow: 0 1em 3em #00000080;
+    }
+}

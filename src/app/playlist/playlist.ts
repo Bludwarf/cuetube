@@ -2,13 +2,16 @@ import {HasTracks, Track} from '../track/track';
 import {Emotion} from '../track/emotion';
 import {findAndRemove} from '../../utils/utils';
 import {hashTrack, parseTrackHash, TrackHash} from '../test/elo/types';
+import {Item} from '../item/item';
+import {JukeboxService} from '../jukebox/jukebox.service';
+import {Disc} from '../disc/disc';
 
 export class Playlist implements HasTracks {
     emotion: Emotion;
 
     constructor(
         public name: string,
-        public items: Item[] = [],
+        public items: PlaylistItem[] = [],
     ) {
     }
 
@@ -17,7 +20,7 @@ export class Playlist implements HasTracks {
     }
 
     add(track: Track) {
-        this.items.push(new ItemWithTrack(track));
+        this.items.push(new PlaylistItemWithTrack(track));
     }
 
     remove(track: Track) {
@@ -25,11 +28,11 @@ export class Playlist implements HasTracks {
     }
 
     get tracks(): Track[] {
-        return this.items.filter(isItemWithTrack).map(item => item.track);
+        return this.items.filter(isPlaylistItemWithTrack).map(item => item.track);
     }
 }
 
-export abstract class Item {
+export abstract class PlaylistItem implements Item {
     protected constructor(
         public readonly addedDate = new Date(),
     ) {
@@ -39,12 +42,18 @@ export abstract class Item {
 
     abstract references(track: Track): boolean;
 
-    abstract get trackTitle(): string;
+    abstract get icon(): URL | undefined;
 
-    abstract get discTitle(): string;
+    abstract get title(): string;
+
+    abstract get subTitle(): string;
+
+    abstract get disabled(): boolean;
+
+    abstract isActive(jukeboxService: JukeboxService): boolean;
 }
 
-export class ItemWithTrack extends Item {
+export class PlaylistItemWithTrack extends PlaylistItem {
     public readonly trackHash: TrackHash;
 
     constructor(
@@ -59,20 +68,33 @@ export class ItemWithTrack extends Item {
         return this.track.equals(track);
     }
 
-    get trackTitle() {
+    get icon(): URL | undefined {
+        return Disc.getImage(this.track.disc, 'icon');
+    }
+
+    get title() {
         return this.track.title;
     }
 
-    get discTitle() {
+    get subTitle() {
         return this.track.disc.title;
+    }
+
+    get disabled() {
+        return false;
+    }
+
+    isActive(jukeboxService: JukeboxService): boolean {
+        const currentTrack = jukeboxService.currentTrack.getValue();
+        return currentTrack?.equals(this.track);
     }
 }
 
-export function isItemWithTrack(item: Item): item is ItemWithTrack {
-    return item instanceof ItemWithTrack;
+export function isPlaylistItemWithTrack(item: Item): item is PlaylistItemWithTrack {
+    return item instanceof PlaylistItemWithTrack;
 }
 
-export class ItemWithoutTrack extends Item {
+export class PlaylistItemWithoutTrack extends PlaylistItem {
     public readonly discId: string;
     public readonly trackNumber: number;
 
@@ -90,15 +112,27 @@ export class ItemWithoutTrack extends Item {
         return this.trackHash === hashTrack(track);
     }
 
-    get trackTitle(): string {
+    get icon(): undefined {
+        return undefined;
+    }
+
+    get title(): string {
         return `Piste ${this.trackNumber}`;
     }
 
-    get discTitle(): string {
+    get subTitle(): string {
         return this.discId;
+    }
+
+    get disabled() {
+        return true;
+    }
+
+    isActive(_jukeboxService: JukeboxService): boolean {
+        return false;
     }
 }
 
-export function isItemWithoutTrack(item: Item): item is ItemWithoutTrack {
-    return item instanceof ItemWithoutTrack;
+export function isPlaylistItemWithoutTrack(item: Item): item is PlaylistItemWithoutTrack {
+    return item instanceof PlaylistItemWithoutTrack;
 }

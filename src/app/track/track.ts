@@ -8,6 +8,8 @@ import {
 import {YouTubeTrack, YouTubeTrackDto, youTubeTrackFromDto, youtubeTrackToDto} from '../../google/youtube/track';
 import {Emotions} from './emotion';
 import {YouTubeVideo} from '../../google/youtube/video';
+import {Item} from '../item/item';
+import {JukeboxService} from '../jukebox/jukebox.service';
 
 export class Track {
 
@@ -72,4 +74,25 @@ export function trackFromDto(disc: Disc, number: number, dto: TrackDto, getOrCre
 
 export interface HasTracks {
     tracks: Track[];
+}
+
+export abstract class TrackItem implements Item {
+    protected constructor(
+        readonly track: Track,
+    ) {
+    }
+
+    get title(): string {
+        return this.track.title;
+    }
+
+    get subTitle(): string {
+        return this.track.disc.performer;
+    }
+
+    isActive(jukeboxService: JukeboxService): boolean {
+        const currentTrack = jukeboxService.currentTrack.getValue();
+        return currentTrack?.equals(this.track);
+    }
+
 }

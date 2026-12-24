@@ -1,10 +1,9 @@
 import {Mapper} from '../persistence/mapper';
-import {isItemWithoutTrack, isItemWithTrack, Item, ItemWithoutTrack, ItemWithTrack, Playlist} from './playlist';
 import {inject, Injectable} from '@angular/core';
 import {DiscService} from '../disc/disc.service';
 import {Emotions, findEmotion} from '../track/emotion';
-import {hashTrack, parseTrackHash, TrackHash} from '../test/elo/types';
-import {NotImplementedError} from '../../utils/utils';
+import {parseTrackHash, TrackHash} from '../test/elo/types';
+import {Playlist, PlaylistItem, PlaylistItemWithoutTrack, PlaylistItemWithTrack} from './playlist';
 
 @Injectable({providedIn: 'root'})
 export class PlaylistMapper extends Mapper<Playlist, PlaylistDto> {
@@ -37,21 +36,21 @@ export interface PlaylistDto {
     emotion?: keyof Emotions;
 }
 
-class ItemMapper extends Mapper<Item, ItemDto> {
+class ItemMapper extends Mapper<PlaylistItem, ItemDto> {
     private readonly discService = inject(DiscService);
 
-    fromDto(dto: ItemDto): Item {
+    fromDto(dto: ItemDto): PlaylistItem {
         const {discId, trackNumber} = parseTrackHash(dto.track);
         const disc = this.discService.getDisc(discId, false, false);
         const added = new Date(dto.added);
         if (disc) {
-            return new ItemWithTrack(disc.getTrackByNumber(trackNumber), added);
+            return new PlaylistItemWithTrack(disc.getTrackByNumber(trackNumber), added);
         } else {
-            return new ItemWithoutTrack(dto.track, added);
+            return new PlaylistItemWithoutTrack(dto.track, added);
         }
     }
 
-    toDto(item: Item): ItemDto {
+    toDto(item: PlaylistItem): ItemDto {
         return {
             track: item.trackHash,
             added: item.addedDate.toISOString(),

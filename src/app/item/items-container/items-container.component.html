@@ -1,0 +1,27 @@
+@for (item of items(); track $index) {
+    @if (!item.disabled || showDisabledItems()) {
+        <div class="item" [class.disabled]="item.disabled" [class.active]="isActive(item)" (click)="click.emit(item)">
+            @if ('icon' in item) {
+                <div>
+                    <img class="icon" [src]="item.icon" [alt]=""/>
+                </div>
+            }
+            <div class="flex">
+                <div class="track-title">
+                    @if ('number' in item) {
+                        {{ item.number }}.
+                    }
+                    {{ item.title }}
+                </div>
+                @if (hasMultipleSubTitles()) {
+                    <div class="disc-title">{{ item.subTitle }}</div>
+                }
+            </div>
+            <div>
+                @if (!item.disabled) {
+                    <button class="btn btn-default">⋮</button>
+                }
+            </div>
+        </div>
+    }
+}

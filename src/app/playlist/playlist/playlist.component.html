@@ -4,15 +4,11 @@
 <!--<input type="text" placeholder="🔍 Rechercher dans la playlist"/><br>-->
 
 <!--TODO [4 premières pochettes, de g à d et de h en b]<br>-->
-<div class="cover">
-    @let firstItem = playlist.items?.[0];
-    @if (firstItem && isItemWithTrack(firstItem)) {
-        @let cover = getCover(firstItem.track);
-        <!-- TODO composant à créer -->
-        <img class="icon" [src]="cover"
-             [alt]="firstItem.track.disc.id.substring(0, 10)"/>
-    }
-</div>
+@let firstItem = playlist.items?.filter(isItemWithTrack)?.[0];
+@if (firstItem) {
+    @let cover = getCover(firstItem.track);
+    <app-cover [src]="cover"></app-cover>
+}
 
 <h1>
     @if (playlist.emotion) {
@@ -34,33 +30,6 @@
 <!-- TODO Cartouches : Une seule ligne défilable -->
 <!--(+ Ajouter) (⇶ Modifier) (✏️✏ Nom et informations) (⇳ Trier) (📋 Sélectionner)<br>-->
 
-<div class="items-container">
-    @for (item of playlist.items; track item.trackHash) {
-        @let track = isItemWithTrack(item) ? item.track : undefined;
-        @if (track || showItemsWithoutTrack) {
-            @let currentTrack = this.currentTrack();
-            <div class="item" [class.without-track]="!track" (click)="track && play(track)"
-             [class.active]="currentTrack && track && track.equals(currentTrack)">
-            <div>
-                <!-- TODO composant à créer -->
-                <img class="icon" [src]="track ? getIcon(track) : undefined"
-                         [alt]=""/>
-                </div>
-                <div class="flex">
-                    <div class="track-title">
-                        {{ item.trackTitle }}
-                    </div>
-                    <div class="disc-title">
-                        {{ item.discTitle }}
-                </div>
-            </div>
-            <div>
-                @if (track) {
-                    <button class="btn btn-default">⋮</button>
-                }
-
-                </div>
-            </div>
-        }
-    }
-</div>
+<!-- TODO Utiliser app-items-container -->
+<app-items-container [items]="playlist.items" [showDisabledItems]="showItemsWithoutTrack"
+                     (click)="play($event)"></app-items-container>
