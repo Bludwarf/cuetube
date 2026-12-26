@@ -90,6 +90,10 @@ export abstract class TrackItem implements Item {
         return this.track.disc.performer;
     }
 
+    get disabled(): boolean {
+        return !this.track.playable;
+    }
+
     isActive(jukeboxService: JukeboxService): boolean {
         const currentTrack = jukeboxService.currentTrack.getValue();
         return currentTrack?.equals(this.track);

@@ -81,7 +81,7 @@ export class PlaylistItemWithTrack extends PlaylistItem {
     }
 
     get disabled() {
-        return false;
+        return !this.track.playable;
     }
 
     isActive(jukeboxService: JukeboxService): boolean {
