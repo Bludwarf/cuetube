@@ -4,7 +4,7 @@ import {CollectionsMenuComponent} from './collections-menu/collections-menu.comp
 import {EloMatchComponent} from './elo-match/elo-match.component';
 import {AB_TRACKS, abTracksResolver} from './resolvers';
 import {TrackEloStatsComponent} from './track-elo-stats/track-elo-stats.component';
-import {TRACK, trackResolver} from '../track/track.resolver';
+import {QUERY_TRACK, queryTrackResolver} from '../track/track.resolver';
 import {GlyphiconsComponent} from './glyphicons/glyphicons.component';
 import {LocalStorageComponent} from './local-storage/local-storage.component';
 
@@ -29,7 +29,7 @@ export const ROUTES: Routes = [
         path: 'track-elo-stats',
         component: TrackEloStatsComponent,
         resolve: {
-            [TRACK]: trackResolver,
+            [QUERY_TRACK]: queryTrackResolver,
         },
         runGuardsAndResolvers: 'paramsOrQueryParamsChange',
     },

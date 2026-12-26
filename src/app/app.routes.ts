@@ -14,6 +14,8 @@ import {IndexComponent} from './index/index.component';
 import {allPlaylistsResolver, playlistResolver} from './playlist/playlist.resolver';
 import {PlaylistComponent} from './playlist/playlist/playlist.component';
 import {PlaylistListComponent} from './playlist/playlist-list/playlist-list.component';
+import {TrackPageComponent} from './track/track-page/track-page.component';
+import {TRACK, trackResolver} from './track/track.resolver';
 
 export const ROUTES: Routes = [
     {
@@ -80,6 +82,18 @@ export const ROUTES: Routes = [
                                             {
                                                 path: '',
                                                 component: DiscComponent
+                                            },
+                                            {
+                                                path: 'tracks',
+                                                children: [
+                                                    {
+                                                        path: ':number',
+                                                        resolve: {
+                                                            [TRACK]: trackResolver,
+                                                        },
+                                                        component: TrackPageComponent,
+                                                    }
+                                                ]
                                             },
                                             {
                                                 path: 'edit',

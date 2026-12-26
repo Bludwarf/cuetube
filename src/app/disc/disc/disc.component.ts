@@ -1,6 +1,6 @@
 import {Component, computed, effect, HostBinding, inject, OnInit, resource} from '@angular/core';
 import {hideLoader} from '../../app.component';
-import {injectActivatedRouteData, injectActivatedRouteParam, injectQueryParam} from '../../../utils/angular-utils';
+import {injectActivatedRouteData, injectActivatedRouteParam, injectQueryParam, Router} from '../../../utils/angular-utils';
 import {JukeboxService} from '../../jukebox/jukebox.service';
 import {RouterLink} from '@angular/router';
 import {openInNewTab, stopPropagation} from '../../../utils/utils';
@@ -47,6 +47,7 @@ export class DiscComponent implements OnInit {
     private readonly autoplay = injectQueryParam('autoplay', Boolean);
     private readonly jukeboxService = inject(JukeboxService);
     private readonly playlistService = inject(PlaylistService);
+    private readonly router = new Router();
     private readonly title = inject(Title);
     private readonly likedPlaylist = resource({
         loader: () => this.playlistService.getLikedPlaylist(),
@@ -79,5 +80,9 @@ export class DiscComponent implements OnInit {
 
     protected openCover() {
         openInNewTab(this.cover());
+    }
+
+    protected async openTrack(track: Track) {
+        await this.router.navigate(['.', 'tracks', track.number]);
     }
 }

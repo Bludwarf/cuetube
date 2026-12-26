@@ -1,5 +1,5 @@
 import {Component, effect, inject, OnInit} from '@angular/core';
-import {injectTrack} from '../../track/track.resolver';
+import {injectQueryTrack} from '../../track/track.resolver';
 import {hideLoader, showLoader} from '../../app.component';
 import {EloAxisId, EloScore, EloStore, hashTrack, TrackHash} from '../elo/types';
 import {calculateStandardDeviation} from '../../../utils/math-utils';
@@ -21,7 +21,7 @@ import Track = CueDisc.Track;
     styleUrl: './track-elo-stats.component.css',
 })
 export class TrackEloStatsComponent implements OnInit {
-    readonly track = injectTrack();
+    readonly track = injectQueryTrack();
     allScores: Map<EloAxisId, ResolvedEloScore[]>;
     trackScores: EloScore[];
     nearScores: Map<EloAxisId, ResolvedEloScore[]>;

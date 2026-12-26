@@ -17,4 +17,5 @@
     <button class="btn btn-default" [routerLink]="backRouterLink()">❌</button>
 </div>
 
-<app-items-container [items]="items()" (click)="play($event.track)"></app-items-container>
+<app-items-container [items]="items()" (click)="play($event.track)"
+                     (click3Dots)="openTrack($event.track)"></app-items-container>
