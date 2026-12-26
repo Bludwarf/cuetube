@@ -79,7 +79,11 @@ export class PersistenceService {
         return this.getCurrentPersistence().connectedToGoogleDrive;
     }
 
-    disconnectFromGoogleDrive() {
+    async disconnectFromGoogleDrive() {
+        const currentPersistence = this.getCurrentPersistence();
+        await this.localStoragePersistence.postCollections(await currentPersistence.getCollections());
+        await this.localStoragePersistence.postPlaylists(await currentPersistence.getPlaylists());
+
         this.persistenceName = undefined;
         window.location.reload();
     }

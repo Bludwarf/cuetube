@@ -38,8 +38,8 @@ export class GoogleDriveButtonComponent {
         await this.persistenceService.connectToGoogleDrive();
     }
 
-    disconnectFromGoogleDrive() {
-        this.persistenceService.disconnectFromGoogleDrive();
+    async disconnectFromGoogleDrive() {
+        await this.persistenceService.disconnectFromGoogleDrive();
     }
 
 }
