@@ -1,0 +1,32 @@
+@let item = this.item();
+@if ('icon' in item) {
+    <div>
+        <img class="icon" [src]="item.icon" [alt]=""/>
+    </div>
+}
+@if ('glyphiconCode' in item) {
+    <div style="line-height: 1em;">
+        <span style="font-size: 24px; margin-right: 0.2em;" class="glyphicon glyphicon-{{item.glyphiconCode}}"></span>
+    </div>
+}
+<div class="flex">
+    <div class="track-title">
+        @if ('number' in item) {
+            {{ item.number }}.
+        }
+        {{ item.title }}
+    </div>
+    @if (showSubTitle()) {
+        <div class="disc-title">{{ item.subTitle }}</div>
+    }
+</div>
+<div>
+    @if (item.liked) {
+        ♥️
+    }
+</div>
+<div>
+    @if (show3Dots() && !item.disabled) {
+        <button class="btn btn-default" (click)="stopPropagation($event); click3Dots.emit();">⋮</button>
+    }
+</div>
