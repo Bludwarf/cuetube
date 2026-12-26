@@ -5,6 +5,7 @@ import {Playlist} from './playlist';
 import {PersistedCache} from '../persistence/persisted-cache';
 import {PlaylistMapper} from './playlist-mapper';
 import {NotifyService} from '../notify.service';
+import {Track} from '../track/track';
 
 @Injectable({providedIn: 'root'})
 export class PlaylistService implements PersistedService {
@@ -101,5 +102,13 @@ export class PlaylistService implements PersistedService {
     async deletePlaylist(playlistName: string): Promise<void> {
         this.removePlaylist(playlistName);
         await this.save();
+    }
+
+    toggle(track: Track, playlist: Playlist) {
+        if (playlist.includes(track)) {
+            playlist.remove(track);
+        } else {
+            playlist.add(track);
+        }
     }
 }

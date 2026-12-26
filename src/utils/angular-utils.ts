@@ -39,6 +39,10 @@ export function injectActivatedRouteData<T>(key: string): Signal<T> {
     return computed(() => data()[key]);
 }
 
+export function injectActivatedRouteSnapshotData<T>(key: string, route: ActivatedRouteSnapshot): T {
+    return route.data[key];
+}
+
 export function uniqueValidator(): ValidatorFn {
     return (array: AbstractControl): ValidationErrors | null => {
         const values = (array as FormArray).controls.map(c => c.value);

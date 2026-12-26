@@ -2,7 +2,7 @@ import {ActivatedRouteSnapshot, ResolveFn} from '@angular/router';
 import {Disc} from './disc';
 import {inject, Signal} from '@angular/core';
 import {DiscService} from './disc.service';
-import {getRouteOrQueryParam, injectActivatedRouteData} from '../../utils/angular-utils';
+import {getRouteOrQueryParam, injectActivatedRouteData, injectActivatedRouteSnapshotData} from '../../utils/angular-utils';
 
 export const DISC = 'disc';
 export const discResolver: ResolveFn<Disc> = async (
@@ -16,4 +16,8 @@ export const discResolver: ResolveFn<Disc> = async (
 // Alternative sans injection de provider à injectCollection()
 export function injectDisc(): Signal<Disc> {
     return injectActivatedRouteData(DISC);
+}
+
+export function injectDiscFromSnapshot(route: ActivatedRouteSnapshot): Disc {
+    return injectActivatedRouteSnapshotData(DISC, route);
 }
