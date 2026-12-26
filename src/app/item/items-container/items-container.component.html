@@ -18,6 +18,11 @@
                 }
             </div>
             <div>
+                @if (item.liked) {
+                    ♥️
+                }
+            </div>
+            <div>
                 @if (!item.disabled) {
                     <button class="btn btn-default">⋮</button>
                 }

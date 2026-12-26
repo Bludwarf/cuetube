@@ -32,6 +32,10 @@ export class PlaylistService implements PersistedService {
         return playlists.find(playlist => playlist.name === playlistName); // TODO cache
     }
 
+    async getLikedPlaylist() {
+        return await this.getPlaylist('Titres likés');
+    }
+
     setPlaylists(playlists: Playlist[]) {
         this.playlists = playlists;
     }

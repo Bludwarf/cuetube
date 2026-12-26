@@ -8,5 +8,8 @@ export interface Item {
     subTitle: string;
     disabled?: boolean;
 
+    // ♥️
+    liked?: boolean;
+
     isActive(jukeboxService: JukeboxService): boolean;
 }
