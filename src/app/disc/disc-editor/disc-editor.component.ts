@@ -198,6 +198,21 @@ export class DiscEditorComponent implements OnInit {
         this.formGroup.controls.tracks.clear();
     }
 
+    private getOrAddTrackIfNotExists(number: number, addTrack: () => FormGroup<TrackControls>): FormGroup<TrackControls> {
+        const existingTrack = this.formGroup.controls.tracks.at(number - 1);
+        if (existingTrack) {
+            return existingTrack;
+        } else {
+            const indexToAdd = number - 1;
+            for (let index = this.formGroup.controls.tracks.length; index < indexToAdd; index++) {
+                this.addTrack();
+            }
+            const track = addTrack();
+            this.addTrack(track);
+            return track;
+        }
+    }
+
     protected addTrack(trackControl = this.newTrackControl()) {
         this.formGroup.controls.tracks.push(trackControl);
     }
@@ -438,7 +453,7 @@ export class DiscEditorComponent implements OnInit {
         openInNewTab(`https://music.youtube.com/search?${params}`);
     }
 
-    protected async importTrackMappingsFromYouTubePlaylist() {
+    protected async importFromYouTubePlaylist() {
         const url = prompt(`URL YouTube (Music)`);
         if (!url) {
             return;
@@ -450,6 +465,12 @@ export class DiscEditorComponent implements OnInit {
         }
 
         for (const track of disc.tracks) {
+            const formTrack = this.getOrAddTrackIfNotExists(track.number, () => this.newTrackControlFrom(track.title));
+
+            if (!formTrack.controls.title.value) {
+                formTrack.controls.title.setValue(track.title);
+            }
+
             const ytTrack = track.yt;
             if (!ytTrack) {
                 console.warn(`Aucun mapping YouTube pour cette piste`, track);
