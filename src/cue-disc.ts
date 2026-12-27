@@ -321,13 +321,25 @@ export class CueDisc {
         return this.load();
     }
 
+    /** Ne rétablir les pistes que lors d'une sélection, pas au chargement des préférences. */
+    setEnabledFromSelection(enabled: boolean): void {
+        if (enabled) {
+            const tracks = this.tracks;
+            if (tracks.every(track => track.enabledByUser === false)) {
+                tracks.forEach(track => track.enabledByUser = true);
+            }
+        }
+        this.enabledByUser = enabled;
+    }
+
     clickThumb(e) {
 
         // Ctrl + Click => activer/désactiver disque
         if (e.ctrlKey) {
-            return this.enabledByUser = !this.enabledByUser;
+            this.setEnabledFromSelection(!this.enabledByUser);
+            return this.enabledByUser;
         } else if (e.altKey) {
-            this.enabledByUser = !this.enabledByUser;
+            this.setEnabledFromSelection(!this.enabledByUser);
             // Cochage => on décoche tous les autres
             // et vice-versa
             for (let i = 0; i < this.player.discs.length; ++i) {
@@ -335,7 +347,7 @@ export class CueDisc {
                 if (!discI || discI === this) {
                     continue;
                 }
-                discI.enabledByUser = !this.enabledByUser;
+                discI.setEnabledFromSelection(!this.enabledByUser);
             }
         } else {
             return this.openTracklist(e, this);
@@ -350,10 +362,12 @@ export class CueDisc {
             if (!discI) {
                 return;
             }
-            discI.enabledByUser = discI === this;
+            discI.setEnabledFromSelection(discI === this);
         });
 
-        this.load();
+        if (this.playable) {
+            this.load();
+        }
     }
 
     afterClickThumbCheckbox(e) {
@@ -368,7 +382,7 @@ export class CueDisc {
                 if (!discI || discI === this) {
                     continue;
                 }
-                discI.enabledByUser = !input.checked;
+                discI.setEnabledFromSelection(!input.checked);
             }
         }
 
@@ -380,11 +394,11 @@ export class CueDisc {
             const startIndex = Math.min(lastIndex, thisIndex);
             const endIndex = Math.max(lastIndex, thisIndex);
             const updatedDiscs = this.player.discs.slice(startIndex, endIndex + 1);
-            updatedDiscs.forEach(function (discI) {
+            updatedDiscs.forEach(discI => {
                 if (!discI || discI === this) {
                     return;
                 }
-                discI.enabledByUser = input.checked;
+                discI.setEnabledFromSelection(input.checked);
             });
         }
 

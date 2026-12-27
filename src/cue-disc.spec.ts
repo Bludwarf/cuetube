@@ -221,6 +221,73 @@ describe('CueDisc.File', function () {
 
 });
 
+describe('CueDisc selection', function () {
+
+    it('restores all tracks when checking a disc with no tracks selected', () => {
+        const disc = new CueDisc();
+        const first = disc.newFile().newTrack();
+        const second = disc.newFile().newTrack();
+        first.enabledByUser = false;
+        second.enabledByUser = false;
+
+        disc.setEnabledFromSelection(false);
+        expect(disc.disabledTracks.length).toBe(2);
+        disc.setEnabledFromSelection(true);
+
+        expect(disc.disabledTracks.length).toBe(0);
+        expect(disc.playable).toBe(true);
+    });
+
+    it('restores tracks before double-clicking loads an already checked disc', () => {
+        const disc = new CueDisc();
+        disc.newFile().newTrack().enabledByUser = false;
+        Object.assign(disc, {player: {discs: [disc]}});
+        const load = spyOn(disc, 'load').and.callFake(() => {
+            expect(disc.playable).toBe(true);
+        });
+
+        expect(disc.enabledByUser).toBe(true);
+        expect(disc.playable).toBe(false);
+        disc.doubleClickThumb({});
+
+        expect(load).toHaveBeenCalled();
+    });
+
+    it('preserves a partial selection when re-enabling a disc', () => {
+        const disc = new CueDisc();
+        const file = disc.newFile();
+        const first = file.newTrack();
+        const second = file.newTrack();
+        first.enabledByUser = false;
+
+        disc.setEnabledFromSelection(false);
+        disc.setEnabledFromSelection(true);
+
+        expect(first.enabledByUser).toBe(false);
+        expect(second.enabledByUser).toBe(true);
+    });
+
+    it('does not override unavailable files when re-enabling with Ctrl+click', () => {
+        const disc = new CueDisc();
+        const file = disc.newFile();
+        const track = file.newTrack();
+        file.disabledByYouTube = true;
+        track.enabledByUser = false;
+
+        disc.clickThumb({ctrlKey: true});
+        disc.clickThumb({ctrlKey: true});
+
+        expect(track.enabledByUser).toBe(true);
+        expect(track.enabled).toBe(false);
+        expect(disc.playable).toBe(false);
+
+        Object.assign(disc, {player: {discs: [disc]}});
+        const load = spyOn(disc, 'load');
+        disc.doubleClickThumb({});
+        expect(load).not.toHaveBeenCalled();
+    });
+});
+
 describe('CueDisc mono vidéo', function () {
 
     it('has properties of cuesheet.CueSheet', function () {
