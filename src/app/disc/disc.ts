@@ -80,6 +80,10 @@ export class Disc {
         }
     }
 
+    get iconOrCover(): URL | undefined {
+        return Disc.getImage(this, 'icon', 'cover');
+    }
+
     /** true si toutes les pistes sont mappées à une source externe (Internet Archive, YouTube, ...) */
     get playable(): boolean {
         return this.tracks.every(track => track.playable);
