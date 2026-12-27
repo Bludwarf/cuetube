@@ -3,6 +3,6 @@
  */
 export interface PersistedService {
     load(): Promise<void>;
-
+    reload(): void;
     save(): Promise<void>;
 }

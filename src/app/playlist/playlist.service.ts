@@ -13,6 +13,7 @@ export class PlaylistService implements PersistedService {
         persistence => persistence.getPlaylists(),
         (persistence, dtoArray) => persistence.postPlaylists(dtoArray),
         inject(PlaylistMapper),
+        playlist => playlist.clone(),
     );
     private readonly notifyService = inject(NotifyService);
 
@@ -21,6 +22,10 @@ export class PlaylistService implements PersistedService {
     // Lancé uniquement au démarrage de l'appli
     async load(): Promise<void> {
         await this.persistedCache.load();
+    }
+
+    reload() {
+        this.persistedCache.reload();
     }
 
     async getPlaylists() {

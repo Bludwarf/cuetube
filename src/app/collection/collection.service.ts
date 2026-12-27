@@ -21,6 +21,12 @@ export class CollectionService implements PersistedService {
         });
     }
 
+    reload() {
+        for (let i = 0; i < this.collections.length; i++) {
+            this.collections[i] = this.collections[i].clone();
+        }
+    }
+
     getCollections() {
         return this.collections;
     }

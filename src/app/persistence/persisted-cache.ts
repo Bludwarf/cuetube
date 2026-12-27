@@ -14,6 +14,7 @@ export class PersistedCache<T, D> implements PersistedService {
         private persistenceGet: (persistence: Persistence) => Promise<D[]>,
         private persistencePost: (persistence: Persistence, dtos: D[]) => Promise<any>,
         private mapper: Mapper<T, D>,
+        private reloadItem: (item: T) => T
     ) {
     }
 
@@ -35,6 +36,15 @@ export class PersistedCache<T, D> implements PersistedService {
         const dtoArray = this.mapper.toDtoArray(this.cache);
         const persistence = this.persistenceService.getCurrentPersistence();
         await this.persistencePost(persistence, dtoArray);
+        this.reload();
     }
 
+    /**
+     * Permet de rafraichir une Ressource Angular avec un simple reload, sans devoir marquer une détection de changement explicite.
+     */
+    reload() {
+        for (let i = 0; i < this.cache.length; i++) {
+            this.cache[i] = this.reloadItem(this.cache[i]);
+        }
+    }
 }

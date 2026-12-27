@@ -110,6 +110,19 @@ export class Disc {
     equals(other: Disc): boolean {
         return this.id === other.id;
     }
+
+    clone() {
+        const clone = new Disc(this.id, this.title);
+        clone.aliases = this.aliases;
+        clone.tracks.push(...this.tracks);
+        clone.performer = this.performer;
+        clone.date = this.date;
+        clone.icon = this.icon;
+        clone.cover = this.cover;
+        clone.originalCover = this.originalCover;
+        clone.releaseId = this.releaseId;
+        return clone;
+    }
 }
 
 export interface DiscDto {
