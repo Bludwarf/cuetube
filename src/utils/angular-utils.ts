@@ -95,6 +95,9 @@ export class Router {
     private readonly angularRouter = inject(AngularRouter);
     private readonly activatedRoute = inject(ActivatedRoute);
 
+    /**
+     * @example `navigate(['../..'])`
+     */
     async navigate(commands: readonly any[], extras?: NavigationExtras): Promise<boolean> {
         const firstCar = commands?.[0]?.toString()?.[0];
         if (firstCar !== '/') {
