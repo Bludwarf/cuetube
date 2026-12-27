@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["src/app/item/items-container/variables.css", "src/app/item/items-container/items-container.component.css"],
+  "sourcesContent": [":host {\n    --gap: 1em;\n}\n", "@import \"./variables.css\";\n\n:host {\n    display: flex;\n    flex-direction: column;\n    font-size: 16px;\n    gap: var(--gap);\n    margin-top: 2em;\n    margin-inline: calc(var(--gap) / 2);\n}\n"],
+  "mappings": "AAAA,MACI,OAAO,GACX,CCAA,MACI,QAAS,KACT,eAAgB,OAChB,UAAW,KACX,IAAK,IAAI,OACT,WAAY,IACZ,cAAe,KAAK,IAAI,OAAO,EAAE,EACrC",
+  "names": []
+}
