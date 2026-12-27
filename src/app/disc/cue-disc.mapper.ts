@@ -24,8 +24,10 @@ export function cueDiscToDisc(cue: CueDisc): Disc {
         const multiTrackVideo = file.tracks.length > 1;
         for (const track of file.tracks) {
             const newTrack = disc.newTrack(track.title);
-            newTrack.yt = multiTrackVideo
-                ? new AlbumVideoTrack(video, getTime(track))
+            // Un album d'une seule piste peut commencer au milieu de la vidéo.
+            const start = getTime(track);
+            newTrack.yt = multiTrackVideo || start > 0
+                ? new AlbumVideoTrack(video, start)
                 : new SingleVideoTrack(video);
         }
     }
@@ -60,8 +62,10 @@ export function discToCueDisc(disc: Disc): CueDisc {
         const cueTrack = file.newTrack();
         cueTrack.title = track.title ?? undefined;
         if (yt instanceof AlbumVideoTrack) {
-            const s = yt.startSeconds;
-            cueTrack.indexes[0].time = new cuesheet.Time(Math.floor(s / 60), Math.floor(s % 60), Math.floor((s % 1) * 75));
+            // Arrondir avant de séparer les secondes pour conserver les 75 images par seconde du CUE.
+            const frames = Math.round(yt.startSeconds * 75);
+            const seconds = Math.floor(frames / 75);
+            cueTrack.indexes[0].time = new cuesheet.Time(Math.floor(seconds / 60), seconds % 60, frames % 75);
         }
     }
 
@@ -69,6 +73,8 @@ export function discToCueDisc(disc: Disc): CueDisc {
 }
 
 export function getTime(track: CueDisc.Track): number {
-    const index = track.indexes[0];
-    return index.time.min * 60 + index.time.sec + index.time.frame / 75; // TODO à factoriser (3 occurences)
+    // INDEX 00 est le prégap, INDEX 02 et suivants sont des sections de la piste.
+    const index = track.indexes.find(i => Number(i.number) === 1) ?? track.indexes[0];
+    const time = index?.time;
+    return time ? time.min * 60 + time.sec + (time.frame ?? 0) / 75 : 0;
 }
