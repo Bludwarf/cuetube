@@ -21,6 +21,7 @@
 ## API
 
   - Charger une collection de disques : `/player?collection=jeux%20vidéos`
+  - Charger plusieurs collections en répétant le paramètre : `/player?collection=Soul%2C+Funk&collection=Jazz` (collections « Soul, Funk » et « Jazz »)
   - Charger un ou plusieurs disque : `/player?discs=Dg0IjOzopYU,0WGKC2J3g_Y`
 
 # DEV

@@ -106,6 +106,14 @@ class StateBuilder {
     return this;
   }
 
+  /** Replace all occurrences of a parameter, keeping each value separate. */
+  searchParamValues(name: string, values: string[]): StateBuilder {
+    const searchParams = this.state.url.searchParams;
+    searchParams.delete(name);
+    values.forEach(value => searchParams.append(name, value));
+    return this;
+  }
+
   /**
    * @param pathname relative or absolute, in this case base.href is added (example : "/page" will be interpreted as "/base/page")
    */
