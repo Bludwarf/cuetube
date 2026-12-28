@@ -1,4 +1,4 @@
-import {Component, EventEmitter, inject, NgZone, OnDestroy, OnInit, Output, ViewChild} from '@angular/core';
+import {ChangeDetectorRef, Component, EventEmitter, inject, NgZone, OnDestroy, OnInit, Output, ViewChild} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {LocalStoragePersistence} from '../../persistence/LocalStoragePersistence';
 import {CueDisc} from '../../cue-disc';
@@ -62,6 +62,7 @@ const DEFAULT_COLLECTION = '_DEFAULT_';
 @Component({
     selector: 'app-player',
     templateUrl: './player.component.html',
+    host: {'(document:visibilitychange)': 'onVisibilityChange()'},
     styleUrls: ['./player.component.css'],
     imports: [
         PlayerCollectionsComponent,
@@ -114,6 +115,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
         return this.persistenceService.localStoragePersistence;
     }
 
+    private readonly changeDetector = inject(ChangeDetectorRef);
     private readonly eloLogService = inject(EloLogService);
     private readonly persistenceService = inject(PersistenceService);
     private readonly collectionService = inject(CollectionService);
@@ -198,7 +200,6 @@ export class PlayerComponent implements OnInit, OnDestroy {
     slider: SliderComponent;
 
     private lastCheckedTime: number;
-    private nextCheckCurrentTime: number;
     /** prochain appel */
     private checkCurrentTimeTimeout: number;
     private deletedVideoTimeout: number;
@@ -801,7 +802,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
      */
     loadTrack(track: CueDisc.Track, automatic: boolean, time?: number) {
 
-        clearTimeout(this.checkCurrentTimeTimeout); // suppression de tous les timers
+        this.stopClock();
 
         const file = track.file;
         const disc = file.disc;
@@ -904,9 +905,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
         if (isNaN(time)) {
             return false;
         }
-        if (this.checkCurrentTimeTimeout) {
-            clearTimeout(this.checkCurrentTimeTimeout);
-        }
+        this.stopClock();
         // console.log("TODO : seekTo("+time+")");
         this.player.seekTo(time, true);
         this.slider.value = time;
@@ -1639,42 +1638,42 @@ export class PlayerComponent implements OnInit, OnDestroy {
             });
     }
 
-    /**
-     * Actualise l'IHM à chaque changement de seconde ou sur demande (en l'appelant)
-     */
-    checkCurrentTime() {
+    private stopClock(): void {
+        clearTimeout(this.checkCurrentTimeTimeout);
+        this.checkCurrentTimeTimeout = undefined;
+    }
 
-        if (this.checkCurrentTimeTimeout) {
-            clearTimeout(this.checkCurrentTimeTimeout);
+    protected onVisibilityChange(): void {
+        // Un minuteur d'onglet masqué peut avoir été retardé par le navigateur.
+        if (!document.hidden && this.checkCurrentTimeTimeout !== undefined) {
+            this.checkCurrentTime();
         }
-        // FIXME par moment this.player devient un élément IFRAME au lieu d'un objet
-        const time = this.player && this.player.getCurrentTime ? this.player.getCurrentTime() : undefined;
-        // console.log(`time=${time}`);
+    }
 
-        const component = this;
-
-        function scheduleNextCheckCurrentTime() {
-            // on actualise qu'au prochain changement de seconde
-            component.nextCheckCurrentTime = (1 - (component.player.getCurrentTime() % 1)) * 1000;
-            component.checkCurrentTimeTimeout =
-                window.setTimeout(component.checkCurrentTime.bind(component), component.nextCheckCurrentTime); // boucle
+    checkCurrentTime(): void {
+        this.stopClock();
+        const time = this.player?.getCurrentTime?.();
+        if (time === undefined) {
+            return;
         }
 
-        // changement de secondes ?
         if (this.lastCheckedTime === undefined || Math.floor(time) !== Math.floor(this.lastCheckedTime)) {
-            this.zone.run(() => {
-                this.slider.value = time;
-                this.fileSlider.value = time;
-                this.lastCheckedTime = time;
-                // Changement de piste ?
-                if (this.slider.value >= this.slider.max) {
-                    this.onTrackEnded();
-                }
-                scheduleNextCheckCurrentTime();
-            });
-        } else {
-            scheduleNextCheckCurrentTime();
+            // Garder la position et les fins de piste à jour, même en arrière-plan.
+            this.slider.value = time;
+            this.fileSlider.value = time;
+            this.lastCheckedTime = time;
+            if (!document.hidden) {
+                this.changeDetector.markForCheck();
+            }
+            if (time >= this.slider.max) {
+                this.zone.run(() => this.onTrackEnded());
+            }
         }
+
+        // Ne pas déclencher la détection de changements pour le minuteur lui-même.
+        this.zone.runOutsideAngular(() => {
+            this.checkCurrentTimeTimeout = window.setTimeout(() => this.checkCurrentTime(), (1 - time % 1) * 1000);
+        });
     }
 
     onTrackEnded() {
@@ -1719,6 +1718,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
     }
 
     ngOnDestroy(): void {
+        this.stopClock();
         this.locationSubscription?.unsubscribe();
     }
 
