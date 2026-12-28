@@ -328,14 +328,9 @@ export class PlayerComponent implements OnInit, OnDestroy {
         };
         // Uniquement si le statut est différent de celui actuel
         HistoryUtils.pushStateOnlyNew(state, stateBuilder => {
-            if (isDefaultCollection) {
-                stateBuilder.title('CueTube')
-                    .searchParam('collection', null);
-            } else {
-                stateBuilder.title('CueTube - ' + this.currentCollectionNames.join(' + '))
-                    .searchParam('collection', this.currentCollectionNames);
-            }
-            return stateBuilder;
+            return stateBuilder
+                .title(isDefaultCollection ? 'CueTube' : 'CueTube - ' + this.currentCollectionNames.join(' + '))
+                .searchParamValues('collection', this.currentCollectionNames);
         });
     }
 
@@ -578,7 +573,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
 
     async init(): Promise<any> {
 
-        const collectionParam = this.getCollectionParam();
+        const requestedCollectionNames = this.getCollectionParams();
 
         // Collections
         await this.loadCollectionNames();
@@ -597,8 +592,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
             return this.loadDiscs(this.discIds);
         }
 
-        if (collectionParam) {
-            const requestedCollectionNames = collectionParam.split(',');
+        if (requestedCollectionNames.length) {
             return this.loadDiscsFromCollections(requestedCollectionNames);
         }
 
@@ -704,15 +698,8 @@ export class PlayerComponent implements OnInit, OnDestroy {
 
     }
 
-    /**
-     * Par défaut on se place toujours dans une collection pour éviter de perdre toutes ses données
-     */
-    getCollectionParam(): string | null {
-        const param = getParameterByName('collection', document.location.search);
-        if (!param) {
-            return null;
-        }
-        return decodeURIComponent(param);
+    getCollectionParams(location: Location = document.location): string[] {
+        return new URLSearchParams(location.search).getAll('collection').filter(Boolean);
     }
 
     toggleRepeatMode() {
@@ -757,7 +744,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
         // Premier lancement ...
         if ((!this.discs || !this.discs.length)) {
             // ... de l'application
-            if (!this.getCollectionParam()) {
+            if (!this.getCollectionParams().length) {
                 alert('Bienvenue sur CueTube mec ! Pour lancer du gros son ajoute un album avec le bouton en haut à droite. Enjoy !');
             } else {
                 alert('Cette collection est vide pour le moment. Ajoute un disque et fais péter les watts.');
@@ -1411,8 +1398,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
     }
 
     removeDisc(disc: CueDisc) {
-        const collectionParam = this.getCollectionParam() || DEFAULT_COLLECTION;
-        const collectionNames = collectionParam.split(',');
+        const collectionNames = this.getCurrentCollectionNames();
         const promises = [];
         let removeConfirmed = true;
         collectionNames.forEach(collectionName => {
@@ -1422,15 +1408,8 @@ export class PlayerComponent implements OnInit, OnDestroy {
                 return false;
             }
 
-            promises.push(Promise.resolve(collectionParam)
-                .then(collectionParamI => {
-                    const discIdsI = this.discIdsByCollection[collectionParamI];
-                    if (discIdsI) {
-                        return discIdsI;
-                    } else {
-                        return this.getCollectionDiscIds(collectionName);
-                    }
-                })
+            const discIds = this.discIdsByCollection[collectionName] ?? this.getCollectionDiscIds(collectionName);
+            promises.push(Promise.resolve(discIds)
                 .then(discIdsI => {
                     const index = discIdsI.indexOf(disc.id);
                     if (index === -1) {
@@ -1727,12 +1706,8 @@ export class PlayerComponent implements OnInit, OnDestroy {
      * @param location
      */
     getStateFromLocation(location: Location): State {
-        const url = new URL(location.toString());
-        const state: State = {};
-        if (url.searchParams.get('collection')) {
-            state.currentCollectionNames = url.searchParams.get('collection').split(',');
-        }
-        return state;
+        const currentCollectionNames = this.getCollectionParams(location);
+        return currentCollectionNames.length ? {currentCollectionNames} : {};
     }
 
     protected async applyTrackFilter(filter: TrackFilter) {
