@@ -113,9 +113,11 @@ export class DiscEditorComponent implements OnInit {
             cover: new FormControl<string | null>(disc?.cover?.toString() ?? null),
             originalCover: new FormControl<string | null>(disc?.originalCover?.toString() ?? null),
             releaseId: new FormControl<MBID | null>(disc?.releaseId ?? null),
-            tracks: new FormArray<FormGroup<TrackControls>>((disc?.tracks ?? []).map(track => {
-                return this.newTrackControl(track);
-            })),
+            tracks: new FormArray<FormGroup<TrackControls>>(
+                disc?.tracks.length
+                    ? disc.tracks.map(track => this.newTrackControl(track))
+                    : [this.newTrackControl()],
+            ),
             iaTracks: new FormRecord<FormGroup<IATrackControls>>({}),
             ytTracks: new FormRecord<FormGroup<YTTrackControls>>({}),
         });
