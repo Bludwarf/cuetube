@@ -30,12 +30,6 @@ export class Playlist implements HasTracks {
     get tracks(): Track[] {
         return this.items.filter(isPlaylistItemWithTrack).map(item => item.track);
     }
-
-    clone() {
-        const clone = new Playlist(this.name, this.items);
-        clone.emotion = this.emotion;
-        return clone;
-    }
 }
 
 export abstract class PlaylistItem implements Item {

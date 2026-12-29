@@ -36,13 +36,6 @@ export class DiscService implements PersistedService {
         }
     }
 
-    reload() {
-        const discsIds = this.discsById.values();
-        for (const disc of discsIds) {
-            this.discsById.set(disc.id, disc.clone());
-        }
-    }
-
     getDisc(id: string, askToCreate?: boolean, throwError?: true): Disc;
     getDisc(id: string, askToCreate?: boolean, throwError?: false): Disc | undefined;
     getDisc(id: string, askToCreate = false, throwError = true): Disc | undefined {

@@ -28,28 +28,30 @@ export class TrackPageComponent implements OnInit {
         return new StandaloneTrackItem(track, likedPlaylist.includes(track));
     });
 
-    protected readonly likeItem = new ActionItem('heart', 'Ajouter aux Titres likés', () => this.like());
-    protected readonly unlikeItem = new ActionItem('heart-empty', 'Supprimer des Titres likés', () => this.unlike());
-    protected readonly albumItem = new ActionItem('cd', `Accéder à l'album`, () => this.goToAlbum());
-
-    protected get items(): ActionItem[] {
-        const items: ActionItem[] = [];
+    private readonly toggleLikeItem = computed(() => {
         const item = this.item();
         if (!item) {
-            return items;
+            return;
         }
+        const glyphiconCode = item.liked ? 'heart-empty' : 'heart';
+        const titlePrefix = item.liked ? 'Supprimer des' : 'Ajouter aux';
+        return new ActionItem(glyphiconCode, `${titlePrefix} Titres likés`, () => this.toggleLike());
+    });
+    private readonly albumItem = computed(() => {
+        const discTitle = this.track()?.disc?.title;
+        const titleSuffix = discTitle ? ` : ${discTitle}` : '';
+        return new ActionItem('cd', `Accéder à l'album${titleSuffix}`, () => this.goToAlbum());
+    });
 
-        if (item.liked) {
-            items.push(this.unlikeItem);
-        } else {
-            items.push(this.likeItem);
-        }
-        items.push(this.albumItem);
-        return items;
-    }
+    protected readonly items = computed(() =>
+        this.item()
+            ? [this.toggleLikeItem(), this.albumItem()].filter(Boolean)
+            : []
+    );
 
     private readonly likedPlaylist = resource({
         loader: () => this.playlistService.getLikedPlaylist(),
+        equal: () => false, // Toujours considérer la valeur comme nouvelle après un reload()
     });
     private readonly playlistService = inject(PlaylistService);
     private readonly router = new Router();
@@ -58,30 +60,10 @@ export class TrackPageComponent implements OnInit {
         hideLoader();
     }
 
-    async like() {
-        await this.switchLike(true);
-    }
-
-    async unlike() {
-        await this.switchLike(false);
-    }
-
-    async switchLike(liked: boolean) {
-        const likedPlaylist = await this.playlistService.getLikedPlaylist();
-        const track = this.track();
-        if (liked) {
-            if (!likedPlaylist.includes(track)) {
-                likedPlaylist.add(track);
-                await this.playlistService.save();
-                this.likedPlaylist.reload();
-            }
-        } else {
-            if (likedPlaylist.includes(track)) {
-                likedPlaylist.remove(track);
-                await this.playlistService.save();
-                this.likedPlaylist.reload();
-            }
-        }
+    async toggleLike() {
+        this.playlistService.toggle(this.track(), this.likedPlaylist.value());
+        await this.playlistService.save();
+        this.likedPlaylist.reload();
     }
 
     async goToAlbum() {

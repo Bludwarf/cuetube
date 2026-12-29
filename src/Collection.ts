@@ -52,12 +52,6 @@ export class Collection {
     replaceWith(collection: Collection) {
         this.discIds = collection.discIds;
     }
-
-    clone() {
-        const clone = new Collection(this.name);
-        clone.discIds = this.discIds;
-        return clone;
-    }
 }
 
 export default Collection;
