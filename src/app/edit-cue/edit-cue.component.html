@@ -1,5 +1,5 @@
 @if (disc) {
-    <div id="ctrl">
+    <div id="ctrl" (input)="refreshDownloadConflict()">
         <form class="form-horizontal">
             <h1>Modification de {{ disc.id }}.cue</h1>
             <div class="form-group">
@@ -26,6 +26,32 @@
                     </div>
                 </div>
             </div>
+            @if (downloadConflict) {
+                <div class="alert alert-warning" role="alert">
+                    @if (downloadConflict === 'filename') {
+                        <p>libcue risque de mal lire un nom de fichier. CueTube conserve le chemin exact.</p>
+                    } @else {
+                        <p>libcue risque de mal lire certains titres ou interprètes.
+                            La version compatible remplace les apostrophes droites (') par des apostrophes courbes (’)
+                            dans les champs contenant des guillemets doubles, et tout antislash final (\) par /.</p>
+                    }
+                    <button type="button" class="download-cuetube btn btn-secondary" (click)="downloadCue('cuetube')">
+                        Conserver le texte original (CueTube)
+                    </button>
+                    @if (downloadConflict === 'text') {
+                        <button type="button" class="download-libcue btn btn-secondary" (click)="downloadCue('libcue')">
+                            Télécharger avec les remplacements (libcue)
+                        </button>
+                    }
+                    <button type="button" class="cancel-download btn btn-light" (click)="downloadConflict = undefined">
+                        Annuler
+                    </button>
+                </div>
+            } @else {
+                <button type="button" class="download btn btn-secondary mb-3" (click)="downloadCue()">
+                    Télécharger le fichier .cue
+                </button>
+            }
             <button class="save btn btn-primary" routerLink="../discs/{{disc.id}}/edit" style="margin-bottom: 1em;">
                 Éditer le disque
             </button>
@@ -34,13 +60,15 @@
             <div class="form-group" style="margin-bottom: 1em;">
                 <label class="control-label" for="source">source :</label>
                 <input id="source" type="text" name="source" class="date form-control" [(ngModel)]="disc.src"
-                       placeholder="Année du parution du disque" style="width: 50em;"/>
-                <a [href]="disc.src" target="_blank">Voir sur YouTube</a>
+                       placeholder="Adresse de la source du disque" style="width: 50em;"/>
+                @if (disc.src) {
+                    <a [href]="disc.src" target="_blank">Ouvrir la source</a>
+                }
             </div>
             @for (file of disc.files; track file) {
                 <app-edit-cue-file [file]="file" [parent]="this" (fileRemove)="removeFile($event)"></app-edit-cue-file>
             }
-            <button mat-icon-button color="primary" (click)="newFile()" title="Ajouter un fichier">
+            <button type="button" mat-icon-button color="primary" (click)="newFile()" title="Ajouter un fichier">
                 <mat-icon aria-label="Add">library_add</mat-icon>
             </button>
             <div style="margin-bottom: 1em;">

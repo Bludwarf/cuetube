@@ -45,6 +45,7 @@ export class EditCueFileComponent implements OnInit {
     removeTrack(track: Track) {
         track.remove();
         this.parent.removedTracks.push(track);
+        this.parent.refreshDownloadConflict();
     }
 
     removeFile(file: CueDisc.File) {

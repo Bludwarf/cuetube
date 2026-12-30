@@ -1,13 +1,24 @@
 <div class="file">
-    <a href="{{file.name}}" target="_blank">
-        <img src="https://img.youtube.com/vi/{{file.videoId}}/default.jpg" title="Voir la vidéo sur YouTube"/>
-    </a>
+    @if (file.videoId) {
+        <a [href]="file.name" target="_blank">
+            <img src="https://img.youtube.com/vi/{{file.videoId}}/default.jpg" title="Voir la vidéo sur YouTube"/>
+        </a>
+    }
     <fieldset>
         <legend>
-            <span>https://www.youtube.com/watch?v=</span>
-            <input title="id de la vidéo dans YouTube (paramètre v dans l'URL)" class="form-control discId" type="text"
-                   name="fileName" [(ngModel)]="file.videoId"/>
-            <button mat-icon-button color="warn" (click)="removeFile(file)" title="Supprimer ce fichier">
+            @if (file.hasValidSource && !file.videoId) {
+                <span>Source du fichier :</span>
+                <input class="form-control file-source" aria-label="Source du fichier" [value]="file.name" readonly/>
+                @if (file.invalidVideoInput !== undefined) {
+                    <span>Vidéo invalide. Le téléchargement utilise Internet Archive.</span>
+                }
+            }
+            @if (!file.hasValidSource || file.videoId || file.invalidVideoInput !== undefined) {
+                <span>https://www.youtube.com/watch?v=</span>
+                <input title="id de la vidéo dans YouTube (paramètre v dans l'URL)" class="form-control discId" type="text"
+                       name="fileName" [ngModel]="file.invalidVideoInput ?? file.videoId" (ngModelChange)="file.videoId = $event"/>
+            }
+            <button type="button" mat-icon-button color="warn" (click)="removeFile(file)" title="Supprimer ce fichier">
                 <mat-icon aria-label="Delete">delete</mat-icon>
             </button>
         </legend>
