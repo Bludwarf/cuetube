@@ -37,7 +37,7 @@ export class Track {
 
     /** true si la piste est mappée à une source externe (Internet Archive, YouTube, ...) */
     get playable(): boolean {
-        return Boolean(this.ia || this.yt);
+        return Boolean(this.ia?.playable || this.yt?.video.playable);
     }
 
     equals(other: Track): boolean {

@@ -11,6 +11,10 @@ export class InternetArchiveTrack implements ExternalTrack {
     ) {
     }
 
+    get playable(): boolean {
+        return [this.folder, this.file].every(part => part?.trim() && part !== '.' && part !== '..');
+    }
+
     get embedUrl(): URL {
         return this.getUrl('embed');
     }

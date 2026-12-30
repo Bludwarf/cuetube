@@ -1,6 +1,7 @@
 import {Track, TrackDto, trackFromDto, trackToDto} from '../track/track';
 import {MBID} from '../musicbrainz/api';
 import {YouTubeVideo} from '../../google/youtube/video';
+import {AlbumVideoTrack} from '../../google/youtube/track';
 
 export type ImageField = keyof Disc & ('icon' | 'cover' | 'originalCover');
 
@@ -159,17 +160,92 @@ export function discFromDto(dto: DiscDto): Disc {
     if (dto.releaseId) {
         disc.releaseId = dto.releaseId;
     }
-    const videosById = new Map<string, YouTubeVideo>();
-    const getOrCreateVideoById = (videoId: string) => {
-        if (!videosById.has(videoId)) {
-            videosById.set(videoId, new YouTubeVideo(videoId));
-        }
-        return videosById.get(videoId);
-    };
+    const getOrCreateVideoById = createVideoLookup();
     dto.tracks.forEach((trackDto, index) => {
         disc.tracks.push(trackFromDto(disc, index + 1, trackDto, getOrCreateVideoById));
     });
+    linkVideoSegments(disc);
     return disc;
+}
+
+export function frameAt(seconds: number): number {
+    const frames = seconds * 75;
+    // Corriger l'imprécision flottante à la frontière d'une trame avant de tronquer.
+    return Math.floor(frames + frames * Number.EPSILON);
+}
+
+/** Relier les segments sans modifier les identifiants ni les positions de lecture sauvegardés. */
+export function linkVideoSegments(disc: Disc) {
+    const groups: Track[][] = [];
+    const bySource = new Map<YouTubeVideo, Track[]>();
+    for (let i = 0; i < disc.tracks.length;) {
+        const first = disc.tracks[i].yt;
+        if (!(first instanceof AlbumVideoTrack) || !first.video.id) {
+            ++i;
+            continue;
+        }
+        // Un retour en arrière termine la séquence. Des départs simultanés
+        // restent ambigus : garder les groupes historiques pour A(0), alias(0), A(80).
+        const run: Track[] = [];
+        let increasing = true;
+        let previous = -1;
+        while (i < disc.tracks.length) {
+            const yt = disc.tracks[i].yt;
+            if (!(yt instanceof AlbumVideoTrack) || yt.video.id !== first.video.id) {
+                break;
+            }
+            const frame = frameAt(yt.startSeconds);
+            if (run.length && frame < previous) {
+                break;
+            }
+            increasing &&= frame > previous;
+            previous = frame;
+            run.push(disc.tracks[i++]);
+        }
+        if (increasing && run.some(track => track.yt.video !== first.video)) {
+            // Ne pas rattacher un segment ultérieur à une lecture précédant ce redémarrage.
+            for (const track of run) {
+                bySource.delete(track.yt.video);
+            }
+            groups.push(run);
+            continue;
+        }
+        for (const track of run) {
+            const yt = track.yt as AlbumVideoTrack;
+            let group = bySource.get(yt.video);
+            if (!group || frameAt(yt.startSeconds) <= frameAt((group.at(-1).yt as AlbumVideoTrack).startSeconds)) {
+                group = [];
+                groups.push(group);
+                bySource.set(yt.video, group);
+            }
+            group.push(track);
+        }
+    }
+
+    for (const group of groups) {
+        const original = group[0].yt.video;
+        if (original.tracks.length === group.length && group.every((t, i) => t.yt === original.tracks[i])) {
+            continue;
+        }
+        const video = new YouTubeVideo(original.id);
+        for (const track of group) {
+            const segment = track.yt as AlbumVideoTrack;
+            track.yt = new AlbumVideoTrack(video, segment.startSeconds);
+            track.yt.legacyBareId = segment.legacyBareId;
+        }
+    }
+}
+
+/** Partager les segments d'une même vidéo au sein d'un disque et de son groupe historique. */
+export function createVideoLookup() {
+    const videos = new Map<string, YouTubeVideo>();
+    return (input: string) => {
+        const key = YouTubeVideo.sourceKey(input);
+        if (!videos.has(key)) {
+            videos.set(key, new YouTubeVideo(input));
+        }
+        return videos.get(key);
+    };
 }
 
 /** Retire les attributs null/undefined d'un objet pour ne pas les écrire dans le JSON */

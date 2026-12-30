@@ -47,7 +47,11 @@ export class LocalStoragePrefsService {
     saveDiscs(discs: CueDisc[]): void {
         // Sauvegarde pour chaque disque
         discs.forEach(disc => {
-            const discPrefs: SavedDiscPrefs = {};
+            // Le lecteur historique ne voit aucune piste d'un disque exclusivement Archive.
+            if (!disc.tracks.length) {
+                return;
+            }
+            const discPrefs: SavedDiscPrefs = {indexVersion: 2};
 
             if (!disc.enabledByUser) {
                 discPrefs.enabledByUser = false;
@@ -89,27 +93,24 @@ export class LocalStoragePrefsService {
             if (saved.enabledByUser !== undefined) {
                 disc.enabledByUser = saved.enabledByUser;
             }
-            if (saved.disabledByYouTubeFileIndices) {
-                const files = disc.files;
-                saved.disabledByYouTubeFileIndices.forEach((fileIndex) => {
-                    files[fileIndex].disabledByYouTube = true;
-                });
-            }
-            if (saved.disabledTrackIndices) {
-                const tracks = disc.tracks;
-                saved.disabledTrackIndices.forEach((trackIndex) => {
-                    const track = tracks[trackIndex];
-                    if (track) {
-                        track.enabledByUser = false;
-                    } else {
-                        console.error(
-                            `La piste #${trackIndex + 1} a été désactivée mais elle n'existe plus dans le disque "${disc.title}"`);
+            const legacy = saved.indexVersion === undefined ? disc.legacyPlayerFiles : undefined;
+            const tracks = legacy?.flat() ?? disc.tracks;
+            for (const index of saved.disabledByYouTubeFileIndices ?? []) {
+                if (legacy) {
+                    for (const track of legacy[index] ?? []) {
+                        track.file.disabledByYouTube = true;
                     }
-                });
+                } else if (Number.isInteger(index) && disc.files[index]) {
+                    disc.files[index].disabledByYouTube = true;
+                }
             }
-            _.extend(disc, {
-                nextTracks: saved.nextTracks
-            });
+            for (const index of saved.disabledTrackIndices ?? []) {
+                if (Number.isInteger(index) && tracks[index]) {
+                    tracks[index].enabledByUser = false;
+                }
+            }
+            // La liste aléatoire contient des numéros de piste à partir de 1.
+            disc.nextTracks = saved.nextTracks?.map(number => tracks[number - 1]?.number).filter(Boolean);
         }
     }
 
@@ -142,6 +143,7 @@ export class LocalStoragePrefsService {
             const current: CurrentPlayerState = {
                 collectionNames: player.getCurrentCollectionNames(),
                 discId: player.currentTrack.disc.id,
+                videoId: player.currentTrack.file.videoId,
                 fileIndex: player.currentTrack.file.index,
                 trackIndex: player.currentTrack.index,
                 time: player.slider.value
