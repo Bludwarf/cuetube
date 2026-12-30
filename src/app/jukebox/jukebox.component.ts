@@ -90,8 +90,8 @@ export class JukeboxComponent implements OnInit {
     ngOnInit() {
         this.jukeboxService.currentTrack.subscribe(currentTrack => {
             if (currentTrack) {
-                this.internetArchiveTrack = currentTrack.ia;
-                this.youtubeTrack = currentTrack.ia ? undefined : currentTrack.yt;
+                this.internetArchiveTrack = currentTrack.ia?.playable ? currentTrack.ia : undefined;
+                this.youtubeTrack = !this.internetArchiveTrack && currentTrack.yt?.video.playable ? currentTrack.yt : undefined;
                 if (this.internetArchiveTrack || this.youtubeTrack) {
                     this.playAfterNextRender();
                 } else {

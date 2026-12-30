@@ -744,11 +744,22 @@ export class PlayerComponent implements OnInit, OnDestroy {
             } else {
                 console.log('Chargement de la précédente lecture...', current);
 
-                const file = disc.files[current.fileIndex];
-                const track = file ? file.tracks[current.trackIndex] : disc.nextTrack(this.shuffle, undefined);
+                const legacy = current.videoId === undefined && disc.legacyPlayerFiles;
+                const track = legacy ? legacy[current.fileIndex]?.[current.trackIndex]
+                    : disc.files[current.fileIndex]?.tracks[current.trackIndex];
+                if (!track?.file.videoId || track.enabled === false ||
+                    (current.videoId !== undefined && current.videoId !== track.file.videoId)) {
+                    return;
+                }
 
-                // loadTrack sorti de apply pour éviter l'erreur "$apply already in progress"
-                this.loadTrack(track, true, current.time);
+                // Une position périmée ne doit pas faire choisir une autre piste à loadTrack.
+                const end = track.endSeconds;
+                // Le curseur HTML a aussi pu enregistrer le nombre de secondes sous forme de texte.
+                const savedTime: unknown = current.time;
+                const time = typeof savedTime === 'string' && savedTime.trim() ? Number(savedTime) : savedTime;
+                const inTrack = typeof time === 'number' && Number.isFinite(time)
+                    && time >= track.startSeconds && (end == null || time < end);
+                this.loadTrack(track, true, inTrack ? time : undefined);
 
                 return;
             }
@@ -801,16 +812,19 @@ export class PlayerComponent implements OnInit, OnDestroy {
      */
     loadTrack(track: CueDisc.Track, automatic: boolean, time?: number) {
 
+        if (!track?.file.videoId) {
+            return;
+        }
         clearTimeout(this.checkCurrentTimeTimeout); // suppression de tous les timers
 
         const file = track.file;
         const disc = file.disc;
-        const multiTrack = file.tracks.length > 1;
+        const multiTrack = (track.playbackTracks ?? file.tracks).length > 1;
 
         if (time < track.startSeconds || time > track.endSeconds) {
             console.error(`Impossible de charger la piste #${track.index} du disque ${disc.title} à t=${time} car`
                 + ` début=${track.startSeconds} et fin =${track.endSeconds}.`, track);
-            track = file.getTrackAt(time);
+            track = file.getTrackAt(time, track);
             console.log(`On charge la piste #${track.index} à la place`);
         }
 
@@ -827,7 +841,9 @@ export class PlayerComponent implements OnInit, OnDestroy {
         if (this.shuffle) {
             const nextTracks = disc.nextTracks;
             const i = nextTracks.indexOf(track.number);
-            nextTracks.splice(i, 1); // on supprime que celui-ci
+            if (i !== -1) {
+                nextTracks.splice(i, 1);
+            }
         }
 
         this.showOnlyPlaylist(this.indexOf(disc));
@@ -921,7 +937,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
         let track = this.currentTrack;
         let disc = track && track.disc;
 
-        const possibleDiscs = [];
+        const possibleDiscs: CueDisc[] = [];
         // Répétition du disque ? (uniquement si disque existant)
         if (!this.repeatMode || !disc) {
             for (let i = 0; i < discs.length; ++i) {
@@ -930,7 +946,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
                     possibleDiscs.push(nextDisc);
                 }
             }
-        } else {
+        } else if (disc.playable) {
             possibleDiscs.push(disc);
         }
 
@@ -944,22 +960,18 @@ export class PlayerComponent implements OnInit, OnDestroy {
 
         // Répétition de la piste ?
         if (this.repeatMode === 'track') {
+            if (track?.enabled === false) {
+                return;
+            }
             console.log('On répète la même piste comme demandé');
         } else if (this.shuffle) {
             disc = weightedRandom(possibleDiscs, (discI: CueDisc) => discI.tracks.length);
             track = disc.nextTrack(this.shuffle, this.currentTrack); // FIXME : arrêter la lecture si plus aucune piste
         } else {
 
-            // prochaine piste ou 1ère du prochain disque
-            do {
-                if (track) {
-                    track = track.next;
-                }
-                if (!track) {
-                    disc = discIndex < possibleDiscs.length - 1 ? possibleDiscs[discIndex + 1] : possibleDiscs[0];
-                    track = disc.tracks[0];
-                }
-            } while (track.enabled === false); // TODO pour éviter des boucles infinies, on devrait filtrer les tracks plutôt que les discs
+            // Parcourir au plus la fin du disque courant puis le prochain disque jouable.
+            const nextDisc = possibleDiscs[(discIndex + 1) % possibleDiscs.length];
+            track = (discIndex >= 0 && disc.nextTrack(false, track)) || nextDisc.nextTrack(false);
         }
 
         // loadTrack sorti de apply pour éviter l'erreur "$apply already in progress"
@@ -978,15 +990,13 @@ export class PlayerComponent implements OnInit, OnDestroy {
         }
 
         const disc = this.discs[previousEntry.discIndex];
-        if (!disc) {
-            console.error(`Cannot find previous track's disc ! discIndex = ${previousEntry.discIndex}, previousEntry =`, previousEntry);
-            this.history.pop();
+        const track = disc?.files[previousEntry.fileIndex]?.tracks[previousEntry.trackIndex];
+        if (!track?.file.videoId) {
+            // La lecture ne change pas. Retirer uniquement la référence périmée.
+            this.history.splice(this.history.length - 2, 1);
             return;
         }
-        const file = disc.files[previousEntry.fileIndex];
-        const track = file.tracks[previousEntry.trackIndex];
-
-        this.history.pop(); // suppression du previous
+        this.history.pop();
         this.loadTrack(track, true);
         this.history.pop(); // suppression du previous (ajouté par loadTrack)
     }
@@ -1018,7 +1028,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
     }
 
     checkCurrentTrack() {
-        const track = this.currentTrack.file.getTrackAt(this.player.getCurrentTime());
+        const track = this.currentTrack.file.getTrackAt(this.player.getCurrentTime(), this.currentTrack);
         if (track && track !== this.currentTrack) {
             console.log(`On est passé à la piste #${track.number} ${track.title}`);
             this.currentTrack = track;
@@ -1169,7 +1179,7 @@ export class PlayerComponent implements OnInit, OnDestroy {
                     const disc = e.disc;
                     this.localPersistence.setItem('discToCreate', disc);
                     alert('La description de la vidéo ne contient aucune tracklist, on va commencer la création du disque...');
-                    openInNewTab(`edit-cue?id=${disc.id}`);
+                    openInNewTab(`edit-cue?id=${encodeURIComponent(videoId)}`);
                 } else {
                     if (confirm(`Erreur lors de la création du disque : ${e.message}. On crée quand même la playlist ?`)) {
                         openInNewTab(`edit-cue?id=${videoId}`);
@@ -1866,7 +1876,7 @@ interface State {
 // TODO à déplacer dans yt-helper
 function getYouTubeStartSeconds(track: Track, time = track.startSeconds) {
     const file = track.file;
-    const multiTrack = file.tracks.length > 1;
+    const multiTrack = (track.playbackTracks ?? file.tracks).length > 1;
     let start = multiTrack ? Math.floor(time) : time; // YouTube n'accèpte que des entiers, on met undefined si !multitrack et pas de time
 
     // Youtube ne redémarre pas à 0 si on lui indique exactement 0

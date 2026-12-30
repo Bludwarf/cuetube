@@ -3,6 +3,9 @@ import {YouTubeVideo} from './video';
 
 export abstract class YouTubeTrack implements ExternalTrack {
 
+    /** Valeur du DTO si la normaliser change le groupe de lecture historique. */
+    legacyBareId?: string;
+
     protected constructor(
         readonly video: YouTubeVideo,
     ) {
@@ -40,7 +43,7 @@ export class SingleVideoTrack extends YouTubeTrack {
 export type SingleVideoTrackDto = `v=${string}`;
 
 export function singleVideoTrackToDto(track: SingleVideoTrack): SingleVideoTrackDto {
-    return `v=${track.video.id}`;
+    return `v=${track.legacyBareId ?? track.video.input}`;
 }
 
 /**
@@ -92,7 +95,7 @@ export class AlbumVideoTrack extends YouTubeTrack {
 export type AlbumVideoTrackDto = `v=${string}&t=${number}`;
 
 export function albumVideoTrackToDto(track: AlbumVideoTrack): AlbumVideoTrackDto {
-    return `v=${track.video.id}&t=${track.startSeconds}`;
+    return `v=${track.legacyBareId ?? track.video.input}&t=${track.startSeconds}`;
 }
 
 export function isAlbumVideoTrack(youtubeTrack: YouTubeTrack): youtubeTrack is AlbumVideoTrack {
@@ -112,16 +115,15 @@ export function youtubeTrackToDto(track: YouTubeTrack): YouTubeTrackDto {
 }
 
 export function youTubeTrackFromDto(dto: YouTubeTrackDto, getOrCreateVideoById: (videoId: string) => YouTubeVideo): YouTubeTrack {
-    const match = /^v=(.+?)(?:&t=(\d+(?:\.\d+)?))?$/.exec(dto);
+    const match = /^v=(.*?)(?:&t=(\d+(?:\.\d+)?))?$/.exec(dto);
     if (!match) {
         throw new Error(`DTO YouTube invalide : ${dto}`);
     }
-    let videoId = match[1];
-    if (videoId.includes('://')) {
-        // Cas d'une URL complète : v=https://music.youtube.com/watch?v=...
-        videoId = YouTubeVideo.getVideoIdFromUrl(videoId);
-    }
-    const video = getOrCreateVideoById(videoId);
+    const video = getOrCreateVideoById(match[1]);
     const startSeconds = match[2] !== undefined ? Number(match[2]) : undefined;
-    return startSeconds === undefined ? new SingleVideoTrack(video) : new AlbumVideoTrack(video, startSeconds);
+    const track = startSeconds === undefined ? new SingleVideoTrack(video) : new AlbumVideoTrack(video, startSeconds);
+    if (video.id && YouTubeVideo.legacyId(match[1]) !== video.id) {
+        track.legacyBareId = match[1];
+    }
+    return track;
 }

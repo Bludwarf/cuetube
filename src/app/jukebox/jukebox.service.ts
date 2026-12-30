@@ -2,7 +2,6 @@ import {Injectable} from '@angular/core';
 import {HasTracks, Track} from '../track/track';
 import {Disc} from '../disc/disc';
 import {BehaviorSubject} from 'rxjs';
-import {weightedRandom} from '../../utils/utils';
 
 @Injectable({providedIn: 'root'})
 export class JukeboxService {
@@ -25,13 +24,16 @@ export class JukeboxService {
     }
 
     private playDisc(disc: Disc, currentTrackContext?: HasTracks | undefined): void {
-        const firstTrack = disc.tracks[0];
+        const firstTrack = disc.tracks.find(track => track.playable);
         if (firstTrack) {
             this.playTrack(firstTrack, currentTrackContext); // TODO
         }
     }
 
     private playTrack(track: Track, currentTrackContext?: HasTracks | undefined): void {
+        if (!track.playable) {
+            return;
+        }
         this.currentTrack.next(track);
         this.currentTrackContext = currentTrackContext;
     }
@@ -62,15 +64,22 @@ export class JukeboxService {
                 return undefined;
             }
             if (this.shuffle) {
-                return weightedRandom(tracks, track => track === currentTrack ? 0 : 1);
-            } else {
-                return tracks[trackIndex + 1];
+                const choices = tracks.filter(track => track.playable && !track.equals(currentTrack));
+                if (!choices.length) {
+                    return tracks[trackIndex].playable ? tracks[trackIndex] : undefined;
+                }
+                return choices[Math.floor(Math.random() * choices.length)];
             }
+            return tracks.find((track, index) => index > trackIndex && track.playable);
         } else {
             if (this.shuffle) {
                 console.warn(`Impossible de faire de la lecture aléatoire sans contexte. On prend la piste suivante.`);
             }
-            return currentTrack.next;
+            let next = currentTrack.next;
+            while (next && !next.playable) {
+                next = next.next;
+            }
+            return next;
         }
     }
 

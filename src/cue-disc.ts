@@ -4,12 +4,15 @@
 
 /// <reference path="@types/cuesheet.d.ts" />
 import * as _ from 'underscore';
+import {YouTubeVideo} from './google/youtube/video';
 import {PlayerComponent} from './app/player/player.component';
-import {getParameterByName, setParameterByName, shuffle} from './utils/utils';
+import {getParameterByName, shuffle} from './utils/utils';
 
 export class CueDisc {
     cuesheet: cuesheet.CueSheet;
     _files: CueDisc.File[] = [];
+    /** Groupes avant validation des liens, uniquement pour retrouver les anciennes positions. */
+    legacyPlayerFiles?: CueDisc.Track[][];
 
     /** pour choisir les vidéos à lire */
     public enabledByUser = true;
@@ -67,11 +70,11 @@ export class CueDisc {
         throw new Error('Cannot modify files. Use newFile() or removeFile()');
     }
 
-    newFile() {
+    newFile(source = this.files.length ? undefined : this.src) {
         this.cuesheet.newFile();
         const cuesheetFile = this.cuesheet.getCurrentFile();
         const file = new CueDisc.File(this, this.files.length, cuesheetFile);
-        file.name = this.src;
+        file.name = source;
         this.files.push(file);
         return file;
     }
@@ -83,6 +86,13 @@ export class CueDisc {
         }
         this.files.splice(fileIndex, 1);
         this.cuesheet.files.splice(fileIndex, 1);
+        for (let i = fileIndex; i < this.files.length; ++i) {
+            const remaining = this.files[i];
+            remaining.index = i;
+            for (const track of remaining.tracks) {
+                track.number -= file.tracks.length;
+            }
+        }
     }
 
     get title(): string {
@@ -283,7 +293,9 @@ export class CueDisc {
     /** disc doit bien être playable avant de lancer nextTrack */
     nextTrack(shuffled: boolean, currentTrack?: CueDisc.Track) {
 
-        // On prend la prochaine piste active
+        if (!this.playable) {
+            return null;
+        }
         let track = null;
 
         if (shuffled) {
@@ -301,6 +313,9 @@ export class CueDisc {
                 track = currentTrack.next;
             } else {
                 track = this.tracks[0];
+            }
+            while (track && track.enabled === false) {
+                track = track.next;
             }
         }
 
@@ -438,6 +453,10 @@ export module CueDisc {
 
         static DEFAULT_TYPE = 'MP3';
 
+        /** Saisie ambiguë à corriger dans l'éditeur, jamais envoyée au lecteur ni imprimée. */
+        invalidVideoInput?: string;
+        archiveFallback?: string;
+
         private _tracks: Track[] = [];
 
         /** Fixé dès qu'on a trouvé la vidéo sur YouTube */
@@ -456,6 +475,11 @@ export module CueDisc {
         constructor(public disc: CueDisc, public index: number, public cuesheetFile?: cuesheet.File) {
             if (!this.cuesheetFile) {
                 this.cuesheetFile = new cuesheet.File();
+            }
+
+            const source = YouTubeVideo.sourceUrl(this.name);
+            if (source && this.videoId && /\/edit-cue\/?\?/.test(this.name)) {
+                this.name = source.href;
             }
 
             if (this.cuesheetFile.tracks) {
@@ -494,12 +518,28 @@ export module CueDisc {
             this.cuesheetFile.type = value;
         }
 
+        get hasValidSource(): boolean {
+            return !!this.name?.trim() && (!YouTubeVideo.sourceUrl(this.name) || !!this.videoId);
+        }
+
         get videoId() {
-            return getParameterByName('v', this.name);
+            return YouTubeVideo.getVideoIdFromUrl(this.name);
         }
 
         set videoId(value: string) {
-            this.name = setParameterByName('v', value, this.name);
+            const current = YouTubeVideo.sourceUrl(this.name);
+            if (!current && !value?.trim() && this.invalidVideoInput === undefined) {
+                return;
+            }
+            const id = YouTubeVideo.normalizeId(value);
+            this.invalidVideoInput = id ? undefined : value;
+            if (!id && this.archiveFallback) {
+                this.name = this.archiveFallback;
+                return;
+            }
+            const url = current ?? new URL('https://www.youtube.com/watch');
+            url.searchParams.set('v', id ?? '');
+            this.name = url.href;
         }
 
         newTrack() {
@@ -534,13 +574,14 @@ export module CueDisc {
          * @param time
          * @return {Track}
          */
-        getTrackAt(time: number) {
-            for (const track of this.tracks) {
+        getTrackAt(time: number, currentTrack?: Track) {
+            const tracks = (currentTrack ?? this.tracks[0])?.playbackTracks ?? this.tracks;
+            for (const track of tracks) {
                 if (time <= track.endSeconds) {
                     return track;
                 }
             }
-            return this.tracks[this.tracks.length - 1];
+            return tracks[tracks.length - 1];
         }
 
         /**
@@ -555,32 +596,7 @@ export module CueDisc {
         }
 
         remove(): void {
-            const files = this.disc.files;
-            const indexInDisc = files.indexOf(this);
-            if (indexInDisc === -1) {
-                return;
-            }
-
-            const tracks = this.disc.tracks;
-
-            // Compute the index of the first track that belongs to a file after this one
-            let firstFollowingTrackIndex = 0;
-            for (let i = 0; i <= indexInDisc; ++i) {
-                firstFollowingTrackIndex += files[i].tracks.length;
-            }
-
-            const deletedTracks = this.tracks.length;
-
-            files.splice(indexInDisc, 1);
-            this.disc.cuesheet.files.splice(indexInDisc, 1);
-
-            // Only update the global track number for tracks from following files
-            // On met uniquement à jour le numéro de piste global des fichiers précédents
-            // (track.index est local au fichier et n'a pas besoin de changer)
-            for (let i = firstFollowingTrackIndex; i < tracks.length; ++i) {
-                const track = tracks[i];
-                track.number -= deletedTracks;
-            }
+            this.disc.removeFile(this);
         }
 
         removeTracks(): void {
@@ -591,7 +607,8 @@ export module CueDisc {
         }
 
         get enabled(): boolean {
-            return this.disabledByYouTube !== undefined ? !this.disabledByYouTube : true;
+            // Un nouveau FILE peut encore être sans nom. Une source explicitement vide est invalide.
+            return !this.disabledByYouTube && (this.name == null || this.hasValidSource);
         }
 
         get icon(): string {
@@ -612,6 +629,9 @@ export module CueDisc {
     }
 
     export class Track {
+
+        /** Segments de la même lecture, indépendants des indices FILE mémorisés. */
+        playbackTracks?: Track[];
 
         public enabledByUser = true;
 
@@ -641,7 +661,7 @@ export module CueDisc {
 
         get enabled(): boolean | undefined {
             // Si la vidéo est désactivée sur YouTube alors on ne pourra plus l'activer
-            if (this.file.disabledByYouTube) {
+            if (!this.file.enabled) {
                 return false;
             }
             if (this.enabledByUser !== undefined) {
@@ -731,8 +751,8 @@ export module CueDisc {
         }*/
 
         get endSeconds(): number {
-            const tracksInTime = this.file.tracksInTime;
-            const indexInTime = this.indexInTime;
+            const tracksInTime = this.playbackTracks ?? this.file.tracksInTime;
+            const indexInTime = this.playbackTracks ? tracksInTime.indexOf(this) : this.indexInTime;
             if (indexInTime + 1 < tracksInTime.length) {
                 return tracksInTime[indexInTime + 1].startSeconds; // TODO perf OK tracks => tracksInTime ?
             } else if (this.file.duration) {
@@ -774,7 +794,9 @@ export module CueDisc {
             // On décale l'index de toutes les pistes suivantes
             for (let i = indexInDisc + 1; i < tracks.length; ++i) {
                 const track = tracks[i];
-                --track.index;
+                if (track.file === this.file) {
+                    --track.index;
+                }
                 --track.number;
             }
 

@@ -111,6 +111,18 @@ describe('CueDisc.File', function () {
 
     const file = minecraftFile;
 
+    it('keeps file and local track indexes after cascading track removal', () => {
+        const disc = new CueDisc();
+        const first = disc.newFile().newTrack();
+        const second = disc.newFile();
+        const remaining = second.newTrack();
+        first.remove();
+        expect(second.index).toBe(0);
+        expect(remaining.index).toBe(0);
+        expect(remaining.number).toBe(1);
+        expect(second.newTrack().number).toBe(2);
+    });
+
     it('has cuesheetFile', function () {
         expect(file.cuesheetFile).not.toBeNull();
     });

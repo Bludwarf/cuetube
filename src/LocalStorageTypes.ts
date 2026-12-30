@@ -1,6 +1,9 @@
 import {SliderComponent} from './app/slider/slider.component';
 
 export interface SavedDiscPrefs {
+  /** Les index sans version suivent le regroupement historique des vidéos. */
+  indexVersion?: 2;
+
   /** rétrocompa enabledByUser avant #160 */
   enabled?: boolean;
 
@@ -23,6 +26,9 @@ export interface CurrentPlayerState {
 
   /** ID du disque actuellement lu */
   discId?: string;
+
+  /** Les positions antérieures au contrôle des sources ne portent pas cet identifiant. */
+  videoId?: string;
 
   /** index du Disc.File de la piste actuellement lue dans disc.fileComponents */
   fileIndex?: number;

@@ -94,7 +94,7 @@
             </div>
         </div>
 
-        <button class="save btn btn-primary" type="submit" (click)="save()">
+        <button class="save btn btn-primary" type="submit" [disabled]="saving" (click)="save()">
             Sauvegarder
         </button>
 
@@ -160,11 +160,12 @@
                                     <mat-icon aria-label="Delete">delete</mat-icon>
                                 </button>
                             </ng-container>
-                        } @else if (ytTrack) {
+                        }
+                        @if (ytTrack) {
                             <ng-container [formGroup]="ytTrack">
                                 <input formControlName="videoId" placeholder="v"/>
 
-                                @let videoId = ytTrack.controls.videoId.value;
+                                @let videoId = YouTubeVideo.normalizeId(ytTrack.controls.videoId.value);
                                 @if (videoId) {
                                     <img src="{{YouTubeVideo.getIcon(videoId)}}" alt="Pochette de l'album"/>
                                     <input type="number" formControlName="startSeconds" placeholder="t" size="4"/>
@@ -175,7 +176,8 @@
                                     <mat-icon aria-label="Delete">delete</mat-icon>
                                 </button>
                             </ng-container>
-                        } @else {
+                        }
+                        @if (!iaTrack && !ytTrack) {
                             Ajouter mapping :
                             <button class="btn btn-default" (click)="addIATrack(trackIndex)">
                                 Internet Archive
@@ -212,7 +214,7 @@
     </form>
 
     <form class="form-horizontal">
-        <button class="save btn btn-primary" type="submit" style="margin-top: 1em;" (click)="save()">
+        <button class="save btn btn-primary" type="submit" style="margin-top: 1em;" [disabled]="saving" (click)="save()">
             Sauvegarder
         </button>
         <button class="btn btn-primary" type="submit" (click)="export()">

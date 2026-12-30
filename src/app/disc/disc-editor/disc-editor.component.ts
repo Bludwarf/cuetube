@@ -1,5 +1,5 @@
 import {Component, inject, OnInit, Signal} from '@angular/core';
-import {FormArray, FormControl, FormGroup, FormRecord, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
+import {AbstractControl, FormArray, FormControl, FormGroup, FormRecord, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
 import {hideLoader} from '../../app.component';
 import {MatIcon} from '@angular/material/icon';
 import {MatIconButton} from '@angular/material/button';
@@ -12,7 +12,7 @@ import {injectDisc} from '../disc.resolver';
 import {RouterLink} from '@angular/router';
 import {InternetArchiveTrack} from '../../internet-archive/track';
 import {Track} from '../../track/track';
-import {Disc, ImageField} from '../disc';
+import {createVideoLookup, Disc, ImageField, linkVideoSegments} from '../disc';
 import {ReleaseRepository} from '../../musicbrainz/release-repository';
 import {ITrack} from 'musicbrainz-api';
 import {InternetArchiveService} from '../../internet-archive/internet-archive.service';
@@ -80,6 +80,10 @@ export class DiscEditorComponent implements OnInit {
 
     protected formGroup: FormGroup<DiscControl>;
     protected currentTab: Tab = 'mappings';
+    protected saving = false;
+
+    // Deux mappings d'une même vidéo peuvent avoir des ID historiques distincts.
+    private readonly legacyBareIds = new WeakMap<FormGroup<YTTrackControls>, string>();
 
     private title = inject(Title);
 
@@ -124,6 +128,9 @@ export class DiscEditorComponent implements OnInit {
             for (const track of disc.tracks) {
                 if (track.yt) {
                     this.addYTTrack(track.index, track.yt);
+                    if (track.yt.legacyBareId) {
+                        this.legacyBareIds.set(this.getYTTrack(track.index), track.yt.legacyBareId);
+                    }
                 }
                 if (track.ia) {
                     this.addIATrack(track.index, track.ia);
@@ -172,15 +179,32 @@ export class DiscEditorComponent implements OnInit {
     }
 
     protected async save() {
+        if (this.saving) {
+            return;
+        }
         if (!this.formGroup.valid) {
             throw new Error('Formulaire invalide');
         }
 
-        const disc = this.toDisc();
+        this.saving = true;
+        try {
+            await this.persistDisc();
+        } finally {
+            this.saving = false;
+        }
+    }
+
+    private async persistDisc() {
+        const {disc, changedSources} = this.toDisc();
+        // Des lignes peuvent être supprimées pendant l'enregistrement du disque.
+        const emotions = disc.tracks.map(track => this.getTrackFormGroup(track.index).controls.emotions.value);
         this.discService.setDisc(disc);
         await this.discService.save();
+        for (const mapping of changedSources) {
+            this.legacyBareIds.delete(mapping);
+        }
 
-        if (this.areSomePlaylistsModified(disc)) {
+        if (this.areSomePlaylistsModified(disc, emotions)) {
             await this.playlistService.save();
         }
 
@@ -194,8 +218,17 @@ export class DiscEditorComponent implements OnInit {
         this.discService.export();
     }
 
-    protected clearTracks() {
-        this.formGroup.controls.tracks.clear();
+    private clearTracks(keepMappings: number) {
+        const {tracks, iaTracks, ytTracks} = this.formGroup.controls;
+        tracks.clear();
+        // L'import MusicBrainz remplace les titres mais conserve les sources par numéro.
+        for (const mappings of [iaTracks, ytTracks]) {
+            for (const key of Object.keys(mappings.controls)) {
+                if (Number(key) >= keepMappings) {
+                    mappings.removeControl(key);
+                }
+            }
+        }
     }
 
     private getOrAddTrackIfNotExists(number: number, addTrack: () => FormGroup<TrackControls>): FormGroup<TrackControls> {
@@ -226,7 +259,7 @@ export class DiscEditorComponent implements OnInit {
 
     protected addYTTrack(trackIndex: number, track ?: YouTubeTrack): void {
         this.formGroup.controls.ytTracks.addControl(trackIndex.toString(), new FormGroup<YTTrackControls>({
-            videoId: new FormControl(track?.video?.id, {nonNullable: true, validators: [Validators.required]}),
+            videoId: new FormControl(track?.video?.input, {nonNullable: true, validators: [Validators.required]}),
             startSeconds: new FormControl(track instanceof AlbumVideoTrack ? track?.startSeconds : undefined),
         }));
     }
@@ -244,7 +277,22 @@ export class DiscEditorComponent implements OnInit {
     }
 
     protected deleteTrack(trackIndex: number) {
-        this.formGroup.controls.tracks.removeAt(trackIndex);
+        // Les mappings sont facultatifs. Décaler leurs clés sans recréer les contrôles
+        // pour conserver les saisies et l'identité des sources des pistes restantes.
+        function withoutTrack<T extends AbstractControl>(record: FormRecord<T>) {
+            const remaining: Record<string, T> = {};
+            for (const [key, control] of Object.entries(record.controls)) {
+                const index = Number(key);
+                if (index !== trackIndex) {
+                    remaining[index > trackIndex ? index - 1 : index] = control;
+                }
+            }
+            return new FormRecord(remaining);
+        }
+        const {tracks, iaTracks, ytTracks} = this.formGroup.controls;
+        tracks.removeAt(trackIndex);
+        this.formGroup.setControl('iaTracks', withoutTrack(iaTracks));
+        this.formGroup.setControl('ytTracks', withoutTrack(ytTracks));
     }
 
     protected deleteIATrack(trackIndex: number): void {
@@ -257,6 +305,7 @@ export class DiscEditorComponent implements OnInit {
 
     private toDisc() {
         const value = this.formGroup.value;
+        const changedSources: FormGroup<YTTrackControls>[] = [];
         const disc = new Disc(this.disc()?.id ?? Disc.suggestId(value.title), value.title);
         disc.aliases = value.aliases.filter(Boolean);
         disc.performer = value.performer;
@@ -266,6 +315,7 @@ export class DiscEditorComponent implements OnInit {
         disc.originalCover = value.originalCover ? new URL(value.originalCover) : undefined;
         disc.releaseId = value.releaseId;
 
+        const getOrCreateVideo = createVideoLookup();
         value.tracks.forEach((trackValue, trackIndex) => {
             const track = disc.newTrack(trackValue.title);
 
@@ -278,22 +328,31 @@ export class DiscEditorComponent implements OnInit {
 
             const ytTrackControl = this.getYTTrack(trackIndex);
             if (ytTrackControl) {
-                const video = new YouTubeVideo(ytTrackControl.controls.videoId.value);
+                const raw = ytTrackControl.controls.videoId.value;
+                const id = YouTubeVideo.normalizeId(raw);
+                const legacyBareId = this.legacyBareIds.get(ytTrackControl);
+                const keepSource = legacyBareId && id === YouTubeVideo.normalizeId(legacyBareId);
+                const video = getOrCreateVideo(keepSource ? legacyBareId : id ?? raw);
                 const startSeconds = ytTrackControl.controls.startSeconds.value;
                 track.yt = startSeconds === undefined || startSeconds === null
                     ? new SingleVideoTrack(video)
                     : new AlbumVideoTrack(video, startSeconds);
+                if (keepSource) {
+                    track.yt.legacyBareId = legacyBareId;
+                } else if (legacyBareId) {
+                    changedSources.push(ytTrackControl);
+                }
             }
         });
 
-        return disc;
+        linkVideoSegments(disc);
+        return {disc, changedSources};
     }
 
-    private areSomePlaylistsModified(disc: Disc): boolean {
+    private areSomePlaylistsModified(disc: Disc, emotions: Emotions[]): boolean {
         let areSomePlaylistsModified = false;
         disc.tracks.forEach((track, trackIndex) => {
-            const trackFormGroup = this.getTrackFormGroup(trackIndex);
-            const newEmotions = trackFormGroup.controls.emotions.value;
+            const newEmotions = emotions[trackIndex];
             const allPlaylists = this.allPlaylists();
             for (const playlist of allPlaylists) {
                 if (playlist.emotion) {
@@ -359,7 +418,7 @@ export class DiscEditorComponent implements OnInit {
         // iTracks.sort(localComparing('position')); // TODO met le bazar
 
         // TODO besoin de vérifier l'ordre des position et des number piste après piste ?
-        this.clearTracks();
+        this.clearTracks(iTracks.length);
         for (const iTrack of iTracks) {
             const trackControl = this.newTrackControlFromMusicBrainz(iTrack);
             this.addTrack(trackControl);
